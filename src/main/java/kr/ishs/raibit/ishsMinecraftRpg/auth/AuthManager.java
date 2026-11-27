@@ -112,29 +112,34 @@ public class AuthManager {
 
                 // 비동기로 HTTP 요청 (메인 스레드 블로킹 방지)
                 plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
-                    PlayerAuthData data;
+                    RiroLoginResult result;
                     if (MapConfig.testAccountEnabled
                             && MapConfig.testAccountId.equals(userId)
                             && MapConfig.testAccountPassword.equals(password)) {
                         // 계정이 없는 사람(테스트용)을 위한 임시 계정. config.yml 의 auth.test-account 로 켜고 끈다.
                         plugin.getLogger().warning("[Auth] 테스트 계정으로 인증되었습니다: " + player.getName());
-                        data = new PlayerAuthData(player.getName(), MapConfig.testAccountName,
-                                MapConfig.testAccountStudentId, MapConfig.testAccountGeneration, true);
+                        result = RiroLoginResult.success(new PlayerAuthData(player.getName(), MapConfig.testAccountName,
+                                MapConfig.testAccountStudentId, MapConfig.testAccountGeneration, true));
                     } else {
-                        data = riroAuth.login(player.getName(), userId, password);
+                        result = riroAuth.login(player.getName(), userId, password);
                     }
 
                     // 결과 처리는 메인 스레드에서
                     plugin.getServer().getScheduler().runTask(plugin, () -> {
-                        if (data != null) {
+                        if (result.isSuccess()) {
+                            PlayerAuthData data = result.getData();
                             authenticatedPlayers.put(uuid, data);
                             authSteps.put(uuid, AuthStep.AUTHENTICATED);
                             failCount.remove(uuid);
                             onAuthSuccess(player, data);
-                        } else {
+                        } else if (result.countsAsFailedAttempt()) {
                             int fails = failCount.merge(uuid, 1, Integer::sum);
                             authSteps.put(uuid, AuthStep.WAITING_ID);
                             onAuthFailed(player, fails);
+                        } else {
+                            // 서버 쪽 네트워크/응답 문제: 플레이어 잘못이 아니므로 실패 횟수를 깎지 않는다
+                            authSteps.put(uuid, AuthStep.WAITING_ID);
+                            onAuthUnavailable(player, result.getStatus());
                         }
                     });
                 });
@@ -199,6 +204,16 @@ public class AuthManager {
                     () -> player.kick(legacy(Messages.get("auth.kick-failed"))), 60L);
         }
         Messages.send(player, "auth.failed-footer");
+    }
+
+    /** 계정 정보와 무관한 실패(네트워크 차단, 예상 밖 응답, 연결 실패) 안내. 실패 횟수는 그대로 둔다. */
+    private void onAuthUnavailable(Player player, RiroLoginResult.Status status) {
+        switch (status) {
+            case NETWORK_BLOCKED -> Messages.send(player, "auth.unavailable-blocked");
+            case CONNECTION_FAILED -> Messages.send(player, "auth.unavailable-connection");
+            default -> Messages.send(player, "auth.unavailable-unexpected");
+        }
+        Messages.send(player, "auth.unavailable-retry");
     }
 
     /** 플레이어가 서버를 떠날 때 정리 */

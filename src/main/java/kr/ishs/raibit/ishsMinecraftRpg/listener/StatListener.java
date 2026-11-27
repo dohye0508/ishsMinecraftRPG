@@ -11,6 +11,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
@@ -59,12 +60,18 @@ public class StatListener implements Listener {
         }, 1L);
     }
 
-    @EventHandler
+    // 다른 리스너가 취소한 피해(예: 인증 전 무적 처리)는 건드리지 않는다.
+    // 예전에는 취소된 피해도 커스텀 HP 에서 깎여서, 인증 대기 중인 플레이어가 죽을 수 있었다.
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntityDamage(EntityDamageEvent event) {
         if (event.getEntity() instanceof Player) {
             Player player = (Player) event.getEntity();
             PlayerData data = playerManager.getPlayerData(player.getUniqueId());
             if (data == null) return;
+
+            // 최대 HP 가 아직 계산되지 않았으면(저장 파일의 0 그대로) 먼저 계산한다.
+            // 그대로 두면 아주 작은 피해에도 현재 HP 가 0 이 되어 즉사한다.
+            if (data.getMaxHp() <= 0) statManager.applyStats(player);
 
             // 기본 데미지 시스템을 무시하고 커스텀 HP를 직접 제어
             event.setCancelled(true);

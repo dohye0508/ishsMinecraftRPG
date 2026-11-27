@@ -103,8 +103,19 @@ public class AuthListener implements Listener {
         // config.yml의 인증 대기소 중심, auth.lock-size 범위 안에서만 이동 가능
         if (Math.abs(to.getX() - MapConfig.authX) > MapConfig.authLockHalf
                 || Math.abs(to.getZ() - MapConfig.authZ) > MapConfig.authLockHalf) {
-            event.setTo(from); // 이동 취소
+            boolean fromInside = Math.abs(from.getX() - MapConfig.authX) <= MapConfig.authLockHalf
+                    && Math.abs(from.getZ() - MapConfig.authZ) <= MapConfig.authLockHalf;
+            // 이미 대기소 밖에 있으면(리스폰 등) 제자리에 묶지 않고 대기소로 돌려보낸다
+            event.setTo(fromInside ? from : MapConfig.authLocation(to.getWorld()));
         }
+    }
+
+    /** 인증 전에 리스폰하면 월드 스폰이 아니라 인증 대기소에서 다시 시작한다. (대기소 밖에 갇히는 것 방지) */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onRespawn(org.bukkit.event.player.PlayerRespawnEvent event) {
+        Player player = event.getPlayer();
+        if (!MapConfig.authEnabled || authManager.isAuthenticated(player)) return;
+        event.setRespawnLocation(MapConfig.authLocation(player.getWorld()));
     }
 
     /**
