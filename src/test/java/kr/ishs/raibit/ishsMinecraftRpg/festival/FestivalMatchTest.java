@@ -57,6 +57,57 @@ class FestivalMatchTest {
     }
 
     @Test
+    void restartUsesOriginalArenaWithoutFreezingQuestOrCombatSettings() throws Exception {
+        var planner =
+                YamlConfiguration.loadConfiguration(
+                        Path.of("configs", "ishsMinecraftRpg", "festival.yml").toFile());
+        var original = new FestivalSettings(planner);
+        UUID id = UUID.randomUUID();
+        Path file = dir.resolve("arena.yml");
+        FestivalMatch match = new FestivalMatch(file);
+        match.start(100, Map.of(id, "WIN"), original.layout);
+        assertTrue(match.attack(id, "TNT", 20));
+        FestivalMatch restored = new FestivalMatch(file);
+        restored.load();
+        planner.set("wild-world", "ishsrpg:next_year");
+        planner.set("bases.TNT.home", List.of(600, 5, 125));
+        planner.set("special-damage", 27);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FestivalSettings.useSavedLayout(planner, restored.layout(), true));
+        assertTrue(FestivalSettings.useSavedLayout(planner, restored.layout(), false));
+        FestivalSettings active = new FestivalSettings(planner);
+        assertEquals(original.layout, active.layout);
+        assertEquals(27, active.damage);
+        assertEquals(80, restored.hp("TNT"));
+        assertFalse(FestivalSettings.useSavedLayout(planner, restored.layout(), false));
+    }
+
+    @Test
+    void importedRunningRoundRecordsItsExistingArenaOnlyOnce() throws Exception {
+        var planner =
+                YamlConfiguration.loadConfiguration(
+                        Path.of("configs", "ishsMinecraftRpg", "festival.yml").toFile());
+        var original = new FestivalSettings(planner);
+        UUID player = UUID.randomUUID();
+        Path file = dir.resolve("older.yml");
+        FestivalMatch bundledBeforeLayouts = new FestivalMatch(file);
+        bundledBeforeLayouts.start(100, Map.of(player, "WIN"));
+        bundledBeforeLayouts.attack(player, "TNT", 20);
+        FestivalMatch upgraded = new FestivalMatch(file);
+        upgraded.load();
+        assertTrue(upgraded.layout().isEmpty());
+        upgraded.rememberLayout(original.layout);
+        planner.set("bases.TNT.home", List.of(600, 5, 125));
+        upgraded.rememberLayout(new FestivalSettings(planner).layout);
+        FestivalMatch restored = new FestivalMatch(file);
+        restored.load();
+        assertEquals(original.layout, restored.layout());
+        assertEquals(80, restored.hp("TNT"));
+        assertEquals("WIN", restored.team(player));
+    }
+
+    @Test
     void administratorAndLateJoinAndFailedWrite() throws Exception {
         UUID player = UUID.randomUUID();
         FestivalMatch m = new FestivalMatch(dir.resolve("festival.yml"));

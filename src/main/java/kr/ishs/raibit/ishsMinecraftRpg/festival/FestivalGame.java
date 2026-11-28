@@ -44,15 +44,14 @@ public final class FestivalGame implements CommandExecutor, Listener {
     }
 
     public void reload(Set<String> itemIds) {
-        FestivalSettings next = new FestivalSettings(plugin.loadYaml("festival.yml"));
+        var config = plugin.loadYaml("festival.yml");
+        if (match.running()
+                && FestivalSettings.useSavedLayout(config, match.layout(), settings != null))
+            plugin.getLogger().warning("진행 중인 경기의 원래 야생 월드와 전장 좌표를 저장 기록에서 복구했습니다.");
+        FestivalSettings next = new FestivalSettings(config);
         if (settings != null
                 && (!settings.wildKey.equals(next.wildKey)
-                        || (match.running()
-                                && !(settings.bases.equals(next.bases)
-                                        && settings.portal.equals(next.portal)
-                                        && settings.school.equals(next.school)
-                                        && settings.arena.equals(next.arena)
-                                        && settings.library.equals(next.library)))))
+                        || (match.running() && !settings.layout.equals(next.layout))))
             throw new IllegalArgumentException("진행 중인 경기의 지형 또는 사용 중인 야생 월드 키가 바뀌었습니다");
         Set<String> missing = new TreeSet<>(next.weapons.keySet());
         missing.addAll(next.legendary);
@@ -120,6 +119,10 @@ public final class FestivalGame implements CommandExecutor, Listener {
 
     public void loadWorld() {
         if (mainWorld() == null) throw new IllegalStateException("학교 월드를 아직 불러오지 못했습니다");
+        if (match.running() && match.layout().isEmpty()) {
+            if (FestivalArena.ready(mainWorld(), settings)) match.rememberLayout(settings.layout);
+            else plugin.getLogger().warning("기존 경기의 원래 포털과 여섯 거점을 확인해야 좌표를 기록할 수 있습니다.");
+        }
         if (match.phase() != FestivalMatch.Phase.WAITING) {
             expandSavedBorder();
             FestivalArena.refreshLibrary(mainWorld(), settings, hintBook);
@@ -345,7 +348,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 for (Player p : Bukkit.getOnlinePlayers())
                     if (auth(p) && club(p) != null) present.put(p.getUniqueId(), club(p));
                 expandSavedBorder();
-                if (match.start(settings.health, present))
+                if (match.start(settings.health, present, settings.layout))
                     Bukkit.broadcastMessage("곰솔제 동아리 거점전이 시작되었습니다!");
             } else sender.sendMessage("/축제 상태 · 설치 · 시작");
             return true;

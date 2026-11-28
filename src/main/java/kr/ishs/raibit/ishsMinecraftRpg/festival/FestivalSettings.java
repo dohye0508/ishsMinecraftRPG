@@ -47,6 +47,7 @@ public final class FestivalSettings {
 
     public record Base(Point core, Point home, Material color) {}
 
+    final Map<String, Object> layout;
     public final NamespacedKey wildKey;
     public final Point portal, library;
     public final Area school, arena;
@@ -104,6 +105,29 @@ public final class FestivalSettings {
         warmupSeconds = Math.max(0, cfg.getInt("recall-seconds", 3));
         drops = materials(cfg, "resource-drops");
         bridges = materials(cfg, "bridge-blocks");
+        layout = readLayout(cfg);
+    }
+
+    static Map<String, Object> readLayout(ConfigurationSection cfg) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("wild-world", cfg.getString("wild-world", "ishsrpg:wild"));
+        for (String key : List.of("school-area", "arena-area", "portal", "library"))
+            result.put(key, List.copyOf(cfg.getIntegerList(key)));
+        for (String team : FestivalMatch.TEAMS) {
+            String base = "bases." + team + ".";
+            result.put(base + "core", List.copyOf(cfg.getIntegerList(base + "core")));
+            result.put(base + "home", List.copyOf(cfg.getIntegerList(base + "home")));
+            result.put(base + "color", cfg.getString(base + "color", ""));
+        }
+        return Collections.unmodifiableMap(result);
+    }
+
+    static boolean useSavedLayout(
+            FileConfiguration cfg, Map<String, Object> saved, boolean reloading) {
+        if (saved.isEmpty() || saved.equals(readLayout(cfg))) return false;
+        if (reloading) throw new IllegalArgumentException("진행 중인 경기의 야생 월드와 전장 좌표를 확인하세요");
+        saved.forEach(cfg::set);
+        return true;
     }
 
     private static int positive(FileConfiguration cfg, String key) {

@@ -23,6 +23,7 @@ public final class FestivalMatch {
     private final Path file;
     private Phase phase = Phase.WAITING;
     private String winner = "";
+    private Map<String, Object> layout = Map.of();
     private Map<String, Integer> health = new LinkedHashMap<>();
     private Map<String, String> conquests = new LinkedHashMap<>();
     private Map<UUID, String> teams = new HashMap<>();
@@ -40,6 +41,8 @@ public final class FestivalMatch {
         if (yaml.getInt("format") != 1) throw new IOException("알 수 없는 경기 기록 형식");
         phase = Phase.valueOf(Objects.requireNonNull(yaml.getString("phase")));
         winner = yaml.getString("winner", "");
+        ConfigurationSection savedLayout = yaml.getConfigurationSection("arena-layout");
+        if (savedLayout != null) layout = FestivalSettings.readLayout(savedLayout);
         for (String team : TEAMS) {
             int hp = yaml.getInt("health." + team, -1);
             if (hp < 0) throw new IOException("거점 체력 데이터 누락: " + team);
@@ -114,11 +117,24 @@ public final class FestivalMatch {
         return TEAMS.contains(team) && (phase == Phase.WAITING || (running() && hp(team) > 0));
     }
 
+    Map<String, Object> layout() {
+        return layout;
+    }
+
+    void rememberLayout(Map<String, Object> original) {
+        if (running() && layout.isEmpty()) update(next -> next.layout = original);
+    }
+
     public boolean start(int maxHealth, Map<UUID, String> present) {
+        return start(maxHealth, present, Map.of());
+    }
+
+    boolean start(int maxHealth, Map<UUID, String> present, Map<String, Object> original) {
         if (phase != Phase.WAITING || maxHealth < 1) return false;
         update(
                 next -> {
                     next.phase = Phase.RUNNING;
+                    next.layout = original;
                     TEAMS.forEach(team -> next.health.put(team, maxHealth));
                     present.forEach(
                             (id, team) -> {
@@ -183,6 +199,7 @@ public final class FestivalMatch {
         FestivalMatch next = new FestivalMatch(file);
         next.phase = phase;
         next.winner = winner;
+        next.layout = layout;
         next.health.putAll(health);
         next.conquests.putAll(conquests);
         next.teams.putAll(teams);
@@ -196,6 +213,7 @@ public final class FestivalMatch {
         next.save();
         phase = next.phase;
         winner = next.winner;
+        layout = next.layout;
         health = next.health;
         conquests = next.conquests;
         teams = next.teams;
@@ -208,6 +226,7 @@ public final class FestivalMatch {
         yaml.set("format", 1);
         yaml.set("phase", phase.name());
         yaml.set("winner", winner);
+        layout.forEach((path, value) -> yaml.set("arena-layout." + path, value));
         health.forEach((team, hp) -> yaml.set("health." + team, hp));
         conquests.forEach((team, captor) -> yaml.set("conquests." + team, captor));
         teams.forEach((id, team) -> yaml.set("members." + id, team));
