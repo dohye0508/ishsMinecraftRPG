@@ -1,4 +1,7 @@
 events:
+  festival_principal: "command 축제의뢰 %player% principal"
+  festival_vice_principal: "command 축제의뢰 %player% vice_principal"
+  festival_festival_librarian: "command 축제의뢰 %player% festival_librarian"
   finish_tutorial_event: "folder finish_msg,give_wooden_sword"
   finish_msg: "command msg %player% &a[시스템] 성공적으로 첫 대화를 마쳤습니다!"
   give_wooden_sword: "command give %player% wooden_sword 1"

@@ -1,0 +1,17 @@
+conversations:
+  festival_librarian:
+    quester: "지혜의 샘 사서"
+    first: greeting
+    NPC_options:
+      greeting:
+        text: "옆 독서대에 지혜의 샘 기록이 있어요. 두 조각을 찾아오셨나요?"
+        pointers: combine,bye
+      exchange:
+        text: "어떤 기록을 엮어 볼까요?"
+        events: festival_festival_librarian
+    player_options:
+      combine:
+        text: "[전설 아이템 조합]"
+        pointers: exchange
+      bye:
+        text: "[책을 먼저 읽는다]"

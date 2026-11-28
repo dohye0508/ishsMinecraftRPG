@@ -270,3 +270,99 @@ items:
       - "&7영교쌤의 설교를 끝까지 버틴 자에게 주어지는 실험복."
       - "&7왠지 퀘퀘한 냄새가 난다."
     unbreakable: true
+
+# 곰솔제 거점전. 같은 재질의 일반 아이템과 구분하는 ID는 변경하지 마세요.
+  win_can:
+    material: IRON_NUGGET
+    name: "&b깡통"
+    lore: ["WIN 전용 거점 공격 아이템"]
+  win_blackhole:
+    material: ENDER_PEARL
+    name: "&b블랙홀"
+    lore: ["WIN 전용 거점 공격 아이템"]
+  quasar_bucket:
+    material: BUCKET
+    name: "&b양동이"
+    lore: ["QUASAR 전용 거점 공격 아이템"]
+  quasar_lens:
+    material: SPYGLASS
+    name: "&b관측 렌즈"
+    lore: ["QUASAR 전용 거점 공격 아이템"]
+  tnt_rust:
+    material: HONEY_BOTTLE
+    name: "&b녹물포션"
+    lore: ["TNT 전용 거점 공격 아이템"]
+  plu_car:
+    material: MINECART
+    name: "&b자율주행 자동차"
+    lore: ["PLUTONIUM 전용 거점 공격 아이템"]
+  logic_chip:
+    material: PRISMARINE_CRYSTALS
+    name: "&b로지노 칩"
+    lore: ["LOGIC 전용 거점 공격 아이템"]
+  logic_pi:
+    material: PUMPKIN_PIE
+    name: "&b파이"
+    lore: ["LOGIC 전용 거점 공격 아이템"]
+  lottol_award:
+    material: GOLD_NUGGET
+    name: "&b전국특상"
+    lore: ["LOTTOL 전용 거점 공격 아이템"]
+  lottol_pipette:
+    material: BLAZE_ROD
+    name: "&b마이크로피펫"
+    lore: ["LOTTOL 전용 거점 공격 아이템"]
+  changbong_club_piece:
+    material: STICK
+    name: "&a이창봉도 봉이다"
+    lore: ["교실의 라면 소동을 재현할 밀과 그릇을 교감에게 가져오세요."]
+  bongchang_spear_piece:
+    material: FLINT
+    name: "&a이봉창도 창이다"
+    lore: ["삼주체회의의 자료를 정리할 종이와 잉크를 가져오세요."]
+  pond_shard:
+    material: PRISMARINE_SHARD
+    name: "&a연못의 파편"
+    lore: ["연못을 기록할 물 표본과 유리병을 제출하세요."]
+  hose_shard:
+    material: LEAD
+    name: "&a전설의 호스 파편"
+    lore: ["기숙사의 호스를 수리할 가죽과 실을 구해 오세요."]
+  ahn_wisdom:
+    material: APPLE
+    name: "&a안지혜이야~"
+    lore: ["연구실에서 사라진 사과를 돌려주고 조사 기록을 받으세요."]
+  park_wisdom:
+    material: PAPER
+    name: "&a박지혜이야~"
+    lore: ["오래된 단체 사진을 복원할 종이와 염료를 가져오세요."]
+  legend_changbong:
+    material: TRIDENT
+    name: "&6이창봉창봉"
+    lore: ["적 거점 하나를 파괴합니다."]
+  legend_park:
+    material: GOLDEN_SWORD
+    name: "&6박영참도"
+    lore: ["적 거점 하나를 파괴합니다."]
+  legend_wisdom:
+    material: ENCHANTED_BOOK
+    name: "&6지혜지혜이야~"
+    lore: ["적 거점 하나를 파괴합니다."]
+  festival_tea:
+    material: POTION
+    name: "&a자스민 차"
+    lore: ["학교 찻집에 설탕과 유리병을 주고 신속 효과가 있는 차를 받으세요."]
+    effects:
+      - trigger: RIGHT_CLICK
+        consume: true
+        actions:
+          - {type: POTION, target: SELF, potion: SPEED, seconds: 8, level: 1}
+  festival_barley:
+    material: POTION
+    name: "&a전해성의 보리차"
+    lore: ["밀과 유리병을 제출하고 재생 효과가 있는 보리차를 받으세요."]
+    effects:
+      - trigger: RIGHT_CLICK
+        consume: true
+        actions:
+          - {type: POTION, target: SELF, potion: REGENERATION, seconds: 8, level: 1}

@@ -56,3 +56,10 @@ npcs:
     location: {x: 315.24, y: -61.06, z: 172.16, yaw: 17}
     look-at-player: true
     conversation: incheon_science_cat
+
+  festival_librarian:
+    name: "&3지혜의 샘 사서"
+    type: VILLAGER
+    world: world
+    location: {x: 319.5, y: -61, z: 158.5, yaw: 180}
+    conversation: festival_librarian

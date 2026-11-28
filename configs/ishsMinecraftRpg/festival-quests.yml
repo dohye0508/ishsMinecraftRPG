@@ -1,0 +1,96 @@
+# 학교 NPC 의뢰와 전설 조합. cost의 대문자는 일반 재료, 소문자는 RPG 아이템 ID입니다.
+quests:
+  win_can:
+    npc: principal
+    team: WIN
+    story: "인곽냥이의 빈 참치캔을 씻어 멀리 날리기 대회를 준비해 주세요."
+    cost: {RAW_IRON: 4}
+  win_blackhole:
+    npc: principal
+    team: WIN
+    story: "물리 동아리의 암실 실험에 쓸 흑색 시료를 모아 주세요."
+    cost: {COAL: 12}
+  quasar_bucket:
+    npc: principal
+    team: QUASAR
+    story: "천체관측실의 빗물을 퍼낼 양동이를 만들어 주세요."
+    cost: {RAW_IRON: 4}
+  quasar_lens:
+    npc: principal
+    team: QUASAR
+    story: "망원경 렌즈를 닦고 실험 기록을 제출해 주세요."
+    cost: {GLASS: 6, COPPER_INGOT: 2}
+  tnt_rust:
+    npc: principal
+    team: TNT
+    story: "천연 녹물 분석을 위해 철 시료를 제출해 주세요."
+    cost: {RAW_IRON: 4}
+  plu_car:
+    npc: principal
+    team: PLUTONIUM
+    story: "고물상에서 발견한 차체에 구동 장치를 달아 주세요."
+    cost: {RAW_IRON: 4}
+  logic_chip:
+    npc: principal
+    team: LOGIC
+    story: "확률 실험용 칩을 만들 철 시료를 준비해 주세요."
+    cost: {RAW_IRON: 4}
+  logic_pi:
+    npc: principal
+    team: LOGIC
+    story: "원주율 대회를 열 수 있도록 실험 재료를 모아 주세요."
+    cost: {REDSTONE: 8}
+  lottol_award:
+    npc: principal
+    team: LOTTOL
+    story: "생명과학 발표에 쓸 시료를 제출해 주세요."
+    cost: {RAW_IRON: 4}
+  lottol_pipette:
+    npc: principal
+    team: LOTTOL
+    story: "정밀 피펫의 눈금과 유리관을 준비해 주세요."
+    cost: {GLASS: 6, COPPER_INGOT: 2}
+  changbong_club_piece:
+    npc: vice_principal
+    story: "교실의 라면 소동을 재현할 밀과 그릇을 교감에게 가져오세요."
+    cost: {WHEAT: 12, BOWL: 1}
+  bongchang_spear_piece:
+    npc: vice_principal
+    story: "삼주체회의의 자료를 정리할 종이와 잉크를 가져오세요."
+    cost: {PAPER: 12, INK_SAC: 2}
+  pond_shard:
+    npc: vice_principal
+    story: "연못을 기록할 물 표본과 유리병을 제출하세요."
+    cost: {WATER_BUCKET: 1, GLASS_BOTTLE: 4}
+  hose_shard:
+    npc: vice_principal
+    story: "기숙사의 호스를 수리할 가죽과 실을 구해 오세요."
+    cost: {LEATHER: 4, STRING: 6}
+  ahn_wisdom:
+    npc: vice_principal
+    story: "연구실에서 사라진 사과를 돌려주고 조사 기록을 받으세요."
+    cost: {APPLE: 6, PAPER: 4}
+  park_wisdom:
+    npc: vice_principal
+    story: "오래된 단체 사진을 복원할 종이와 염료를 가져오세요."
+    cost: {PAPER: 12, BLACK_DYE: 2}
+  legend_changbong:
+    npc: festival_librarian
+    story: "두 이야기를 사서에게 건네 전설의 창봉으로 합칩니다."
+    cost: {changbong_club_piece: 1, bongchang_spear_piece: 1}
+  legend_park:
+    npc: festival_librarian
+    story: "연못과 기숙사에서 이어진 두 파편을 사서에게 건네세요."
+    cost: {pond_shard: 1, hose_shard: 1}
+  legend_wisdom:
+    npc: festival_librarian
+    story: "두 지혜의 기록을 지혜의 샘에서 한 권으로 엮으세요."
+    cost: {ahn_wisdom: 1, park_wisdom: 1}
+  festival_tea:
+    npc: principal
+    story: "학교 찻집에 설탕과 유리병을 주고 신속 효과가 있는 차를 받으세요."
+    cost: {SUGAR: 2, GLASS_BOTTLE: 1}
+  festival_barley:
+    npc: principal
+    story: "밀과 유리병을 제출하고 재생 효과가 있는 보리차를 받으세요."
+    cost: {WHEAT: 3, GLASS_BOTTLE: 1}

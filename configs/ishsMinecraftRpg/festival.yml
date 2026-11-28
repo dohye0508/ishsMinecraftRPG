@@ -1,0 +1,46 @@
+# 학교 안전구역과 경기장 외곽은 [최소 X, 최소 Z, 최대 X, 최대 Z]입니다.
+# 코어와 귀환은 [X, Y, Z]입니다. 본맵은 기본 오버월드, 야생은 별도 일반 지형입니다.
+# /축제 설치는 빈 공간에만 리허설용 섬과 표식을 만듭니다. 건축팀 맵은 같은 좌표를 직접 꾸며도 됩니다.
+wild-world: ishsrpg:wild
+school-area: [20, 15, 550, 220]
+arena-area: [-80, -115, 655, 325]
+portal: [312, -61, 156]
+library: [319, -61, 156]
+core-health: 100
+special-damage: 20
+combat-seconds: 10
+recall-seconds: 3
+resource-drops: [COAL, CHARCOAL, RAW_IRON, IRON_INGOT, RAW_GOLD, GOLD_INGOT, RAW_COPPER, COPPER_INGOT, DIAMOND, EMERALD, LAPIS_LAZULI, REDSTONE, QUARTZ, COBBLESTONE, OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG]
+bridge-blocks: [OAK_PLANKS, SPRUCE_PLANKS, BIRCH_PLANKS, JUNGLE_PLANKS, ACACIA_PLANKS, DARK_OAK_PLANKS, MANGROVE_PLANKS, CHERRY_PLANKS, PALE_OAK_PLANKS, WHITE_WOOL, COBBLESTONE]
+legendary: [legend_changbong, legend_park, legend_wisdom]
+bases:
+  WIN:
+    core: [95, 5, -25]
+    home: [97, 5, -24]
+    color: RED_CONCRETE
+    weapons: [win_can, win_blackhole]
+  QUASAR:
+    core: [295, 5, 255]
+    home: [297, 5, 256]
+    color: PURPLE_CONCRETE
+    weapons: [quasar_bucket, quasar_lens]
+  TNT:
+    core: [588, 5, 123]
+    home: [590, 5, 124]
+    color: YELLOW_CONCRETE
+    weapons: [tnt_rust]
+  PLUTONIUM:
+    core: [93, 5, 255]
+    home: [95, 5, 256]
+    color: GRAY_CONCRETE
+    weapons: [plu_car]
+  LOGIC:
+    core: [-18, 5, 120]
+    home: [-16, 5, 121]
+    color: LIGHT_BLUE_CONCRETE
+    weapons: [logic_chip, logic_pi]
+  LOTTOL:
+    core: [493, 5, -25]
+    home: [495, 5, -24]
+    color: LIME_CONCRETE
+    weapons: [lottol_award, lottol_pipette]
