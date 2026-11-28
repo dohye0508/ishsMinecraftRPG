@@ -4,6 +4,9 @@ conversations:
     first: start
     NPC_options:
       start:
+        text: "&e[교감선생님]&f 어서 오게! 전설 아이템의 재료를 찾으러 왔나?"
+        pointers: festival_ask,school_ask,end_ok
+      school_info:
         text: "&e[교감선생님]&f 인천과학고등학교 입학을 환영한다네, 신입생! 이곳은 단순한 학교가 아니라 생존의 전장이지. 기존 동아리 소속은 그대로 이어지고, 처음 참가하면 거점이 살아 있는 동아리를 고를 수 있다네. 각오 단단히 하라고."
         pointers: festival_ask,end_ok
       q_end:
@@ -15,6 +18,9 @@ conversations:
       festival_ask:
         text: "[축제 의뢰와 교환 보기]"
         pointers: festival_offer
+      school_ask:
+        text: "[입학과 동아리 안내]"
+        pointers: school_info
       end_ok:
         text: "[대화를 마친다]"
         pointers: q_end
