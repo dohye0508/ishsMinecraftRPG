@@ -7,8 +7,14 @@ import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,6 +29,7 @@ public class AuthManager {
     public enum AuthStep {
         WAITING_ID,       // 학번(아이디) 입력 대기
         WAITING_PASSWORD, // 비밀번호 입력 대기
+        VERIFYING,        // 리로스쿨 응답 대기
         AUTHENTICATED,    // 인증 완료
         FAILED            // 인증 실패 (재시도 가능)
     }
@@ -42,12 +49,14 @@ public class AuthManager {
     /** UUID → 인증 실패 횟수 */
     private final Map<UUID, Integer> failCount = new ConcurrentHashMap<>();
 
-    /** UUID → 인증 전 기존 위치 (로그아웃 위치 보존용) */
-    private final Map<UUID, org.bukkit.Location> preAuthLocations = new ConcurrentHashMap<>();
+    private final NamespacedKey returnWorld;
+    private final NamespacedKey returnPosition;
 
     public AuthManager(IshsMinecraftRpg plugin) {
         this.plugin = plugin;
         this.riroAuth = new RiroSchoolAuth(plugin.getLogger());
+        returnWorld = new NamespacedKey(plugin, "auth_return_world");
+        returnPosition = new NamespacedKey(plugin, "auth_return_position");
     }
 
     /** § 색상 코드가 들어 있는 문구를 채팅/퇴장 화면용 Component 로 바꿉니다. */
@@ -62,20 +71,32 @@ public class AuthManager {
         // 인증 비활성화 시 대기소 이동 없이 바로 인증 완료 처리
         if (!MapConfig.authEnabled) {
             authSteps.put(uuid, AuthStep.AUTHENTICATED);
+            if (player.getPersistentDataContainer().has(returnWorld)) {
+                restoreLocation(player);
+                player.setGameMode(MapConfig.authGameModeAfter);
+            }
             plugin.festival().afterAuth(player);
             return;
         }
 
+        if (authSteps.get(uuid) == AuthStep.VERIFYING) {
+            Messages.send(player, "auth.connecting");
+            return;
+        }
         authSteps.put(uuid, AuthStep.WAITING_ID);
         pendingUserId.remove(uuid);
-        failCount.put(uuid, 0);
+        failCount.putIfAbsent(uuid, 0);
 
-        // 현재 위치 저장 (인증 대기소에 있는 경우 무시)
-        org.bukkit.Location currentLoc = player.getLocation();
-        boolean isAuthSpawn = FestivalGame.isMain(currentLoc.getWorld()) && Math.abs(currentLoc.getX() - MapConfig.authX) < MapConfig.authLockHalf
-                && Math.abs(currentLoc.getZ() - MapConfig.authZ) < MapConfig.authLockHalf;
-        if (!isAuthSpawn) {
-            preAuthLocations.put(uuid, currentLoc);
+        // 대기 중 연결이 끊기거나 서버를 재시작해도 첫 접속 때의 복귀 지점을 유지한다.
+        Location loc = player.getLocation();
+        PersistentDataContainer saved = player.getPersistentDataContainer();
+        boolean inLobby = FestivalGame.isMain(loc.getWorld())
+                && Math.abs(loc.getX() - MapConfig.authX) <= MapConfig.authLockHalf
+                && Math.abs(loc.getZ() - MapConfig.authZ) <= MapConfig.authLockHalf;
+        if (player.hasPlayedBefore() && !inLobby && !saved.has(returnWorld)) {
+            saved.set(returnWorld, PersistentDataType.STRING, loc.getWorld().getKey().toString());
+            saved.set(returnPosition, PersistentDataType.LIST.doubles(),
+                    List.of(loc.getX(), loc.getY(), loc.getZ(), (double) loc.getYaw(), (double) loc.getPitch()));
         }
 
         // 로그인 전 대기소로 이동 및 게임모드 변경
@@ -107,9 +128,9 @@ public class AuthManager {
                 Messages.send(player, "auth.ask-password");
             }
             case WAITING_PASSWORD -> {
-                String userId   = pendingUserId.get(uuid);
+                String userId = pendingUserId.remove(uuid);
                 String password = message.trim();
-                pendingUserId.remove(uuid);
+                authSteps.put(uuid, AuthStep.VERIFYING);
 
                 Messages.send(player, "auth.connecting");
 
@@ -129,7 +150,8 @@ public class AuthManager {
 
                     // 결과 처리는 메인 스레드에서
                     plugin.getServer().getScheduler().runTask(plugin, () -> {
-                        if (!player.isOnline() || plugin.getServer().getPlayer(uuid) != player) return;
+                        if (!player.isOnline() || plugin.getServer().getPlayer(uuid) != player
+                                || authSteps.get(uuid) != AuthStep.VERIFYING) return;
                         if (result.isSuccess()) {
                             PlayerAuthData data = result.getData();
                             authenticatedPlayers.put(uuid, data);
@@ -172,17 +194,7 @@ public class AuthManager {
                 "player", player.getName(), "name", data.getRealName(), "id", data.getStudentId());
         plugin.getServer().broadcast(legacy(joinMsg));
 
-        // 위치 복구 또는 최초 인증 스폰 이동
-        org.bukkit.Location orig = preAuthLocations.remove(player.getUniqueId());
-        boolean firstTime = !player.hasPlayedBefore();
-
-        if (firstTime || orig == null) {
-            // 최초 접속이거나, 이전 데이터 없이 대기실에서 로그아웃 한 경우 config.yml의 최초 스폰으로
-            player.teleport(MapConfig.firstSpawnLocation(FestivalGame.mainWorld()));
-        } else {
-            // 인증 2회차 이상 (마지막 플레이 위치 복구)
-            player.teleport(orig);
-        }
+        restoreLocation(player);
 
         // 로그인 성공 시 게임모드 변경 (config.yml 의 auth.gamemode.after)
         player.setGameMode(MapConfig.authGameModeAfter);
@@ -196,6 +208,23 @@ public class AuthManager {
                 }
             }
         }, 20L); // 텔레포트 이후 인벤토리 여는 것이 안정적 (1초)
+    }
+
+    private void restoreLocation(Player player) {
+        PersistentDataContainer saved = player.getPersistentDataContainer();
+        String name = saved.get(returnWorld, PersistentDataType.STRING);
+        NamespacedKey key = name == null ? null : NamespacedKey.fromString(name);
+        World world = key == null ? null : plugin.getServer().getWorld(key);
+        List<Double> point = saved.get(returnPosition, PersistentDataType.LIST.doubles());
+        Location target = MapConfig.firstSpawnLocation(FestivalGame.mainWorld());
+        if (world != null && point != null && point.size() == 5) {
+            target = new Location(world, point.get(0), point.get(1), point.get(2),
+                    point.get(3).floatValue(), point.get(4).floatValue());
+        }
+        if (player.teleport(target)) {
+            saved.remove(returnWorld);
+            saved.remove(returnPosition);
+        }
     }
 
     private void onAuthFailed(Player player, int failCount) {
@@ -227,7 +256,6 @@ public class AuthManager {
         authSteps.remove(uuid);
         pendingUserId.remove(uuid);
         failCount.remove(uuid);
-        preAuthLocations.remove(uuid);
         // 인증 데이터는 유지 (재접속 시 재인증 필요하므로 제거)
         authenticatedPlayers.remove(uuid);
     }

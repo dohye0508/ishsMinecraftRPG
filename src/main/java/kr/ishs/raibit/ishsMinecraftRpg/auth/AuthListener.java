@@ -41,7 +41,7 @@ public class AuthListener implements Listener {
         // 기존 입장 메시지 제거 (인증 후 AuthManager가 방송)
         event.joinMessage(null);
 
-        // 인증 시작 (약간 딜레이 후 메시지 발송 - 로딩 완료 대기)
+        // 접속 직후 대기실과 보호 상태를 함께 적용한다.
         authManager.startAuth(player);
     }
 
