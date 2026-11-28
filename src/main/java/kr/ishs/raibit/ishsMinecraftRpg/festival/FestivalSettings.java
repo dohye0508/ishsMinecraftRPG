@@ -1,0 +1,124 @@
+package kr.ishs.raibit.ishsMinecraftRpg.festival;
+
+import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
+
+import java.util.*;
+
+public final class FestivalSettings {
+    public record Point(int x, int y, int z) {
+        static Point read(ConfigurationSection cfg, String path) {
+            List<Integer> v = cfg.getIntegerList(path);
+            if (v.size() != 3) throw new IllegalArgumentException(path + " 좌표 세 개가 필요합니다");
+            return new Point(v.get(0), v.get(1), v.get(2));
+        }
+
+        public Location center(World world) {
+            return new Location(world, x + .5, y, z + .5);
+        }
+
+        public Block block(World world) {
+            return world.getBlockAt(x, y, z);
+        }
+
+        public boolean at(Block b) {
+            return x == b.getX() && y == b.getY() && z == b.getZ();
+        }
+    }
+
+    public record Area(int minX, int minZ, int maxX, int maxZ) {
+        static Area read(ConfigurationSection cfg, String path) {
+            List<Integer> v = cfg.getIntegerList(path);
+            if (v.size() != 4 || v.get(0) > v.get(2) || v.get(1) > v.get(3))
+                throw new IllegalArgumentException(path + " 영역 좌표를 확인하세요");
+            return new Area(v.get(0), v.get(1), v.get(2), v.get(3));
+        }
+
+        public boolean contains(int x, int z) {
+            return x >= minX && z >= minZ && x <= maxX && z <= maxZ;
+        }
+
+        public boolean contains(Location loc) {
+            return contains(loc.getBlockX(), loc.getBlockZ());
+        }
+    }
+
+    public record Base(Point core, Point home, Material color) {}
+
+    public final NamespacedKey wildKey;
+    public final Point portal, library;
+    public final Area school, arena;
+    public final Map<String, Base> bases = new LinkedHashMap<>();
+    public final Map<String, String> weapons = new HashMap<>();
+    public final Set<String> legendary;
+    public final List<String> libraryPages;
+    public final Set<Material> drops, bridges;
+    public final int health, damage, combatSeconds, warmupSeconds;
+
+    public FestivalSettings(FileConfiguration cfg) {
+        wildKey =
+                Objects.requireNonNull(
+                        NamespacedKey.fromString(cfg.getString("wild-world", "ishsrpg:wild")));
+        if (wildKey.getNamespace().equals("minecraft"))
+            throw new IllegalArgumentException("야생 전용 월드 키가 필요합니다");
+        portal = Point.read(cfg, "portal");
+        library = Point.read(cfg, "library");
+        school = Area.read(cfg, "school-area");
+        arena = Area.read(cfg, "arena-area");
+        if (!school.contains(portal.x, portal.z)
+                || !school.contains(library.x, library.z)
+                || !arena.contains(school.minX, school.minZ)
+                || !arena.contains(school.maxX, school.maxZ))
+            throw new IllegalArgumentException("학교, 포털, 전장 범위가 어긋납니다");
+        Set<Point> points = new HashSet<>();
+        for (String team : FestivalMatch.TEAMS) {
+            ConfigurationSection s =
+                    Objects.requireNonNull(cfg.getConfigurationSection("bases." + team), team);
+            Base base =
+                    new Base(
+                            Point.read(s, "core"),
+                            Point.read(s, "home"),
+                            Material.valueOf(s.getString("color")));
+            for (Point p : List.of(base.core, base.home)) {
+                if (!points.add(p) || school.contains(p.x, p.z) || !arena.contains(p.x, p.z))
+                    throw new IllegalArgumentException(team + " 거점은 학교 밖 전장에 따로 지정하세요");
+            }
+            bases.put(team, base);
+            for (String id : s.getStringList("weapons")) {
+                if (weapons.put(id, team) != null)
+                    throw new IllegalArgumentException("중복 공격 아이템 " + id);
+            }
+        }
+        libraryPages = List.copyOf(cfg.getStringList("library-pages"));
+        if (libraryPages.isEmpty()) throw new IllegalArgumentException("도서관 단서가 필요합니다");
+        legendary = Set.copyOf(cfg.getStringList("legendary"));
+        if (!Collections.disjoint(weapons.keySet(), legendary))
+            throw new IllegalArgumentException("공격 아이템 중복");
+        health = positive(cfg, "core-health");
+        damage = positive(cfg, "special-damage");
+        combatSeconds = Math.max(0, cfg.getInt("combat-seconds", 10));
+        warmupSeconds = Math.max(0, cfg.getInt("recall-seconds", 3));
+        drops = materials(cfg, "resource-drops");
+        bridges = materials(cfg, "bridge-blocks");
+    }
+
+    private static int positive(FileConfiguration cfg, String key) {
+        int v = cfg.getInt(key);
+        if (v < 1) throw new IllegalArgumentException(key + " 값은 1 이상이어야 합니다");
+        return v;
+    }
+
+    private static Set<Material> materials(FileConfiguration cfg, String key) {
+        Set<Material> set = EnumSet.noneOf(Material.class);
+        for (String value : cfg.getStringList(key)) set.add(Material.valueOf(value));
+        return set;
+    }
+
+    public String coreAt(Block block) {
+        for (var entry : bases.entrySet())
+            if (entry.getValue().core.at(block)) return entry.getKey();
+        return null;
+    }
+}

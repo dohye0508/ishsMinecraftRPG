@@ -1,5 +1,6 @@
 package kr.ishs.raibit.ishsMinecraftRpg.player;
 
+import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
@@ -22,7 +23,9 @@ public class ClubGUI {
     public static void openClubGUI(Player player) {
         Inventory inv = PluginGui.create(PluginGui.Type.CLUB, ClubConfig.guiSize, Messages.get("club.gui-title"));
 
+        var match = IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).festival().match;
         for (ClubConfig.Club club : ClubConfig.all()) {
+            if (!match.joinable(club.id)) continue;
             inv.setItem(club.slot, createItem(club.material, club.displayName(), bonusText(club)));
         }
 

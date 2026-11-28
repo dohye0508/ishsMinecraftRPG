@@ -45,6 +45,7 @@ public class ClubListener implements Listener {
                 Messages.send(p, "club.leave-none");
                 return;
             }
+            if (plugin.festival().match.running()) { p.sendMessage("경기 중에는 팀을 변경할 수 없습니다."); return; }
             Messages.send(p, "club.left", "club", data.getClub());
             data.setClub(null);
             // 여기에 탈퇴 시 스탯 회수 로직을 추가할 수 있습니다.
@@ -69,6 +70,7 @@ public class ClubListener implements Listener {
         ClubConfig.Club club = ClubConfig.bySlot(event.getRawSlot());
         if (club == null) return;
 
+        if (!IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).festival().select(p, club.id)) return;
         data.setClub(club.id);
         Messages.send(p, "club.joined", "club", club.id);
 
@@ -76,6 +78,8 @@ public class ClubListener implements Listener {
         for (Map.Entry<String, Integer> bonus : club.bonus.entrySet()) {
             data.addStat(bonus.getKey(), bonus.getValue());
         }
+
+        PlayerManager.getInstance().savePlayerData(p.getUniqueId(), data);
 
         // 선택 후 인벤토리 닫기
         p.closeInventory();
@@ -87,7 +91,7 @@ public class ClubListener implements Listener {
 
         Player player = (Player) event.getPlayer();
         PlayerData data = PlayerManager.getInstance().getPlayerData(player.getUniqueId());
-        if (data != null && !data.hasClub()) {
+        if (data != null && !data.hasClub() && kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalMatch.TEAMS.stream().anyMatch(IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).festival().match::joinable)) {
             // 직업 선택을 강제하기 위해, 1틱 후에 다시 GUI를 열어줌
             Messages.send(player, "club.must-choose");
             Bukkit.getScheduler().runTaskLater(IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class), () -> {

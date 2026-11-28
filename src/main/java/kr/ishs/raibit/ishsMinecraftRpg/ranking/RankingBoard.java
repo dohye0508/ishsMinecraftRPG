@@ -1,5 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.ranking;
 
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
+
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
@@ -91,9 +93,6 @@ public final class RankingBoard {
     }
 
     private static World defaultWorld() {
-        for (World w : Bukkit.getWorlds()) {
-            if (w.getEnvironment() == World.Environment.NORMAL) return w;
-        }
-        return Bukkit.getWorlds().isEmpty() ? null : Bukkit.getWorlds().get(0);
+        return FestivalGame.mainWorld();
     }
 }

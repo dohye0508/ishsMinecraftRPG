@@ -1,5 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.auth;
 
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
+
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
@@ -60,6 +62,7 @@ public class AuthManager {
         // 인증 비활성화 시 대기소 이동 없이 바로 인증 완료 처리
         if (!MapConfig.authEnabled) {
             authSteps.put(uuid, AuthStep.AUTHENTICATED);
+            plugin.festival().afterAuth(player);
             return;
         }
 
@@ -69,14 +72,14 @@ public class AuthManager {
 
         // 현재 위치 저장 (인증 대기소에 있는 경우 무시)
         org.bukkit.Location currentLoc = player.getLocation();
-        boolean isAuthSpawn = Math.abs(currentLoc.getX() - MapConfig.authX) < MapConfig.authLockHalf
+        boolean isAuthSpawn = FestivalGame.isMain(currentLoc.getWorld()) && Math.abs(currentLoc.getX() - MapConfig.authX) < MapConfig.authLockHalf
                 && Math.abs(currentLoc.getZ() - MapConfig.authZ) < MapConfig.authLockHalf;
         if (!isAuthSpawn) {
             preAuthLocations.put(uuid, currentLoc);
         }
 
         // 로그인 전 대기소로 이동 및 게임모드 변경
-        player.teleport(MapConfig.authLocation(player.getWorld()));
+        player.teleport(MapConfig.authLocation(FestivalGame.mainWorld()));
         player.setGameMode(MapConfig.authGameModeWaiting);
 
         Messages.send(player, "auth.prompt");
@@ -126,6 +129,7 @@ public class AuthManager {
 
                     // 결과 처리는 메인 스레드에서
                     plugin.getServer().getScheduler().runTask(plugin, () -> {
+                        if (!player.isOnline() || plugin.getServer().getPlayer(uuid) != player) return;
                         if (result.isSuccess()) {
                             PlayerAuthData data = result.getData();
                             authenticatedPlayers.put(uuid, data);
@@ -174,7 +178,7 @@ public class AuthManager {
 
         if (firstTime || orig == null) {
             // 최초 접속이거나, 이전 데이터 없이 대기실에서 로그아웃 한 경우 config.yml의 최초 스폰으로
-            player.teleport(MapConfig.firstSpawnLocation(player.getWorld()));
+            player.teleport(MapConfig.firstSpawnLocation(FestivalGame.mainWorld()));
         } else {
             // 인증 2회차 이상 (마지막 플레이 위치 복구)
             player.teleport(orig);
@@ -182,6 +186,7 @@ public class AuthManager {
 
         // 로그인 성공 시 게임모드 변경 (config.yml 의 auth.gamemode.after)
         player.setGameMode(MapConfig.authGameModeAfter);
+        plugin.festival().afterAuth(player);
 
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             if (player.isOnline()) {

@@ -1,5 +1,6 @@
 package kr.ishs.raibit.ishsMinecraftRpg;
 
+import kr.ishs.raibit.ishsMinecraftRpg.festival.*;
 import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthListener;
 import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthManager;
@@ -45,6 +46,9 @@ public final class IshsMinecraftRpg extends JavaPlugin {
     private RpgListener rpgListener;
     private NpcManager npcManager;
     private RankingBoard rankingBoard;
+    private FestivalGame festival;
+
+    public FestivalGame festival() { return festival; }
 
     @Override
     public void onEnable() {
@@ -68,6 +72,15 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
         // 모든 설정 파일 로드 (없는 파일은 기본 파일을 만들어 둔다)
         reloadAll();
+        try { festival = new FestivalGame(this); }
+        catch (Exception e) { throw new IllegalStateException("축제 설정 또는 저장된 경기 상태를 불러오지 못했습니다.", e); }
+        getServer().getPluginManager().registerEvents(festival, this);
+        getServer().getPluginManager().registerEvents(new FestivalRules(festival), this);
+        getServer().getPluginManager().registerEvents(festival.quests, this);
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            for (Player p : Bukkit.getOnlinePlayers()) if (FestivalGame.isMain(p.getWorld()) && festival.auth(p))
+                FestivalArena.showBoundary(p, festival.settings());
+        }, 20L, 20L);
 
         // 동아리 점수는 서버를 껐다 켜도 남는다
         ClubScoreManager.getInstance().load(new File(getDataFolder(), "club-scores.yml"));
@@ -83,7 +96,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         rpgListener = new RpgListener(this);
         getServer().getPluginManager().registerEvents(rpgListener, this);
         getServer().getPluginManager().registerEvents(new AuthListener(this, authManager), this);
-        MapBorderListener mapBorderListener = new MapBorderListener(authManager);
+        MapBorderListener mapBorderListener = new MapBorderListener(authManager, festival);
         getServer().getPluginManager().registerEvents(mapBorderListener, this);
         mapBorderListener.startVisualTask(this); // 플레이어별 가상 월드보더로 직사각형 경계를 파란 벽으로 표시
         getServer().getPluginManager().registerEvents(new StatListener(playerManager, statManager), this);
@@ -99,7 +112,10 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
         getCommand("stat").setExecutor(new StatCommand());
         getCommand("도전과제").setExecutor(new AchievementCommand());
-        getCommand("lobby").setExecutor(new LobbyCommand());
+        getCommand("lobby").setExecutor(festival);
+        getCommand("거점").setExecutor(festival);
+        getCommand("축제").setExecutor(festival);
+        getCommand("축제의뢰").setExecutor(festival.quests);
         getCommand("도움말").setExecutor(new HelpCommand());
         getCommand("퀘스트").setExecutor(new QuestCommand());
         getCommand("아이템지급").setExecutor(new CustomItemCommand());
@@ -169,6 +185,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         MapConfig.load(getConfig());
         QuestCommand.loadQuestNames(getConfig());
         reloadContent();
+        if (festival != null) festival.reload();
     }
 
     /** npcs.yml 을 다시 읽어 게임 안 NPC 를 그 내용대로 만들고, 옮기고, 지웁니다. @return 반영된 NPC 수 (Citizens 가 없으면 -1) */
@@ -211,7 +228,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         // 바닐라 월드보더(정사각형)는 쓰지 않는다. 직사각형 경계는 MapBorderListener가 처리한다.
         // 주의: 맵 위치(좌표)가 나중에 바뀔 수 있으니 config.yml 의 border, spawn, auth 좌표를 다시 확인할 것
         try {
-            if (overworld) {
+            if (FestivalGame.isMain(world)) {
                 world.setSpawnLocation(MapConfig.firstSpawnLocation(world));
             }
         } catch (Throwable ignored) {}

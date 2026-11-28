@@ -1,5 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.npc;
 
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
+
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import net.citizensnpcs.api.CitizensAPI;
@@ -75,7 +77,7 @@ public final class NpcManager {
         for (NpcConfig.Npc def : defs.values()) {
             try {
             World world = def.world.isEmpty() ? defaultWorld() : Bukkit.getWorld(def.world);
-            if (world == null) {
+            if (!FestivalGame.isMain(world)) {
                 plugin.getLogger().warning("[npcs.yml] '" + def.key + "' 의 월드 '" + def.world + "' 를 찾을 수 없어 건너뜁니다.");
                 continue;
             }
@@ -132,10 +134,7 @@ public final class NpcManager {
     }
 
     private World defaultWorld() {
-        for (World w : Bukkit.getWorlds()) {
-            if (w.getEnvironment() == World.Environment.NORMAL) return w;
-        }
-        return Bukkit.getWorlds().isEmpty() ? null : Bukkit.getWorlds().get(0);
+        return FestivalGame.mainWorld();
     }
 
     private static boolean moved(Location a, Location b) {

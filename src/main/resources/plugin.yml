@@ -33,9 +33,16 @@ commands:
     usage: /도전과제
     aliases: [업적, achievements]
   lobby:
-    description: 로비(스폰 지점)로 즉시 이동합니다.
+    description: 학교 스폰으로 귀환합니다.
     usage: /lobby
-    aliases: [l]
+    aliases: [l, 학교]
+  거점:
+    description: 자기 동아리의 살아 있는 거점으로 귀환합니다.
+  축제:
+    description: 곰솔제 경기 상태 및 운영
+    usage: /축제 [상태|설치|시작]
+  축제의뢰:
+    description: 학교 NPC 대화가 참가자의 의뢰 창을 엽니다.
   아이템지급:
     description: 커스텀 RPG 아이템을 플레이어에게 지급합니다 (관리자 전용, BetonQuest 보상용으로도 사용 가능)
     usage: /아이템지급 [플레이어] [아이템ID]
@@ -66,3 +73,8 @@ commands:
     description: config.yml(스폰/인증/맵 경계/퀘스트 표시 이름)을 다시 불러옵니다 (관리자 전용)
     usage: /설정리로드
     aliases: [rpgreload]
+
+permissions:
+  ishsrpg.festival.admin:
+    description: 곰솔제 경기 시작 및 건축용 리허설 설치
+    default: op

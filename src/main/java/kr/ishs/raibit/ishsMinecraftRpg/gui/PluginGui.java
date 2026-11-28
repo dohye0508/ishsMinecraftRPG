@@ -15,6 +15,7 @@ public final class PluginGui implements InventoryHolder {
     public enum Type {
         STATS,
         CLUB,
+        FESTIVAL_QUEST,
         ACHIEVEMENTS
     }
 

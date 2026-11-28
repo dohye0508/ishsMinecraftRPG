@@ -393,13 +393,13 @@ class ConfigIntegrityTest {
     @Test
     void betonQuestPackageIsConsistent() {
         YamlConfiguration main = TestSupport.yaml(TestSupport.betonQuest("main.yml").toPath());
-        Set<String> events = main.getConfigurationSection("events").getKeys(false);
+        Set<String> events = main.getConfigurationSection("actions").getKeys(false);
         ConfigurationSection objectives = main.getConfigurationSection("objectives");
-        ConfigurationSection eventDefs = main.getConfigurationSection("events");
+        ConfigurationSection eventDefs = main.getConfigurationSection("actions");
         Set<String> items = main.getConfigurationSection("items").getKeys(false);
 
         // 목표가 가리키는 완료 이벤트와 craft 대상 아이템
-        Pattern eventsRef = Pattern.compile("events:([A-Za-z0-9_,]+)");
+        Pattern eventsRef = Pattern.compile("actions:([A-Za-z0-9_,]+)");
         Pattern craft = Pattern.compile("^craft\\s+(\\S+)");
         for (String id : objectives.getKeys(false)) {
             String instruction = objectives.getString(id);

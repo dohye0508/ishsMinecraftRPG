@@ -16,6 +16,7 @@ import org.bukkit.util.Vector;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 
 /**
  * 커스텀 아이템 효과 실행기. 어떤 아이템이 어떤 효과를 내는지는 items.yml 의 effects 항목에 정의되어 있고,
@@ -32,6 +33,7 @@ public class CustomItemListener implements Listener {
         if (!event.getAction().isRightClick()) return;
 
         Player player = event.getPlayer();
+        if (player.getGameMode() == org.bukkit.GameMode.SPECTATOR || !IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).getAuthManager().isAuthenticated(player)) return;
         ItemStack item = player.getInventory().getItemInMainHand();
         String id = CustomItems.getId(item);
         if (id == null) return;
@@ -55,7 +57,7 @@ public class CustomItemListener implements Listener {
         if (consume) consumeOne(player, item);
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player)) return;
         if (!(event.getEntity() instanceof LivingEntity)) return;

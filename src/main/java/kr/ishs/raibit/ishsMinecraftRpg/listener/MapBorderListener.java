@@ -1,5 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.listener;
 
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
+
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthManager;
 import org.bukkit.Bukkit;
@@ -50,7 +52,10 @@ public class MapBorderListener implements Listener {
     /** UUID → 마지막으로 보낸 가상 보더 종류 (같은 값이면 패킷을 다시 보내지 않는다) */
     private final Map<UUID, Integer> lastBorderKey = new ConcurrentHashMap<>();
 
-    public MapBorderListener(AuthManager authManager) {
+    private final FestivalGame festival;
+
+    public MapBorderListener(AuthManager authManager, FestivalGame festival) {
+        this.festival = festival;
         this.authManager = authManager;
     }
 
@@ -72,13 +77,19 @@ public class MapBorderListener implements Listener {
         }
     }
 
+    private boolean festivalBorder() { return festival.match.phase() != kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalMatch.Phase.WAITING; }
+    private double minX() { return festivalBorder() ? festival.settings().arena.minX() : MapConfig.borderMinX; }
+    private double minZ() { return festivalBorder() ? festival.settings().arena.minZ() : MapConfig.borderMinZ; }
+    private double maxX() { return festivalBorder() ? festival.settings().arena.maxX()+1 : MapConfig.borderMaxX; }
+    private double maxZ() { return festivalBorder() ? festival.settings().arena.maxZ()+1 : MapConfig.borderMaxZ; }
+
     private void updateVirtualBorder(Player player) {
         UUID uuid = player.getUniqueId();
         World world = player.getWorld();
 
         // 경계를 끄는 설정이거나, 오버월드가 아니거나, 인증 중이면 가상 보더를 쓰지 않는다
         if (!MapConfig.borderEnabled
-                || world.getEnvironment() != World.Environment.NORMAL
+                || !FestivalGame.isMain(world)
                 || !authManager.isAuthenticated(player)) {
             if (lastBorderKey.remove(uuid) != null) {
                 player.setWorldBorder(null);
@@ -88,16 +99,16 @@ public class MapBorderListener implements Listener {
 
         Location loc = player.getLocation();
         // 가까운 쪽 변을 고른다 (서쪽/동쪽, 북쪽/남쪽)
-        boolean nearWest = (loc.getX() - MapConfig.borderMinX) <= (MapConfig.borderMaxX - loc.getX());
-        boolean nearNorth = (loc.getZ() - MapConfig.borderMinZ) <= (MapConfig.borderMaxZ - loc.getZ());
-        int key = (nearWest ? 1 : 0) | (nearNorth ? 2 : 0);
+        boolean nearWest = (loc.getX() - minX()) <= (maxX() - loc.getX());
+        boolean nearNorth = (loc.getZ() - minZ()) <= (maxZ() - loc.getZ());
+        int key = (nearWest ? 1 : 0) | (nearNorth ? 2 : 0) | (festivalBorder() ? 4 : 0);
 
         Integer last = lastBorderKey.get(uuid);
         if (last != null && last == key) return;
 
         // 가까운 변이 정확히 실제 경계에 오도록 정사각형을 배치한다
-        double squareMinX = nearWest ? MapConfig.borderMinX : MapConfig.borderMaxX - VIRTUAL_BORDER_SIZE;
-        double squareMinZ = nearNorth ? MapConfig.borderMinZ : MapConfig.borderMaxZ - VIRTUAL_BORDER_SIZE;
+        double squareMinX = nearWest ? minX() : maxX() - VIRTUAL_BORDER_SIZE;
+        double squareMinZ = nearNorth ? minZ() : maxZ() - VIRTUAL_BORDER_SIZE;
 
         WorldBorder border = Bukkit.createWorldBorder();
         border.setCenter(squareMinX + VIRTUAL_BORDER_SIZE / 2.0, squareMinZ + VIRTUAL_BORDER_SIZE / 2.0);
@@ -125,7 +136,7 @@ public class MapBorderListener implements Listener {
         if (to == null) return;
 
         World world = to.getWorld();
-        if (world == null || world.getEnvironment() != World.Environment.NORMAL) return;
+        if (world == null || !FestivalGame.isMain(world)) return;
 
         // 인증 중인 플레이어는 인증 대기소(경계 밖)에 있으므로 제외
         if (!authManager.isAuthenticated(player)) return;
@@ -136,8 +147,8 @@ public class MapBorderListener implements Listener {
                 && from.getBlockY() == to.getBlockY()
                 && from.getBlockZ() == to.getBlockZ()) return;
 
-        double minX = MapConfig.borderMinX, maxX = MapConfig.borderMaxX;
-        double minZ = MapConfig.borderMinZ, maxZ = MapConfig.borderMaxZ;
+        double minX = minX(), maxX = maxX();
+        double minZ = minZ(), maxZ = maxZ();
         double x = to.getX();
         double z = to.getZ();
         if (x >= minX && x < maxX && z >= minZ && z < maxZ) return; // 경계 안

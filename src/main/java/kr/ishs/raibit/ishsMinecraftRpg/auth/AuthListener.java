@@ -1,5 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.auth;
 
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
+
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
@@ -40,9 +42,7 @@ public class AuthListener implements Listener {
         event.joinMessage(null);
 
         // 인증 시작 (약간 딜레이 후 메시지 발송 - 로딩 완료 대기)
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            authManager.startAuth(player);
-        }, 20L); // 1초 후
+        authManager.startAuth(player);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -101,12 +101,12 @@ public class AuthListener implements Listener {
                 && from.getBlockZ() == to.getBlockZ()) return;
 
         // config.yml의 인증 대기소 중심, auth.lock-size 범위 안에서만 이동 가능
-        if (Math.abs(to.getX() - MapConfig.authX) > MapConfig.authLockHalf
+        if (!FestivalGame.isMain(to.getWorld()) || Math.abs(to.getX() - MapConfig.authX) > MapConfig.authLockHalf
                 || Math.abs(to.getZ() - MapConfig.authZ) > MapConfig.authLockHalf) {
-            boolean fromInside = Math.abs(from.getX() - MapConfig.authX) <= MapConfig.authLockHalf
+            boolean fromInside = FestivalGame.isMain(from.getWorld()) && Math.abs(from.getX() - MapConfig.authX) <= MapConfig.authLockHalf
                     && Math.abs(from.getZ() - MapConfig.authZ) <= MapConfig.authLockHalf;
             // 이미 대기소 밖에 있으면(리스폰 등) 제자리에 묶지 않고 대기소로 돌려보낸다
-            event.setTo(fromInside ? from : MapConfig.authLocation(to.getWorld()));
+            event.setTo(fromInside ? from : MapConfig.authLocation(FestivalGame.mainWorld()));
         }
     }
 
@@ -115,7 +115,7 @@ public class AuthListener implements Listener {
     public void onRespawn(org.bukkit.event.player.PlayerRespawnEvent event) {
         Player player = event.getPlayer();
         if (!MapConfig.authEnabled || authManager.isAuthenticated(player)) return;
-        event.setRespawnLocation(MapConfig.authLocation(player.getWorld()));
+        event.setRespawnLocation(MapConfig.authLocation(FestivalGame.mainWorld()));
     }
 
     /**

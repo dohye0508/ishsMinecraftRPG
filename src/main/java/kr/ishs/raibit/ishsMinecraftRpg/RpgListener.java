@@ -1,5 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg;
 
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
+
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
@@ -89,12 +91,14 @@ public class RpgListener implements Listener {
     public void onBlockBreak(BlockBreakEvent event) {
         Player p = event.getPlayer();
         // 기본 규칙: 서바이벌 모드에서는 전투(때리기)만 가능하고 블록 채굴/파괴는 불가능하다.
-        if (p.getGameMode() == GameMode.SURVIVAL && !GameplayConfig.survivalBlockBreak) {
+        if (!plugin.festival().isWild(p.getWorld()) && !FestivalGame.isMain(p.getWorld())
+                && p.getGameMode() == GameMode.SURVIVAL && !GameplayConfig.survivalBlockBreak) {
             event.setCancelled(true);
             return;
         }
 
-        if (!isBuildProtectionEnabled) {
+        if (FestivalGame.isMain(p.getWorld())) return;
+        if (!isBuildProtectionEnabled || plugin.festival().isWild(p.getWorld())) {
             Material type = event.getBlock().getType();
             for (GameplayConfig.MiningSpecial special : GameplayConfig.miningSpecials()) {
                 if (!special.matches(type)) continue;
@@ -158,14 +162,25 @@ public class RpgListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onTimeSkip(TimeSkipEvent event) {
         // 침대로 자서 밤을 건너뛰는 것만 막는다. /time set 같은 관리자 명령(COMMAND)은 항상 허용한다.
-        if (!GameplayConfig.allowTimeSkip && event.getSkipReason() == TimeSkipEvent.SkipReason.NIGHT_SKIP) {
+        if (!GameplayConfig.allowTimeSkip && isNightSkip(event)) {
             event.setCancelled(true);
         }
     }
 
+    // Paper 26.2 moved SkipReason to ClockTimeSkipEvent. Its JVM return type differs from the Java 21 compile API.
+    private static final java.lang.reflect.Method SKIP_REASON = skipReasonMethod();
+    private static java.lang.reflect.Method skipReasonMethod() {
+        try { return TimeSkipEvent.class.getMethod("getSkipReason"); }
+        catch (NoSuchMethodException e) { throw new IllegalStateException(e); }
+    }
+    private static boolean isNightSkip(TimeSkipEvent event) {
+        try { return ((Enum<?>) SKIP_REASON.invoke(event)).name().equals("NIGHT_SKIP"); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onCreatureSpawn(CreatureSpawnEvent event) {
-        if (GameplayConfig.spawnAnimals) return;
+        if (GameplayConfig.spawnAnimals || plugin.festival().isWild(event.getLocation().getWorld())) return;
         if (event.getEntityType() == EntityType.BAT || event.getEntity() instanceof Bat || event.getEntity() instanceof Animals) {
             event.setCancelled(true);
         }

@@ -161,6 +161,7 @@ public class SkillManager implements Listener {
     @EventHandler
     public void onPlayerInteract(PlayerInteractEvent event) {
         Player p = event.getPlayer();
+        if (!plugin.getAuthManager().isAuthenticated(p) || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
         Action a = event.getAction();
         ItemStack item = event.getItem();
 
@@ -200,6 +201,8 @@ public class SkillManager implements Listener {
         lastUse.put(uuid, new LastUse(System.currentTimeMillis(), skill.cooldownSeconds * 1000L));
         pd.setCurrentMp(pd.getCurrentMp() - skill.mana);
 
+        boolean castAtSchool = plugin.festival().atSchool(p.getLocation());
+        org.bukkit.World castWorld = p.getWorld();
         switch (skill.type) {
             case FIREBALL:
                 p.launchProjectile(org.bukkit.entity.Fireball.class);
@@ -210,12 +213,12 @@ public class SkillManager implements Listener {
                     int i = 0;
                     @Override
                     public void run() {
-                        if (i >= skill.pulses) {
+                        if (i >= skill.pulses || !p.isOnline() || p.isDead() || p.getWorld() != castWorld || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
                             this.cancel();
                             return;
                         }
                         for (Entity e : p.getNearbyEntities(skill.radius, skill.radius, skill.radius)) {
-                            if (e instanceof LivingEntity && e != p) {
+                            if (e instanceof LivingEntity && e != p && (!(e instanceof Player target) || (!castAtSchool && plugin.festival().canHarm(p, target)))) {
                                 ((LivingEntity) e).damage(pd.getStr() * skill.damagePerStat + skill.damageBase, p);
                                 e.setVelocity(new Vector(0, skill.launchHeight, 0));
                             }
@@ -232,7 +235,7 @@ public class SkillManager implements Listener {
                 }
                 playSound(holyLoc, skill);
                 for (Entity e : p.getNearbyEntities(skill.radius, skill.radius, skill.radius)) {
-                    if (e instanceof LivingEntity && e != p) {
+                    if (e instanceof LivingEntity && e != p && (!(e instanceof Player target) || (!castAtSchool && plugin.festival().canHarm(p, target)))) {
                         ((LivingEntity) e).damage(pd.getIntel() * skill.damagePerStat + skill.damageBase, p);
                     }
                 }
