@@ -34,7 +34,7 @@ bases:
     core: [588, 5, 123]
     home: [590, 5, 124]
     color: YELLOW_CONCRETE
-    weapons: [tnt_rust]
+    weapons: [tnt_nothing, tnt_rust]
   PLUTONIUM:
     core: [93, 5, 255]
     home: [95, 5, 256]

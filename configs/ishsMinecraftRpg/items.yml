@@ -288,6 +288,10 @@ items:
     material: SPYGLASS
     name: "&b관측 렌즈"
     lore: ["QUASAR 전용 거점 공격 아이템"]
+  tnt_nothing:
+    material: GUNPOWDER
+    name: "&bTNT는 뭐 없더라"
+    lore: ["TNT 전용 거점 공격 아이템"]
   tnt_rust:
     material: HONEY_BOTTLE
     name: "&b녹물포션"
@@ -366,3 +370,51 @@ items:
         consume: true
         actions:
           - {type: POTION, target: SELF, potion: REGENERATION, seconds: 8, level: 1}
+  festival_strike:
+    material: FIREWORK_STAR
+    name: "&a스트라이크"
+    lore: ["들고 때리면 상대를 볼링핀처럼 날려 보냅니다."]
+    effects:
+      - trigger: HIT
+        cooldown: 8
+        actions:
+          - {type: KNOCKBACK, strength: 1.8, lift: 0.5}
+  festival_tears:
+    material: GHAST_TEAR
+    name: "&a안욱현의 눈물"
+    lore: ["너네도 느껴봐라. 맞은 상대가 느려지고 약해집니다."]
+    effects:
+      - trigger: HIT
+        cooldown: 10
+        actions:
+          - {type: POTION, target: TARGET, potion: SLOWNESS, seconds: 5, level: 2}
+          - {type: POTION, target: TARGET, potion: WEAKNESS, seconds: 5, level: 1}
+  festival_reflection:
+    material: MAP
+    name: "&a현지T 반성문"
+    lore: ["맞은 상대는 반성문을 쓰느라 앞이 캄캄해집니다."]
+    effects:
+      - trigger: HIT
+        cooldown: 12
+        actions:
+          - {type: POTION, target: TARGET, potion: BLINDNESS, seconds: 4, level: 1}
+          - {type: POTION, target: TARGET, potion: MINING_FATIGUE, seconds: 6, level: 1}
+  festival_dohun:
+    material: BOOK
+    name: "&a두 도훈 이야기"
+    lore: ["읽으면 두 사람 몫의 힘이 납니다."]
+    effects:
+      - trigger: RIGHT_CLICK
+        consume: true
+        actions:
+          - {type: POTION, target: SELF, potion: STRENGTH, seconds: 8, level: 1}
+  festival_youth:
+    material: SUNFLOWER
+    name: "&a청춘 과고생"
+    lore: ["청춘의 패기로 높이 뛰고 잘 버팁니다."]
+    effects:
+      - trigger: RIGHT_CLICK
+        consume: true
+        actions:
+          - {type: POTION, target: SELF, potion: JUMP_BOOST, seconds: 10, level: 2}
+          - {type: POTION, target: SELF, potion: RESISTANCE, seconds: 10, level: 1}
