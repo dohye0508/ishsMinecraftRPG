@@ -346,9 +346,7 @@ public final class FestivalRules implements Listener {
             ItemStack item = p.getInventory().getItem(slot);
             if (item == null
                     || !game.settings().drops.contains(item.getType())
-                    || CustomItems.getId(item) != null
-                    || (item.hasItemMeta()
-                            && !item.getItemMeta().getPersistentDataContainer().isEmpty()))
+                    || item.hasItemMeta())
                 continue;
             e.getDrops().add(item.clone());
             p.getInventory().setItem(slot, null);

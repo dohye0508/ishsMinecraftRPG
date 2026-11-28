@@ -157,9 +157,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 String custom = CustomItems.getId(item);
                 if (!cost.getKey().equals(custom == null ? item.getType().name() : custom))
                     continue;
-                if (custom == null
-                        && item.hasItemMeta()
-                        && !item.getItemMeta().getPersistentDataContainer().isEmpty()) continue;
+                if (custom == null && item.hasItemMeta()) continue;
                 int take = Math.min(remaining, item.getAmount());
                 remaining -= take;
                 if (take == item.getAmount()) items[i] = null;

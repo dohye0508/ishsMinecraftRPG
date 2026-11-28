@@ -18,6 +18,7 @@ import org.bukkit.entity.Bat;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Monster;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -127,7 +128,8 @@ public class RpgListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockPlace(BlockPlaceEvent event) {
-        if (!isBuildProtectionEnabled) return;
+        World world = event.getBlockPlaced().getWorld();
+        if (!isBuildProtectionEnabled || FestivalGame.isMain(world) || plugin.festival().isWild(world)) return;
 
         Player player = event.getPlayer();
         if (!player.isOp()) {
