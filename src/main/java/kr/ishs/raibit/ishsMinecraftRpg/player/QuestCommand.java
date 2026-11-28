@@ -1,6 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.player;
 
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.festival.SchoolQuests;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -13,6 +14,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class QuestCommand implements CommandExecutor {
+    private final SchoolQuests schoolQuests;
+
+    public QuestCommand(SchoolQuests schoolQuests) {
+        this.schoolQuests = schoolQuests;
+    }
+
     // BetonQuest 오브젝티브 ID -> 표시용 이름
     // config.yml 의 quests 항목에서 읽는다. (코드 수정 없이 기획팀이 추가/수정 가능)
     // 키는 BetonQuest QuestPackages/default/main.yml 의 objectives 섹션 ID와 짝이 맞아야 한다.
@@ -39,18 +46,17 @@ public class QuestCommand implements CommandExecutor {
         }
         Player p = (Player) sender;
 
+        Messages.send(p, "quest.header");
+        boolean any = schoolQuests.showProgress(p);
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") == null) {
             Messages.send(p, "quest.placeholderapi-missing");
-            return true;
-        }
-
-        Messages.send(p, "quest.header");
-        boolean any = false;
-        for (Map.Entry<String, String> entry : QUEST_NAMES.entrySet()) {
-            Integer left = getObjectiveLeft(p, entry.getKey());
-            if (left == null || left <= 0) continue;
-            any = true;
-            Messages.send(p, "quest.entry", "name", entry.getValue(), "left", left);
+        } else {
+            for (Map.Entry<String, String> entry : QUEST_NAMES.entrySet()) {
+                Integer left = getObjectiveLeft(p, entry.getKey());
+                if (left == null || left <= 0) continue;
+                any = true;
+                Messages.send(p, "quest.entry", "name", entry.getValue(), "left", left);
+            }
         }
         if (!any) {
             Messages.send(p, "quest.none");

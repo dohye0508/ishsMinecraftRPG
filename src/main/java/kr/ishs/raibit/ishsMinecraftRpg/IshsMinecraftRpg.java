@@ -117,7 +117,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getCommand("축제").setExecutor(festival);
         getCommand("축제의뢰").setExecutor(festival.quests);
         getCommand("도움말").setExecutor(new HelpCommand());
-        getCommand("퀘스트").setExecutor(new QuestCommand());
+        getCommand("퀘스트").setExecutor(new QuestCommand(festival.quests));
         getCommand("아이템지급").setExecutor(new CustomItemCommand());
         getCommand("입장허용").setExecutor(new EntryGateCommand(rpgListener));
         getCommand("엔피씨").setExecutor(new NpcCommand(this));

@@ -1,8 +1,13 @@
 package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
+import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcConfig;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 import org.bukkit.*;
 import org.bukkit.command.*;
@@ -13,6 +18,7 @@ import org.bukkit.event.*;
 import org.bukkit.event.inventory.*;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.*;
 
@@ -24,11 +30,13 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     private record Menu(String station, List<Offer> offers) {}
 
     private final FestivalGame game;
+    private final NamespacedKey acceptedQuests;
     private final Map<UUID, Menu> open = new HashMap<>();
     private List<Offer> offers = List.of();
 
     SchoolQuests(FestivalGame game) {
         this.game = game;
+        acceptedQuests = new NamespacedKey(game.plugin, "school_quest_offers");
     }
 
     public void load(FileConfiguration config, Set<String> itemIds, Set<String> stationIds) {
@@ -93,10 +101,72 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return true;
     }
 
-    private static String display(String id) {
-        if (Material.getMaterial(id) != null) return id;
+    private static Component display(String id) {
+        Material material = Material.getMaterial(id);
+        if (material != null) return Component.translatable(material.translationKey());
         ItemStack item = CustomItems.create(id);
-        return item == null ? id : item.getItemMeta().getDisplayName();
+        Component name = item == null ? null : item.getItemMeta().displayName();
+        return name == null ? Component.text(id) : name;
+    }
+
+    private Set<String> accepted(Player p) {
+        return new LinkedHashSet<>(
+                p.getPersistentDataContainer()
+                        .getOrDefault(
+                                acceptedQuests, PersistentDataType.LIST.strings(), List.of()));
+    }
+
+    private void saveAccepted(Player p, Set<String> ids) {
+        if (ids.isEmpty()) p.getPersistentDataContainer().remove(acceptedQuests);
+        else
+            p.getPersistentDataContainer()
+                    .set(acceptedQuests, PersistentDataType.LIST.strings(), List.copyOf(ids));
+    }
+
+    private static String ingredientId(ItemStack item) {
+        if (item == null || item.getType().isAir()) return null;
+        String custom = CustomItems.getId(item);
+        if (custom != null || item.hasItemMeta()) return custom;
+        return item.getType().name();
+    }
+
+    private static Map<String, Integer> countIngredients(Player p) {
+        Map<String, Integer> stock = new HashMap<>();
+        for (ItemStack item : p.getInventory().getStorageContents()) {
+            String id = ingredientId(item);
+            if (id != null) stock.merge(id, item.getAmount(), Integer::sum);
+        }
+        return stock;
+    }
+
+    private static Component amount(String id, int needed, Map<String, Integer> stock) {
+        int have = stock.getOrDefault(id, 0);
+        return display(id)
+                .append(
+                        Component.text(
+                                "  " + have + " / " + needed,
+                                have >= needed ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+    }
+
+    public boolean showProgress(Player p) {
+        Set<String> active = accepted(p);
+        if (active.isEmpty() || !game.playing(p)) return false;
+        Map<String, Integer> stock = countIngredients(p);
+        boolean shown = false;
+        for (Offer offer : offers) {
+            if (!active.contains(offer.result)
+                    || !(offer.team.isEmpty()
+                            || offer.team.equals(game.match.team(p.getUniqueId())))) continue;
+            var npc = NpcConfig.all().get(offer.station);
+            Component station =
+                    LegacyComponentSerializer.legacySection()
+                            .deserialize(npc == null ? offer.station : Messages.color(npc.name));
+            p.sendMessage(display(offer.result).append(Component.text(" · ")).append(station));
+            offer.cost.forEach(
+                    (id, n) -> p.sendMessage(Component.text("  ").append(amount(id, n, stock))));
+            shown = true;
+        }
+        return shown;
     }
 
     private void show(Player p, String station) {
@@ -117,19 +187,34 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                         PluginGui.Type.FESTIVAL_QUEST,
                         Math.max(9, ((choices.size() + 8) / 9) * 9),
                         "학교 의뢰 · 재료를 건네기");
-        for (int i = 0; i < choices.size(); i++) {
-            Offer o = choices.get(i);
+        Menu menu = new Menu(station, choices);
+        render(p, inv, menu);
+        p.openInventory(inv);
+        open.put(p.getUniqueId(), menu);
+    }
+
+    private void render(Player p, Inventory inv, Menu menu) {
+        Map<String, Integer> stock = countIngredients(p);
+        Set<String> active = accepted(p);
+        for (int i = 0; i < menu.offers.size(); i++) {
+            Offer o = menu.offers.get(i);
             ItemStack icon = CustomItems.create(o.result);
             ItemMeta meta = icon.getItemMeta();
-            List<String> lore = new ArrayList<>(List.of(o.story, "필요한 재료"));
-            o.cost.forEach((id, n) -> lore.add(display(id) + " × " + n));
-            lore.add("눌러서 제출하고 보상 받기");
-            meta.setLore(lore);
+            List<Component> lore = new ArrayList<>();
+            lore.add(Component.text(o.story));
+            o.cost.forEach((id, n) -> lore.add(amount(id, n, stock)));
+            boolean ready =
+                    o.cost.entrySet().stream()
+                            .allMatch(c -> stock.getOrDefault(c.getKey(), 0) >= c.getValue());
+            String action;
+            if (ready) action = "눌러서 제출하고 보상 받기";
+            else if (active.contains(o.result)) action = "수락한 의뢰 · /퀘스트로 확인";
+            else action = "눌러서 의뢰 수락";
+            lore.add(Component.text(action, ready ? NamedTextColor.GREEN : NamedTextColor.AQUA));
+            meta.lore(lore);
             icon.setItemMeta(meta);
             inv.setItem(i, icon);
         }
-        p.openInventory(inv);
-        open.put(p.getUniqueId(), new Menu(station, choices));
     }
 
     @EventHandler
@@ -163,18 +248,20 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             int remaining = cost.getValue();
             for (int i = 0; i < items.length && remaining > 0; i++) {
                 ItemStack item = items[i];
-                if (item == null) continue;
-                String custom = CustomItems.getId(item);
-                if (!cost.getKey().equals(custom == null ? item.getType().name() : custom))
-                    continue;
-                if (custom == null && item.hasItemMeta()) continue;
+                if (!cost.getKey().equals(ingredientId(item))) continue;
                 int take = Math.min(remaining, item.getAmount());
                 remaining -= take;
                 if (take == item.getAmount()) items[i] = null;
                 else item.setAmount(item.getAmount() - take);
             }
             if (remaining > 0) {
-                p.sendMessage(display(cost.getKey()) + " 재료가 부족합니다.");
+                Set<String> active = accepted(p);
+                if (active.add(offer.result)) {
+                    saveAccepted(p, active);
+                    p.sendMessage(Component.text("의뢰 수락 · ").append(display(offer.result)));
+                    p.sendMessage("야생에서 재료를 모아 돌아오세요. /퀘스트에서 진행 상황을 볼 수 있습니다.");
+                } else p.sendMessage(amount(cost.getKey(), cost.getValue(), countIngredients(p)));
+                render(p, e.getView().getTopInventory(), menu);
                 return;
             }
         }
@@ -185,7 +272,10 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 items[i].setAmount(items[i].getAmount() + 1);
             else continue;
             p.getInventory().setStorageContents(items);
-            p.sendMessage("의뢰 완료 · " + display(offer.result));
+            Set<String> active = accepted(p);
+            if (active.remove(offer.result)) saveAccepted(p, active);
+            p.sendMessage(Component.text("의뢰 완료 · ").append(display(offer.result)));
+            render(p, e.getView().getTopInventory(), menu);
             return;
         }
         p.sendMessage("보상을 받을 인벤토리 한 칸을 비워 주세요.");
