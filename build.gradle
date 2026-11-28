@@ -42,7 +42,10 @@ test {
     useJUnitPlatform {
         excludeTags 'parity'
     }
-    // 테스트는 프로젝트 폴더를 기준으로 configs/ 의 파일을 읽는다
+    // 검증 코드는 외부 플러그인의 YAML과 메시지 키를 사용하는 Java 소스도 직접 읽는다.
+    inputs.files(fileTree('configs') { include '**/*.yml' },
+                 fileTree('src/main/java') { include '**/*.java' })
+          .withPathSensitivity(PathSensitivity.RELATIVE)
     workingDir = projectDir
     testLogging {
         events "passed", "failed", "skipped"
