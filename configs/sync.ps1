@@ -33,7 +33,7 @@ $plugins = Join-Path $serverRoot 'plugins'
 # ---------- 동기화 대상 ----------
 # Repo   : configs 안의 폴더,  Server : plugins 안의 폴더
 $maps = @(
-    @{ Repo = 'ishsMinecraftRpg';                 Server = 'ishsMinecraftRpg';                 Filter = @('*.yml');                                                    Recurse = $false; Exclude = @() },
+    @{ Repo = 'ishsMinecraftRpg';                 Server = 'ishsMinecraftRpg';                 Filter = @('*.yml');                                                    Recurse = $false; Exclude = @('club-scores.yml') },
     @{ Repo = 'BetonQuest';                       Server = 'BetonQuest';                       Filter = @('config.yml');                                              Recurse = $false; Exclude = @() },
     @{ Repo = 'BetonQuest\lang';                  Server = 'BetonQuest\lang';                  Filter = @('ko-KR.yml');                                               Recurse = $false; Exclude = @() },
     @{ Repo = 'BetonQuest\QuestPackages\default'; Server = 'BetonQuest\QuestPackages\default'; Filter = @('*.yml');                                                   Recurse = $true;  Exclude = @('npcs_generated.yml') },

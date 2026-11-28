@@ -46,9 +46,9 @@ auth:
   #   - 이 계정으로 인증되면 서버 콘솔에 기록이 남습니다.
   #   - 현재 값(1 / 1)은 코드에 박혀 있던 기존 테스트 계정을 그대로 유지한 것입니다. 운영 전에는 enabled 를 false 로 바꾸세요.
   test-account:
-    enabled: true
-    id: "1"
-    password: "1"
+    enabled: false
+    id: ""
+    password: ""
     display-name: "게스트(테스트)"    # 인증 정보에 표시되는 이름
     student-id: "0000"
     generation: "0"
