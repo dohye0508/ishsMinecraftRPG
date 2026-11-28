@@ -63,11 +63,12 @@ public class MapBorderCommand implements CommandExecutor, TabCompleter {
     }
 
     private void sendStatus(CommandSender sender) {
+        var area = listener.activeArea();
         Messages.send(sender, "map-border.status", "state", MapConfig.borderEnabled
                 ? Messages.get("map-border.state-on") : Messages.get("map-border.state-off"));
         Messages.send(sender, "map-border.range",
-                "min-x", (int) MapConfig.borderMinX, "max-x", (int) MapConfig.borderMaxX - 1,
-                "min-z", (int) MapConfig.borderMinZ, "max-z", (int) MapConfig.borderMaxZ - 1);
+                "min-x", area.minX(), "max-x", area.maxX(),
+                "min-z", area.minZ(), "max-z", area.maxZ());
     }
 
     /** config.yml 의 border.enabled 줄만 고쳐 쓴다. (주석 유지) 실패하면 false */

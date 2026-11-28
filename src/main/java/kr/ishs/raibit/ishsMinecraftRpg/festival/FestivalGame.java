@@ -26,6 +26,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
     private World wild;
     private Location wildSpawn;
     private final NamespacedKey lastCombat;
+    private final NamespacedKey hintBook;
     private final Map<UUID, BukkitTask> recalls = new HashMap<>();
 
     public FestivalGame(IshsMinecraftRpg plugin) throws Exception {
@@ -33,11 +34,16 @@ public final class FestivalGame implements CommandExecutor, Listener {
         match = new FestivalMatch(plugin.getDataFolder().toPath().resolve("state/festival.yml"));
         match.load();
         lastCombat = new NamespacedKey(plugin, "festival_combat_until");
+        hintBook = new NamespacedKey(plugin, "festival_library_book");
         quests = new SchoolQuests(this);
         reload();
     }
 
     public void reload() {
+        reload(Set.copyOf(CustomItems.getIds()));
+    }
+
+    public void reload(Set<String> itemIds) {
         FestivalSettings next = new FestivalSettings(plugin.loadYaml("festival.yml"));
         if (settings != null
                 && (!settings.wildKey.equals(next.wildKey)
@@ -48,11 +54,16 @@ public final class FestivalGame implements CommandExecutor, Listener {
                                         && settings.arena.equals(next.arena)
                                         && settings.library.equals(next.library)))))
             throw new IllegalArgumentException("진행 중인 경기의 지형 또는 사용 중인 야생 월드 키가 바뀌었습니다");
-        List<String> ids = CustomItems.getIds();
-        if (!ids.containsAll(next.weapons.keySet()) || !ids.containsAll(next.legendary))
-            throw new IllegalArgumentException("items.yml에 등록되지 않은 거점 아이템이 있습니다");
-        quests.load(plugin.loadYaml("festival-quests.yml"));
+        Set<String> missing = new TreeSet<>(next.weapons.keySet());
+        missing.addAll(next.legendary);
+        missing.removeAll(itemIds);
+        if (!missing.isEmpty())
+            throw new IllegalArgumentException("items.yml에서 거점 아이템을 확인하세요: " + missing);
+        var stations = plugin.loadYaml("npcs.yml").getConfigurationSection("npcs");
+        if (stations == null) throw new IllegalArgumentException("npcs.yml의 npcs 항목을 확인하세요");
+        quests.load(plugin.loadYaml("festival-quests.yml"), itemIds, stations.getKeys(false));
         settings = next;
+        if (wild != null) FestivalArena.refreshLibrary(mainWorld(), settings, hintBook);
     }
 
     public FestivalSettings settings() {
@@ -109,7 +120,10 @@ public final class FestivalGame implements CommandExecutor, Listener {
 
     public void loadWorld() {
         if (mainWorld() == null) throw new IllegalStateException("학교 월드를 아직 불러오지 못했습니다");
-        if (match.phase() != FestivalMatch.Phase.WAITING) expandSavedBorder();
+        if (match.phase() != FestivalMatch.Phase.WAITING) {
+            expandSavedBorder();
+            FestivalArena.refreshLibrary(mainWorld(), settings, hintBook);
+        }
         wild =
                 WorldCreator.ofKey(settings.wildKey)
                         .environment(World.Environment.NORMAL)
@@ -306,7 +320,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
             }
             if (op.equals("설치")) {
                 try {
-                    FestivalArena.install(mainWorld(), settings);
+                    FestivalArena.install(mainWorld(), settings, hintBook);
                     sender.sendMessage("여섯 섬과 포털, 지혜의 샘 독서대를 준비했습니다.");
                 } catch (IllegalArgumentException e) {
                     sender.sendMessage(e.getMessage());

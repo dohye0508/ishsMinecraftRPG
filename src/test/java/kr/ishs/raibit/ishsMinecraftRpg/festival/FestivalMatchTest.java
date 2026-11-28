@@ -59,6 +59,17 @@ class FestivalMatchTest {
     }
 
     @Test
+    void mapSettingsRejectConflictingLandmarksAndTeamsWithoutAttackItems() {
+        var path = Path.of("configs", "ishsMinecraftRpg", "festival.yml").toFile();
+        var config = YamlConfiguration.loadConfiguration(path);
+        config.set("library", config.getIntegerList("portal"));
+        assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(config));
+        var missingWeapons = YamlConfiguration.loadConfiguration(path);
+        missingWeapons.set("bases.TNT.weapons", List.of());
+        assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(missingWeapons));
+    }
+
+    @Test
     void everyTeamHasAnObtainableWeaponAndAllLegendaryIngredientsAreOffered() {
         Path config = Path.of("configs", "ishsMinecraftRpg");
         FestivalSettings set =

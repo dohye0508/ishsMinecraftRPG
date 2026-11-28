@@ -15,6 +15,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.logging.Logger;
 
 /**
@@ -27,7 +30,7 @@ public class CustomItems {
     private static Logger logger;
 
     /** items.yml에서 읽은 아이템 정의 (ID는 소문자) */
-    private static final Map<String, Def> DEFS = new LinkedHashMap<>();
+    private static Map<String, Def> definitions = Map.of();
 
     private static class Def {
         final Material material;
@@ -56,11 +59,22 @@ public class CustomItems {
 
     /** items.yml의 items 항목을 읽어 아이템 정의를 갱신합니다. */
     public static void load(FileConfiguration config) {
-        DEFS.clear();
+        load(config, ids -> {});
+    }
+
+    /** Publish only after festival weapons and quest recipes accept the new item IDs. */
+    public static void load(FileConfiguration config, Consumer<Set<String>> validate) {
+        Map<String, Def> next = readDefinitions(config);
+        validate.accept(Set.copyOf(next.keySet()));
+        definitions = next;
+    }
+
+    private static Map<String, Def> readDefinitions(FileConfiguration config) {
+        Map<String, Def> next = new LinkedHashMap<>();
         ConfigurationSection items = config.getConfigurationSection("items");
         if (items == null) {
             if (logger != null) logger.warning("[items.yml] items 항목이 없습니다. 커스텀 아이템이 없습니다.");
-            return;
+            return next;
         }
 
         for (String id : items.getKeys(false)) {
@@ -87,27 +101,28 @@ public class CustomItems {
                 if (effect != null) effects.add(effect);
             }
 
-            DEFS.put(id.toLowerCase(), new Def(material, name, lore, section.getBoolean("unbreakable", false), effects));
+            next.put(id.toLowerCase(Locale.ROOT), new Def(material, name, lore, section.getBoolean("unbreakable", false), effects));
         }
+        return next;
     }
 
     /** 아이템 ID에 설정된 효과 목록 (없으면 빈 목록) */
     public static List<ItemEffect> getEffects(String id) {
         if (id == null) return new ArrayList<>();
-        Def def = DEFS.get(id.toLowerCase());
+        Def def = definitions.get(id.toLowerCase(Locale.ROOT));
         return def == null ? new ArrayList<>() : def.effects;
     }
 
     /** 지급 가능한 아이템 ID 목록 */
     public static List<String> getIds() {
-        return new ArrayList<>(DEFS.keySet());
+        return new ArrayList<>(definitions.keySet());
     }
 
     public static ItemStack create(String id) {
         if (id == null) return null;
-        Def def = DEFS.get(id.toLowerCase());
+        Def def = definitions.get(id.toLowerCase(Locale.ROOT));
         if (def == null) return null;
-        return build(def, id.toLowerCase());
+        return build(def, id.toLowerCase(Locale.ROOT));
     }
 
     @SuppressWarnings("deprecation")

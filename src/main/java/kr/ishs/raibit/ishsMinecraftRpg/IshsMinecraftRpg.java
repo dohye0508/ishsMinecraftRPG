@@ -185,7 +185,6 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         MapConfig.load(getConfig());
         QuestCommand.loadQuestNames(getConfig());
         reloadContent();
-        if (festival != null) festival.reload();
     }
 
     /** npcs.yml 을 다시 읽어 게임 안 NPC 를 그 내용대로 만들고, 옮기고, 지웁니다. @return 반영된 NPC 수 (Citizens 가 없으면 -1) */
@@ -196,10 +195,12 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
     /** config.yml 을 제외한 설정 파일들을 다시 읽어 반영합니다. */
     public void reloadContent() {
+        CustomItems.load(loadYaml("items.yml"), ids -> {
+            if (festival != null) festival.reload(ids);
+        });
         Messages.load(loadYaml("messages.yml"), getLogger());
         GameplayConfig.load(loadYaml("gameplay.yml"), getLogger());
         ClubConfig.load(loadYaml("clubs.yml"), getLogger());
-        CustomItems.load(loadYaml("items.yml"));
         AchievementConfig.load(loadYaml("achievements.yml"), getLogger());
         HelpCommand.load(loadYaml("help.yml"));
         skillManager.load(loadYaml("skills.yml"), getLogger());

@@ -58,15 +58,14 @@ public final class FestivalSettings {
     public final int health, damage, combatSeconds, warmupSeconds;
 
     public FestivalSettings(FileConfiguration cfg) {
-        wildKey =
-                Objects.requireNonNull(
-                        NamespacedKey.fromString(cfg.getString("wild-world", "ishsrpg:wild")));
-        if (wildKey.getNamespace().equals("minecraft"))
+        wildKey = NamespacedKey.fromString(cfg.getString("wild-world", "ishsrpg:wild"));
+        if (wildKey == null || wildKey.getNamespace().equals("minecraft"))
             throw new IllegalArgumentException("야생 전용 월드 키가 필요합니다");
         portal = Point.read(cfg, "portal");
         library = Point.read(cfg, "library");
         school = Area.read(cfg, "school-area");
         arena = Area.read(cfg, "arena-area");
+        if (portal.equals(library)) throw new IllegalArgumentException("학교 포털과 독서대의 좌표가 같습니다");
         if (!school.contains(portal.x, portal.z)
                 || !school.contains(library.x, library.z)
                 || !arena.contains(school.minX, school.minZ)
@@ -74,19 +73,22 @@ public final class FestivalSettings {
             throw new IllegalArgumentException("학교, 포털, 전장 범위가 어긋납니다");
         Set<Point> points = new HashSet<>();
         for (String team : FestivalMatch.TEAMS) {
-            ConfigurationSection s =
-                    Objects.requireNonNull(cfg.getConfigurationSection("bases." + team), team);
+            ConfigurationSection s = cfg.getConfigurationSection("bases." + team);
+            if (s == null) throw new IllegalArgumentException("거점 설정이 없습니다: " + team);
             Base base =
                     new Base(
                             Point.read(s, "core"),
                             Point.read(s, "home"),
-                            Material.valueOf(s.getString("color")));
+                            Material.valueOf(s.getString("color", "")));
             for (Point p : List.of(base.core, base.home)) {
                 if (!points.add(p) || school.contains(p.x, p.z) || !arena.contains(p.x, p.z))
                     throw new IllegalArgumentException(team + " 거점은 학교 밖 전장에 따로 지정하세요");
             }
             bases.put(team, base);
-            for (String id : s.getStringList("weapons")) {
+            List<String> teamWeapons = s.getStringList("weapons");
+            if (teamWeapons.isEmpty())
+                throw new IllegalArgumentException("동아리 공격 아이템이 없습니다: " + team);
+            for (String id : teamWeapons) {
                 if (weapons.put(id, team) != null)
                     throw new IllegalArgumentException("중복 공격 아이템 " + id);
             }

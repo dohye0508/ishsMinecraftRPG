@@ -6,6 +6,7 @@ import org.bukkit.block.Lectern;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BookMeta;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -14,9 +15,12 @@ import java.util.Map;
  * Explicit, idempotent rehearsal construction. Check the whole footprint before changing blocks.
  */
 public final class FestivalArena {
+    private static final String BOOK_TITLE = "지혜의 샘";
+    private static final String BOOK_AUTHOR = "RAIBIT 도서부";
+
     private FestivalArena() {}
 
-    public static void install(World world, FestivalSettings settings) {
+    public static void install(World world, FestivalSettings settings, NamespacedKey hintBook) {
         Map<Block, Material> blocks = new LinkedHashMap<>();
         for (FestivalSettings.Base base : settings.bases.values()) {
             var c = base.core();
@@ -49,16 +53,28 @@ public final class FestivalArena {
         for (var entry : blocks.entrySet())
             if (entry.getKey().getType() != entry.getValue())
                 entry.getKey().setType(entry.getValue(), false);
-        Lectern lectern = (Lectern) settings.library.block(world).getState();
-        if (lectern.getInventory().getItem(0) == null) {
-            ItemStack book = new ItemStack(Material.WRITTEN_BOOK);
-            BookMeta meta = (BookMeta) book.getItemMeta();
-            meta.setTitle("지혜의 샘");
-            meta.setAuthor("RAIBIT 도서부");
-            meta.setPages(settings.libraryPages);
-            book.setItemMeta(meta);
-            lectern.getInventory().setItem(0, book);
-        }
+        refreshLibrary(world, settings, hintBook);
+    }
+
+    static void refreshLibrary(World world, FestivalSettings settings, NamespacedKey hintBook) {
+        if (!(settings.library.block(world).getState() instanceof Lectern lectern)) return;
+        ItemStack existing = lectern.getInventory().getItem(0);
+        ItemStack book = existing == null ? new ItemStack(Material.WRITTEN_BOOK) : existing.clone();
+        if (book.getType() != Material.WRITTEN_BOOK
+                || !(book.getItemMeta() instanceof BookMeta meta)) return;
+        boolean marked = meta.getPersistentDataContainer().has(hintBook, PersistentDataType.BYTE);
+        // Earlier festival builds identify their book by this author and title.
+        if (existing != null
+                && !marked
+                && !(BOOK_AUTHOR.equals(meta.getAuthor()) && BOOK_TITLE.equals(meta.getTitle())))
+            return;
+        if (marked && meta.getPages().equals(settings.libraryPages)) return;
+        meta.setTitle(BOOK_TITLE);
+        meta.setAuthor(BOOK_AUTHOR);
+        meta.setPages(settings.libraryPages);
+        meta.getPersistentDataContainer().set(hintBook, PersistentDataType.BYTE, (byte) 1);
+        book.setItemMeta(meta);
+        lectern.getInventory().setItem(0, book);
     }
 
     public static boolean ready(World world, FestivalSettings settings) {

@@ -1,6 +1,8 @@
 package kr.ishs.raibit.ishsMinecraftRpg.listener;
 
 import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalMatch;
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalSettings;
 
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthManager;
@@ -77,11 +79,16 @@ public class MapBorderListener implements Listener {
         }
     }
 
-    private boolean festivalBorder() { return festival.match.phase() != kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalMatch.Phase.WAITING; }
+    private boolean festivalBorder() { return festival.match.phase() != FestivalMatch.Phase.WAITING; }
     private double minX() { return festivalBorder() ? festival.settings().arena.minX() : MapConfig.borderMinX; }
     private double minZ() { return festivalBorder() ? festival.settings().arena.minZ() : MapConfig.borderMinZ; }
     private double maxX() { return festivalBorder() ? festival.settings().arena.maxX()+1 : MapConfig.borderMaxX; }
     private double maxZ() { return festivalBorder() ? festival.settings().arena.maxZ()+1 : MapConfig.borderMaxZ; }
+
+    /** Both ends of the block range shown to staff are inclusive. */
+    public FestivalSettings.Area activeArea() {
+        return new FestivalSettings.Area((int) minX(), (int) minZ(), (int) maxX() - 1, (int) maxZ() - 1);
+    }
 
     private void updateVirtualBorder(Player player) {
         UUID uuid = player.getUniqueId();

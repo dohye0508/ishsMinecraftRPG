@@ -31,7 +31,12 @@ public class ReloadCommand implements CommandExecutor {
             return true;
         }
 
-        plugin.reloadAll();
+        try {
+            plugin.reloadAll();
+        } catch (IllegalArgumentException error) {
+            sender.sendMessage("축제 설정을 적용하지 못했습니다. " + error.getMessage());
+            return true;
+        }
 
         for (World world : Bukkit.getWorlds()) {
             plugin.applyWorldSettings(world); // 게임 규칙, 월드 스폰 지점 다시 적용
@@ -41,10 +46,11 @@ public class ReloadCommand implements CommandExecutor {
         Messages.send(sender, "reload.done");
         Messages.send(sender, "reload.auth", "state",
                 MapConfig.authEnabled ? Messages.get("reload.auth-on") : Messages.get("reload.auth-off"));
+        var area = mapBorderListener.activeArea();
         Messages.send(sender, "reload.border", "state", MapConfig.borderEnabled
                 ? Messages.get("reload.border-range",
-                        "min-x", (int) MapConfig.borderMinX, "max-x", (int) MapConfig.borderMaxX - 1,
-                        "min-z", (int) MapConfig.borderMinZ, "max-z", (int) MapConfig.borderMaxZ - 1)
+                        "min-x", area.minX(), "max-x", area.maxX(),
+                        "min-z", area.minZ(), "max-z", area.maxZ())
                 : Messages.get("reload.border-off"));
         Messages.send(sender, "reload.spawn",
                 "x", (int) Math.floor(MapConfig.spawnX), "y", (int) Math.floor(MapConfig.spawnY), "z", (int) Math.floor(MapConfig.spawnZ));

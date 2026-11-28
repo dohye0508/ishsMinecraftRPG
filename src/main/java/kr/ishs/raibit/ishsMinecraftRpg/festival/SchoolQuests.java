@@ -31,32 +31,42 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         this.game = game;
     }
 
-    public void load(FileConfiguration config) {
+    public void load(FileConfiguration config, Set<String> itemIds, Set<String> stationIds) {
         List<Offer> next = new ArrayList<>();
-        ConfigurationSection all =
-                Objects.requireNonNull(config.getConfigurationSection("quests"), "quests");
+        ConfigurationSection all = config.getConfigurationSection("quests");
+        if (all == null)
+            throw new IllegalArgumentException("festival-quests.yml의 quests 항목을 확인하세요");
         for (String result : all.getKeys(false)) {
             ConfigurationSection s = all.getConfigurationSection(result);
-            if (!CustomItems.getIds().contains(result))
+            if (s == null) throw new IllegalArgumentException("의뢰 항목을 확인하세요: " + result);
+            String station = s.getString("npc", "");
+            String team = s.getString("team", "");
+            if (!stationIds.contains(station)
+                    || (!team.isEmpty() && !FestivalMatch.TEAMS.contains(team)))
+                throw new IllegalArgumentException("의뢰 NPC와 참가 팀을 확인하세요: " + result);
+            if (!itemIds.contains(result))
                 throw new IllegalArgumentException("보상 아이템 누락 " + result);
             Map<String, Integer> cost = new LinkedHashMap<>();
-            ConfigurationSection ingredients =
-                    Objects.requireNonNull(s.getConfigurationSection("cost"), result + " cost");
+            ConfigurationSection ingredients = s.getConfigurationSection("cost");
+            if (ingredients == null)
+                throw new IllegalArgumentException("의뢰 재료 목록이 없습니다: " + result);
             for (String id : ingredients.getKeys(false)) {
                 int n = ingredients.getInt(id);
-                if (n < 1
-                        || (Material.getMaterial(id) == null && !CustomItems.getIds().contains(id)))
+                if (n < 1 || (Material.getMaterial(id) == null && !itemIds.contains(id)))
                     throw new IllegalArgumentException("의뢰 재료 오류 " + id);
                 cost.put(id, n);
             }
             if (cost.isEmpty()) throw new IllegalArgumentException("의뢰 재료 누락 " + result);
-            next.add(
-                    new Offer(
-                            s.getString("npc"),
-                            s.getString("team", ""),
-                            result,
-                            s.getString("story", ""),
-                            cost));
+            next.add(new Offer(station, team, result, s.getString("story", ""), cost));
+        }
+        for (String team : FestivalMatch.TEAMS) {
+            Map<String, Integer> slots = new HashMap<>();
+            for (Offer offer : next) {
+                if ((offer.team.isEmpty() || offer.team.equals(team))
+                        && slots.merge(offer.station, 1, Integer::sum) > 54)
+                    throw new IllegalArgumentException(
+                            "학교 의뢰 창의 54칸을 초과했습니다: " + offer.station + " / " + team);
+            }
         }
         offers = List.copyOf(next);
         for (UUID id : List.copyOf(open.keySet())) {

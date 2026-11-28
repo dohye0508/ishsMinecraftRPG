@@ -165,7 +165,17 @@ public final class FestivalRules implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void teleport(PlayerTeleportEvent e) {
-        game.cancelRecall(e.getPlayer());
+        Player player = e.getPlayer();
+        var cause = e.getCause();
+        if (FestivalGame.isMain(e.getFrom().getWorld())
+                && game.playing(player)
+                && (cause == PlayerTeleportEvent.TeleportCause.ENDER_PEARL
+                        || cause == PlayerTeleportEvent.TeleportCause.CONSUMABLE_EFFECT
+                        || cause == PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT)) {
+            e.setCancelled(true);
+            return;
+        }
+        game.cancelRecall(player);
     }
 
     @EventHandler
@@ -176,6 +186,13 @@ public final class FestivalRules implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void interact(PlayerInteractEvent e) {
         if (!e.getAction().isRightClick()) return;
+        Player p = e.getPlayer();
+        if (FestivalGame.isMain(p.getWorld())
+                && game.playing(p)
+                && (e.getMaterial() == Material.ENDER_PEARL
+                        || e.getMaterial() == Material.CHORUS_FRUIT)) {
+            e.setUseItemInHand(Event.Result.DENY);
+        }
         String itemId = CustomItems.getId(e.getItem());
         if (itemId != null
                 && (game.settings().weapons.containsKey(itemId)
@@ -185,7 +202,6 @@ public final class FestivalRules implements Listener {
                 || e.getAction() != Action.RIGHT_CLICK_BLOCK
                 || e.getClickedBlock() == null) return;
         Block b = e.getClickedBlock();
-        Player p = e.getPlayer();
         if (!FestivalGame.isMain(b.getWorld()) || builder(p)) return;
         if (game.settings().portal.at(b) && b.getType() == Material.LODESTONE) {
             e.setCancelled(true);
@@ -346,8 +362,7 @@ public final class FestivalRules implements Listener {
             ItemStack item = p.getInventory().getItem(slot);
             if (item == null
                     || !game.settings().drops.contains(item.getType())
-                    || item.hasItemMeta())
-                continue;
+                    || item.hasItemMeta()) continue;
             e.getDrops().add(item.clone());
             p.getInventory().setItem(slot, null);
         }
