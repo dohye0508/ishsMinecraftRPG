@@ -43,6 +43,20 @@ class FestivalMatchTest {
     }
 
     @Test
+    void delayedHitRetainsTheShootersRemainingRecallDelayThroughRestart() throws Exception {
+        UUID shooter = UUID.randomUUID();
+        Path file = dir.resolve("festival.yml");
+        FestivalMatch match = new FestivalMatch(file);
+        match.start(100, Map.of(shooter, "WIN"));
+        long until = System.currentTimeMillis() + 60_000L;
+        match.recordOfflineCombat(shooter, until);
+        match.recordOfflineCombat(shooter, until - 5_000L);
+        FestivalMatch restored = new FestivalMatch(file);
+        restored.load();
+        assertEquals(until, restored.combatUntil(shooter));
+    }
+
+    @Test
     void administratorAndLateJoinAndFailedWrite() throws Exception {
         UUID player = UUID.randomUUID();
         FestivalMatch m = new FestivalMatch(dir.resolve("festival.yml"));

@@ -75,11 +75,15 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         try { festival = new FestivalGame(this); }
         catch (Exception e) { throw new IllegalStateException("축제 설정 또는 저장된 경기 상태를 불러오지 못했습니다.", e); }
         getServer().getPluginManager().registerEvents(festival, this);
-        getServer().getPluginManager().registerEvents(new FestivalRules(festival), this);
+        FestivalRules festivalRules = new FestivalRules(festival);
+        getServer().getPluginManager().registerEvents(festivalRules, this);
         getServer().getPluginManager().registerEvents(festival.quests, this);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
-            for (Player p : Bukkit.getOnlinePlayers()) if (FestivalGame.isMain(p.getWorld()) && festival.auth(p))
-                FestivalArena.showBoundary(p, festival.settings());
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                if (!festival.auth(p)) continue;
+                festivalRules.returnKeptItems(p);
+                if (FestivalGame.isMain(p.getWorld())) FestivalArena.showBoundary(p, festival.settings());
+            }
         }, 20L, 20L);
 
         // 동아리 점수는 서버를 껐다 켜도 남는다

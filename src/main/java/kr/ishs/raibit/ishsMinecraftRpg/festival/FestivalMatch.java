@@ -27,6 +27,7 @@ public final class FestivalMatch {
     private Map<String, String> conquests = new LinkedHashMap<>();
     private Map<UUID, String> teams = new HashMap<>();
     private Set<UUID> out = new HashSet<>();
+    private Map<UUID, Long> offlineCombatUntil = new HashMap<>();
 
     public FestivalMatch(Path file) {
         this.file = file;
@@ -54,6 +55,15 @@ public final class FestivalMatch {
                 teams.put(UUID.fromString(id), team);
             }
         for (String id : yaml.getStringList("eliminated")) out.add(UUID.fromString(id));
+        ConfigurationSection combat = yaml.getConfigurationSection("offline-combat-until");
+        if (combat != null) {
+            long now = System.currentTimeMillis();
+            for (String key : combat.getKeys(false)) {
+                long until = combat.getLong(key);
+                UUID id = UUID.fromString(key);
+                if (teams.containsKey(id) && until > now) offlineCombatUntil.put(id, until);
+            }
+        }
         if (!teams.keySet().containsAll(out)
                 || (phase == Phase.FINISHED && !TEAMS.contains(winner)))
             throw new IOException("경기 생존 기록 불일치");
@@ -81,6 +91,15 @@ public final class FestivalMatch {
 
     public String conqueredBy(String team) {
         return conquests.get(team);
+    }
+
+    long combatUntil(UUID id) {
+        return offlineCombatUntil.getOrDefault(id, 0L);
+    }
+
+    void recordOfflineCombat(UUID id, long until) {
+        if (playing(id) && until > System.currentTimeMillis() && until > combatUntil(id))
+            update(next -> next.offlineCombatUntil.put(id, until));
     }
 
     public boolean eliminated(UUID player) {
@@ -168,6 +187,11 @@ public final class FestivalMatch {
         next.conquests.putAll(conquests);
         next.teams.putAll(teams);
         next.out.addAll(out);
+        long now = System.currentTimeMillis();
+        offlineCombatUntil.forEach(
+                (id, until) -> {
+                    if (until > now) next.offlineCombatUntil.put(id, until);
+                });
         change.accept(next);
         next.save();
         phase = next.phase;
@@ -176,6 +200,7 @@ public final class FestivalMatch {
         conquests = next.conquests;
         teams = next.teams;
         out = next.out;
+        offlineCombatUntil = next.offlineCombatUntil;
     }
 
     private void save() {
@@ -187,6 +212,7 @@ public final class FestivalMatch {
         conquests.forEach((team, captor) -> yaml.set("conquests." + team, captor));
         teams.forEach((id, team) -> yaml.set("members." + id, team));
         yaml.set("eliminated", out.stream().map(UUID::toString).sorted().toList());
+        offlineCombatUntil.forEach((id, until) -> yaml.set("offline-combat-until." + id, until));
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
             Files.createDirectories(file.getParent());

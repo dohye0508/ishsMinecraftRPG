@@ -1,5 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
+import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
+
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
 
 import org.bukkit.*;
@@ -8,21 +10,26 @@ import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.block.*;
 import org.bukkit.event.entity.*;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffectTypeCategory;
 
-import java.util.Objects;
+import java.util.*;
 
 public final class FestivalRules implements Listener {
     private final FestivalGame game;
     private final NamespacedKey schoolShot;
+    private final NamespacedKey shotOwner;
+    private final NamespacedKey keptItems;
 
     public FestivalRules(FestivalGame game) {
         this.game = game;
         schoolShot = new NamespacedKey(game.plugin, "school_shot");
+        shotOwner = new NamespacedKey(game.plugin, "festival_shooter");
+        keptItems = new NamespacedKey(game.plugin, "festival_kept_items");
     }
 
     private boolean builder(Player p) {
@@ -33,89 +40,115 @@ public final class FestivalRules implements Listener {
         return FestivalGame.isMain(w) || game.isWild(w);
     }
 
-    private static Player owner(Entity e) {
-        if (e instanceof Player p) return p;
-        if (e instanceof Projectile shot && shot.getShooter() instanceof Player p) return p;
-        if (e instanceof TNTPrimed tnt && tnt.getSource() instanceof Player p) return p;
-        if (e instanceof Tameable pet && pet.getOwner() instanceof Player p) return p;
-        return null;
+    private record PlayerAttack(UUID id, boolean firedAtSchool) {
+        boolean against(Player target) {
+            return !target.getUniqueId().equals(id);
+        }
     }
 
-    private boolean blocked(Entity source, Player a, Player b) {
-        return source.getPersistentDataContainer().has(schoolShot, PersistentDataType.BYTE)
-                || !game.canHarm(a, b);
+    private PlayerAttack attackSource(Entity entity) {
+        if (entity == null) return null;
+        var tags = entity.getPersistentDataContainer();
+        boolean fromSchool = tags.has(schoolShot, PersistentDataType.BYTE);
+        UUID id = null;
+        if (entity instanceof Player p) id = p.getUniqueId();
+        else if (entity instanceof Projectile shot && shot.getShooter() instanceof Player p)
+            id = p.getUniqueId();
+        else if (entity instanceof AreaEffectCloud cloud && cloud.getSource() instanceof Player p)
+            id = p.getUniqueId();
+        else if (entity instanceof TNTPrimed tnt && tnt.getSource() instanceof Player p)
+            id = p.getUniqueId();
+        else if (entity instanceof Tameable pet && pet.getOwner() != null)
+            id = pet.getOwner().getUniqueId();
+        if (id == null) {
+            String saved = tags.get(shotOwner, PersistentDataType.STRING);
+            if (saved != null) id = UUID.fromString(saved);
+        }
+        if (id == null && !fromSchool) return null;
+        return new PlayerAttack(id, fromSchool);
+    }
+
+    private boolean blocked(PlayerAttack source, Player target) {
+        if (source.firedAtSchool || source.id == null) return true;
+        Player shooter = Bukkit.getPlayer(source.id);
+        return shooter == null
+                ? !game.canHitFromField(source.id, target)
+                : !game.canHarm(shooter, target);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void launch(ProjectileLaunchEvent e) {
-        if (e.getEntity().getShooter() instanceof Player p && game.atSchool(p.getLocation()))
-            e.getEntity()
-                    .getPersistentDataContainer()
-                    .set(schoolShot, PersistentDataType.BYTE, (byte) 1);
+        if (!(e.getEntity().getShooter() instanceof Player p) || !field(p.getWorld())) return;
+        var tags = e.getEntity().getPersistentDataContainer();
+        tags.set(shotOwner, PersistentDataType.STRING, p.getUniqueId().toString());
+        if (game.atSchool(p.getLocation())) tags.set(schoolShot, PersistentDataType.BYTE, (byte) 1);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void projectileHit(ProjectileHitEvent e) {
         if (!(e.getHitEntity() instanceof Player p) || !field(p.getWorld())) return;
-        Player a = owner(e.getEntity());
-        if (a != null && a != p && blocked(e.getEntity(), a, p)) e.setCancelled(true);
+        PlayerAttack source = attackSource(e.getEntity());
+        if (source != null && source.against(p) && blocked(source, p)) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void pvp(EntityDamageByEntityEvent e) {
         if (!(e.getEntity() instanceof Player victim) || !field(victim.getWorld())) return;
-        Player attacker = owner(e.getDamager());
-        if (attacker == null) attacker = owner(e.getDamageSource().getCausingEntity());
-        if (attacker == null || attacker == victim) return;
-        if (blocked(e.getDamager(), attacker, victim)) e.setCancelled(true);
-        else if (e.getFinalDamage() > 0) game.combat(attacker, victim);
+        PlayerAttack source = attackSource(e.getDamager());
+        if (source == null) source = attackSource(e.getDamageSource().getCausingEntity());
+        if (source == null || !source.against(victim)) return;
+        if (blocked(source, victim)) e.setCancelled(true);
+        else if (e.getFinalDamage() > 0) game.combat(source.id, victim);
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void knockback(EntityKnockbackByEntityEvent e) {
+    public void knockback(EntityPushedByEntityAttackEvent e) {
         if (e.getEntity() instanceof Player p && field(p.getWorld())) {
-            Player a = owner(e.getSourceEntity());
-            if (a != null && blocked(e.getSourceEntity(), a, p)) e.setCancelled(true);
+            PlayerAttack source = attackSource(e.getPushedBy());
+            if (source != null && source.against(p) && blocked(source, p)) e.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void fire(EntityCombustByEntityEvent e) {
         if (e.getEntity() instanceof Player p && field(p.getWorld())) {
-            Player a = owner(e.getCombuster());
-            if (a != null && blocked(e.getCombuster(), a, p)) e.setCancelled(true);
+            PlayerAttack source = attackSource(e.getCombuster());
+            if (source != null && source.against(p) && blocked(source, p)) e.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void splash(PotionSplashEvent e) {
-        Player a = owner(e.getPotion());
-        if (a == null
-                || !field(a.getWorld())
+        if (!field(e.getPotion().getWorld())) return;
+        PlayerAttack source = attackSource(e.getPotion());
+        if (source == null
                 || e.getPotion().getEffects().stream()
                         .noneMatch(
                                 effect ->
                                         effect.getType().getCategory()
                                                 == PotionEffectTypeCategory.HARMFUL)) return;
         for (LivingEntity target : e.getAffectedEntities())
-            if (target instanceof Player p && p != a) {
-                if (blocked(e.getPotion(), a, p)) e.setIntensity(p, 0);
-                else game.combat(a, p);
+            if (target instanceof Player p && source.against(p)) {
+                if (blocked(source, p)) e.setIntensity(p, 0);
+                else game.combat(source.id, p);
             }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void lingering(LingeringPotionSplashEvent e) {
-        if (e.getEntity().getPersistentDataContainer().has(schoolShot, PersistentDataType.BYTE))
-            e.getAreaEffectCloud()
-                    .getPersistentDataContainer()
-                    .set(schoolShot, PersistentDataType.BYTE, (byte) 1);
+        PlayerAttack source = attackSource(e.getEntity());
+        if (source == null) return;
+        var tags = e.getAreaEffectCloud().getPersistentDataContainer();
+        if (source.id != null) tags.set(shotOwner, PersistentDataType.STRING, source.id.toString());
+        if (source.firedAtSchool) tags.set(schoolShot, PersistentDataType.BYTE, (byte) 1);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void cloud(AreaEffectCloudApplyEvent e) {
         var cloud = e.getEntity();
-        if (!(cloud.getSource() instanceof Player a) || !field(cloud.getWorld())) return;
+        if (!field(cloud.getWorld())) return;
+        PlayerAttack source = attackSource(cloud);
+        if (source == null) return;
         var effects = new java.util.ArrayList<>(cloud.getCustomEffects());
         if (cloud.getBasePotionType() != null)
             effects.addAll(cloud.getBasePotionType().getPotionEffects());
@@ -127,9 +160,9 @@ public final class FestivalRules implements Listener {
         e.getAffectedEntities()
                 .removeIf(
                         target -> {
-                            if (!(target instanceof Player p) || p == a) return false;
-                            if (blocked(cloud, a, p)) return true;
-                            game.combat(a, p);
+                            if (!(target instanceof Player p) || !source.against(p)) return false;
+                            if (blocked(source, p)) return true;
+                            game.combat(source.id, p);
                             return false;
                         });
     }
@@ -348,6 +381,84 @@ public final class FestivalRules implements Listener {
                 && !builder(e.getPlayer())) e.setCancelled(true);
     }
 
+    private boolean dropsOnDeath(ItemStack item) {
+        return item != null
+                && !item.hasItemMeta()
+                && game.settings().drops.contains(item.getType());
+    }
+
+    // The game closes personal workstations after PlayerDeathEvent and drops their contents.
+    // Only collect the player's inputs. Shared storage and unclaimed recipe outputs stay in place.
+    private List<ItemStack> takePersonalInputs(Player player) {
+        List<ItemStack> items = new ArrayList<>();
+        ItemStack cursor = player.getItemOnCursor();
+        if (!cursor.isEmpty()) {
+            items.add(cursor.clone());
+            player.setItemOnCursor(null);
+        }
+        var view = player.getOpenInventory();
+        switch (view.getType()) {
+            case CRAFTING,
+                    WORKBENCH,
+                    ANVIL,
+                    ENCHANTING,
+                    SMITHING,
+                    GRINDSTONE,
+                    STONECUTTER,
+                    CARTOGRAPHY,
+                    LOOM,
+                    MERCHANT,
+                    BEACON -> {
+                var top = view.getTopInventory();
+                for (int slot = 0; slot < top.getSize(); slot++) {
+                    if (view.getSlotType(slot) == InventoryType.SlotType.RESULT) continue;
+                    ItemStack item = top.getItem(slot);
+                    if (item != null && !item.isEmpty()) {
+                        items.add(item.clone());
+                        top.clear(slot);
+                    }
+                }
+            }
+            default -> {}
+        }
+        return items;
+    }
+
+    private void keepPersonalInputs(PlayerDeathEvent event) {
+        Player player = event.getEntity();
+        List<ItemStack> overflow = new ArrayList<>();
+        for (ItemStack item : takePersonalInputs(player)) {
+            if (dropsOnDeath(item)) event.getDrops().add(item);
+            else overflow.addAll(player.getInventory().addItem(item).values());
+        }
+        if (overflow.isEmpty()) return;
+        var data = player.getPersistentDataContainer();
+        byte[] saved = data.get(keptItems, PersistentDataType.BYTE_ARRAY);
+        if (saved != null)
+            overflow.addAll(Arrays.asList(ItemStack.deserializeItemsFromBytes(saved)));
+        data.set(
+                keptItems,
+                PersistentDataType.BYTE_ARRAY,
+                ItemStack.serializeItemsAsBytes(overflow));
+        player.sendMessage("보존한 아이템은 인벤토리에 빈칸이 생기면 돌려드립니다.");
+    }
+
+    public void returnKeptItems(Player player) {
+        var data = player.getPersistentDataContainer();
+        if (!data.has(keptItems) || player.isDead() || player.getInventory().firstEmpty() < 0)
+            return;
+        var stored =
+                ItemStack.deserializeItemsFromBytes(
+                        data.get(keptItems, PersistentDataType.BYTE_ARRAY));
+        var remaining = player.getInventory().addItem(stored).values();
+        if (remaining.isEmpty()) data.remove(keptItems);
+        else
+            data.set(
+                    keptItems,
+                    PersistentDataType.BYTE_ARRAY,
+                    ItemStack.serializeItemsAsBytes(remaining));
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void died(PlayerDeathEvent e) {
         Player p = e.getEntity();
@@ -360,12 +471,11 @@ public final class FestivalRules implements Listener {
         e.getDrops().clear();
         for (int slot = 0; slot < p.getInventory().getSize(); slot++) {
             ItemStack item = p.getInventory().getItem(slot);
-            if (item == null
-                    || !game.settings().drops.contains(item.getType())
-                    || item.hasItemMeta()) continue;
+            if (!dropsOnDeath(item)) continue;
             e.getDrops().add(item.clone());
             p.getInventory().setItem(slot, null);
         }
+        keepPersonalInputs(e);
         if (eliminated) {
             p.sendMessage("마지막 목숨을 잃었습니다. 관전으로 전환합니다.");
             game.announceWinner();

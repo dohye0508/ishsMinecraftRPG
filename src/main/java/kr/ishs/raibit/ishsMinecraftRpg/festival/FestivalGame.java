@@ -158,6 +158,8 @@ public final class FestivalGame implements CommandExecutor, Listener {
 
     public void afterAuth(Player player) {
         UUID id = player.getUniqueId();
+        long pendingCombat = match.combatUntil(id);
+        if (pendingCombat > System.currentTimeMillis()) markCombat(player, pendingCombat);
         String club = club(player);
         String recorded = match.team(id);
         if (recorded != null && !recorded.equals(club)) {
@@ -189,20 +191,29 @@ public final class FestivalGame implements CommandExecutor, Listener {
 
     public boolean canHarm(Player a, Player b) {
         if (a == b) return true;
-        if (!auth(a) || !auth(b) || atSchool(a.getLocation()) || atSchool(b.getLocation()))
-            return false;
-        if (match.phase() != FestivalMatch.Phase.RUNNING) return false;
-        return playing(a)
-                && playing(b)
-                && !Objects.equals(match.team(a.getUniqueId()), match.team(b.getUniqueId()));
+        return playing(a) && !atSchool(a.getLocation()) && canHitFromField(a.getUniqueId(), b);
     }
 
-    public void combat(Player a, Player b) {
+    boolean canHitFromField(UUID attacker, Player victim) {
+        return match.playing(attacker)
+                && playing(victim)
+                && !atSchool(victim.getLocation())
+                && !Objects.equals(match.team(attacker), match.team(victim.getUniqueId()));
+    }
+
+    void combat(UUID attacker, Player victim) {
         long until = System.currentTimeMillis() + settings.combatSeconds * 1000L;
-        for (Player p : List.of(a, b)) {
-            p.getPersistentDataContainer().set(lastCombat, PersistentDataType.LONG, until);
-            cancelRecall(p);
-        }
+        Player online = Bukkit.getPlayer(attacker);
+        if (online == null) match.recordOfflineCombat(attacker, until);
+        else markCombat(online, until);
+        markCombat(victim, until);
+    }
+
+    private void markCombat(Player p, long until) {
+        var data = p.getPersistentDataContainer();
+        if (until > data.getOrDefault(lastCombat, PersistentDataType.LONG, 0L))
+            data.set(lastCombat, PersistentDataType.LONG, until);
+        cancelRecall(p);
     }
 
     public void cancelRecall(Player player) {
