@@ -1,4 +1,4 @@
-events:
+actions:
   festival_principal: "command 축제의뢰 %player% principal"
   festival_vice_principal: "command 축제의뢰 %player% vice_principal"
   festival_festival_librarian: "command 축제의뢰 %player% festival_librarian"
@@ -64,12 +64,12 @@ items:
   BREAD: "simple BREAD"
 
 objectives:
-  logic_quest_obj: "mobkill ZOMBIE 3 events:logic_quest_reward"
-  win_quest_obj: "mobkill SKELETON 3 events:win_quest_reward"
-  tnt_quest_obj: "mobkill CREEPER 2 events:tnt_quest_reward"
-  lottol_quest_obj: "mobkill SPIDER 5 events:lottol_quest_reward"
-  quasar_quest_obj: "block STONE -32 events:quasar_quest_reward"
-  raibit_quest_obj: "block REDSTONE_ORE -5 events:raibit_quest_reward"
-  plutonium_quest_obj: "block IRON_ORE -10 events:plutonium_quest_reward"
-  dorm1_quest_obj: "craft BREAD 5 events:dorm1_quest_reward"
-  dorm2_quest_obj: "block DIAMOND_ORE -1 events:dorm2_quest_reward"
+  logic_quest_obj: "mobkill ZOMBIE 3 actions:logic_quest_reward"
+  win_quest_obj: "mobkill SKELETON 3 actions:win_quest_reward"
+  tnt_quest_obj: "mobkill CREEPER 2 actions:tnt_quest_reward"
+  lottol_quest_obj: "mobkill SPIDER 5 actions:lottol_quest_reward"
+  quasar_quest_obj: "block STONE -32 actions:quasar_quest_reward"
+  raibit_quest_obj: "block REDSTONE_ORE -5 actions:raibit_quest_reward"
+  plutonium_quest_obj: "block IRON_ORE -10 actions:plutonium_quest_reward"
+  dorm1_quest_obj: "craft BREAD 5 actions:dorm1_quest_reward"
+  dorm2_quest_obj: "block DIAMOND_ORE -1 actions:dorm2_quest_reward"

@@ -8,7 +8,7 @@ conversations:
         pointers: combine,bye
       exchange:
         text: "어떤 기록을 엮어 볼까요?"
-        events: festival_festival_librarian
+        actions: festival_festival_librarian
     player_options:
       combine:
         text: "[전설 아이템 조합]"
