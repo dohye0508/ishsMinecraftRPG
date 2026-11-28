@@ -319,27 +319,27 @@ items:
   changbong_club_piece:
     material: STICK
     name: "&a이창봉도 봉이다"
-    lore: ["교실의 라면 소동을 재현할 밀과 그릇을 교감에게 가져오세요."]
+    lore: ["이창봉 선생님이 라면 냄새에 이끌려 두고 간 봉."]
   bongchang_spear_piece:
     material: FLINT
     name: "&a이봉창도 창이다"
-    lore: ["삼주체회의의 자료를 정리할 종이와 잉크를 가져오세요."]
+    lore: ["삼주체회의를 도운 자에게 학생회장이 건넨 창."]
   pond_shard:
     material: PRISMARINE_SHARD
     name: "&a연못의 파편"
-    lore: ["연못을 기록할 물 표본과 유리병을 제출하세요."]
+    lore: ["박영교 선생님의 연못에서 건진 박영참도의 파편."]
   hose_shard:
     material: LEAD
     name: "&a전설의 호스 파편"
-    lore: ["기숙사의 호스를 수리할 가죽과 실을 구해 오세요."]
+    lore: ["왕사감의 전설의 호스에서 떨어진 박영참도의 파편."]
   ahn_wisdom:
     material: APPLE
     name: "&a안지혜이야~"
-    lore: ["연구실에서 사라진 사과를 돌려주고 조사 기록을 받으세요."]
+    lore: ["사과 도둑 사건의 조사 기록."]
   park_wisdom:
     material: PAPER
     name: "&a박지혜이야~"
-    lore: ["오래된 단체 사진을 복원할 종이와 염료를 가져오세요."]
+    lore: ["파묘당한 옛 사진에 얽힌 기록."]
   legend_changbong:
     material: TRIDENT
     name: "&6이창봉창봉"

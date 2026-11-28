@@ -63,3 +63,75 @@ npcs:
     world: world
     location: {x: 319.5, y: -61, z: 158.5, yaw: 180}
     conversation: festival_librarian
+
+  win_judge:
+    name: "&cWIN의 검정"
+    location: {x: 296.5, y: -61, z: 164.5, yaw: 180}
+    look-at-player: true
+    conversation: win_judge
+
+  quasar_observer:
+    name: "&5QUASAR 관측부원"
+    location: {x: 298.5, y: -61, z: 164.5, yaw: 180}
+    look-at-player: true
+    conversation: quasar_observer
+
+  tnt_analyst:
+    name: "&eTNT 녹물 분석가"
+    location: {x: 300.5, y: -61, z: 164.5, yaw: 180}
+    look-at-player: true
+    conversation: tnt_analyst
+
+  plu_junk:
+    name: "&7고물상 주인"
+    location: {x: 302.5, y: -61, z: 164.5, yaw: 180}
+    look-at-player: true
+    conversation: plu_junk
+
+  logic_dealer:
+    name: "&bLOGIC 로지노 딜러"
+    location: {x: 304.5, y: -61, z: 164.5, yaw: 180}
+    look-at-player: true
+    conversation: logic_dealer
+
+  lottol_teacher:
+    name: "&a은퇴한 선생님"
+    location: {x: 306.5, y: -61, z: 164.5, yaw: 180}
+    look-at-player: true
+    conversation: lottol_teacher
+
+  lee_changbong:
+    name: "&6이창봉 선생님"
+    location: {x: 308.5, y: -61, z: 164.5, yaw: 180}
+    look-at-player: true
+    conversation: lee_changbong
+
+  kim_gyuwon:
+    name: "&6학생회장 김규원"
+    location: {x: 310.5, y: -61, z: 164.5, yaw: 180}
+    look-at-player: true
+    conversation: kim_gyuwon
+
+  park_yeonggyo:
+    name: "&6박영교 선생님"
+    location: {x: 312.5, y: -61, z: 164.5, yaw: 180}
+    look-at-player: true
+    conversation: park_yeonggyo
+
+  park_yeonggwon:
+    name: "&6왕사감 박영권"
+    location: {x: 314.5, y: -61, z: 164.5, yaw: 180}
+    look-at-player: true
+    conversation: park_yeonggwon
+
+  ahn_jihye:
+    name: "&6안지혜 선생님"
+    location: {x: 316.5, y: -61, z: 164.5, yaw: 180}
+    look-at-player: true
+    conversation: ahn_jihye
+
+  park_jihye:
+    name: "&6박지혜 선생님"
+    location: {x: 318.5, y: -61, z: 164.5, yaw: 180}
+    look-at-player: true
+    conversation: park_jihye

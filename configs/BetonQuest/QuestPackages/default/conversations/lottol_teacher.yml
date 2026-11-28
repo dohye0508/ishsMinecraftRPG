@@ -1,0 +1,20 @@
+conversations:
+  lottol_teacher:
+    quester: "은퇴한 선생님"
+    first: start
+    NPC_options:
+      start:
+        text: "&a[은퇴한 선생님]&f 학생과 내기를 잘못했다가 이렇게 됐지... 그래, LOTTOL의 물건이 필요한가?"
+        pointers: festival_ask,end_ok
+      q_end:
+        text: "&7[시스템]&f 대화가 종료되었습니다."
+      festival_offer:
+        text: "의뢰 목록에서 필요한 재료를 보고, 준비가 되면 보상을 선택하세요."
+        actions: festival_lottol_teacher
+    player_options:
+      festival_ask:
+        text: "[의뢰 보기]"
+        pointers: festival_offer
+      end_ok:
+        text: "[대화를 마친다]"
+        pointers: q_end
