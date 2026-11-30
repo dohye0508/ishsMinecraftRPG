@@ -184,19 +184,46 @@ class FestivalMatchTest {
     }
 
     @Test
-    void malformedSiegeAndRepairSectionsAreRejected() {
+    void malformedSiegeAndRepairSectionsAreRejectedForTheRightReason() {
         var path = Path.of("configs", "ishsMinecraftRpg", "festival.yml").toFile();
-        for (var change : List.<java.util.function.Consumer<YamlConfiguration>>of(
-                c -> c.set("siege", List.of()),
-                c -> c.set("repair.cost", List.of("IRON_INGOT")),
-                c -> c.set("repair.cost", Map.of("AIR", 4)),
-                c -> c.set("siege.plu_car.speed", Double.NaN),
-                c -> c.set("siege.logic_chip.outcomes", Map.of("0", Integer.MAX_VALUE, "10", Integer.MAX_VALUE)),
-                c -> c.set("siege.logic_chip.outcomes", List.of(0, 10)))) {
-            var config = YamlConfiguration.loadConfiguration(path);
-            change.accept(config);
-            assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(config));
-        }
+        Map<String, java.util.function.Consumer<YamlConfiguration>> cases = new LinkedHashMap<>();
+        cases.put("siege 는", c -> c.set("siege", List.of()));
+        cases.put("repair.cost 는", c -> c.set("repair.cost", List.of("IRON_INGOT")));
+        cases.put("repair.cost 재료", c -> c.createSection("repair.cost", Map.of("AIR", 4)));
+        cases.put("speed, percent", c -> c.set("siege.plu_car.speed", Double.NaN));
+        cases.put("outcomes 는", c -> c.set("siege.logic_chip.outcomes", List.of(0, 10)));
+        cases.put("seconds 는", c -> c.set("siege.tnt_rust.seconds", Double.POSITIVE_INFINITY));
+        cases.put("damage 는", c -> c.set("siege.quasar_bucket.damage", Double.NaN));
+        cases.put("damage 는 0 이상", c -> c.set("siege.win_can.damage", 2.5));
+        cases.put("outcomes.10", c -> c.createSection("siege.logic_chip.outcomes", Map.of("0", 40, "10", 4294967297L)));
+        cases.put("repair.amount", c -> c.set("repair.amount", -1));
+        cases.forEach(
+                (message, change) -> {
+                    var config = YamlConfiguration.loadConfiguration(path);
+                    change.accept(config);
+                    var error = assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(config), message);
+                    assertTrue(error.getMessage().contains(message), message + " / " + error.getMessage());
+                });
+        var heavy = YamlConfiguration.loadConfiguration(path);
+        heavy.createSection("siege.logic_chip.outcomes", Map.of("0", 1_000_000, "10", 1_000_000));
+        assertDoesNotThrow(() -> new FestivalSettings(heavy));
+    }
+
+    @Test
+    void roundSavedBeforeTheCapWasRecordedAdoptsTheConfiguredHealthOnce() throws Exception {
+        Path file = dir.resolve("legacy-round.yml");
+        UUID win = UUID.randomUUID();
+        FestivalMatch m = new FestivalMatch(file);
+        m.start(100, Map.of(win, "WIN"));
+        java.nio.file.Files.writeString(file, java.nio.file.Files.readString(file).replaceAll("(?m)^max-health:.*\\R", ""));
+        FestivalMatch legacy = new FestivalMatch(file);
+        legacy.load();
+        assertEquals(120, legacy.maxHealth(120));
+        legacy.rememberMaxHealth(120);
+        legacy.rememberMaxHealth(80);
+        FestivalMatch restored = new FestivalMatch(file);
+        restored.load();
+        assertEquals(120, restored.maxHealth(80));
     }
 
     @Test

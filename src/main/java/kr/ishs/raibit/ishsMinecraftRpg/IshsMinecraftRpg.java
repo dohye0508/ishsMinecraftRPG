@@ -221,9 +221,9 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        if (festival != null) festival.siege.shutdown();
         rankingBoard.remove();
         playerManager.saveAll();
+        if (festival != null) festival.siege.shutdown();
     }
 
     /** 월드 설정 적용: 게임 규칙과 날씨는 gameplay.yml 의 world, 월드 스폰은 config.yml 의 spawn.first */

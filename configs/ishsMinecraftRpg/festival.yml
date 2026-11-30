@@ -85,7 +85,7 @@ bases:
 #  - 아이템 ID는 위 bases 의 weapons 에 있는 ID와 같아야 합니다. 다른 ID를 쓰면 설정 전체가 적용되지 않습니다.
 #  - 여기에 없는 특수 아이템은 위 special-damage 만큼 피해만 주는 기본 아이템이 됩니다.
 #  - 아이템을 들고 적 신호기를 우클릭하면 발동하고, 아이템 1개가 사라집니다. 학교 안에서는 쓸 수 없습니다.
-#    THROW 는 떨어진 곳에서 적 신호기를 바라보고 우클릭해도 되고, CART 는 10칸 이상 떨어져서 적 거점을 바라보고 우클릭합니다.
+#    THROW 는 떨어진 곳에서 적 신호기를 바라보고 우클릭해도 되고, CART 는 수평으로 10칸 이상 떨어져서 적 거점을 바라보고 우클릭합니다.
 #  - 아이템 이름과 설명(lore)은 items.yml 에 있습니다. 수치를 바꾸면 items.yml 설명의 숫자와 위 library-pages 도 맞춰 주세요.
 #  - 단위: damage 는 거점 체력, radius·range 는 칸(블록), seconds 는 초입니다. range 와 radius 는 같은 값으로 읽습니다.
 #  - 값이 잘못되면 /설정리로드 때 "siege.<아이템ID>" 로 시작하는 오류가 나오고 바뀐 설정이 적용되지 않습니다.
@@ -102,7 +102,9 @@ bases:
 #  CORRODE  seconds 동안 1초마다 damage 씩 피해를 줍니다. (총 damage × seconds)          damage, seconds
 #  CART     range 칸 안의 적 거점 쪽을 바라보고 우클릭하면 자동차가 1초에 speed 칸씩      damage, range, speed
 #           지형을 무시하고 곧장 날아가 신호기에서 터지며 damage. 수비 팀이 때리면 멈춥니다.
-#           수비 팀이 막을 수 있도록 적 신호기에서 10칸 이상 떨어져야 출발합니다.
+#           수비 팀이 막을 수 있도록 적 신호기에서 수평으로 10칸 이상 떨어져야 출발하고,
+#           자동차는 신호기 높이 아래로 내려가지 않습니다.
+#  정수 값(damage, seconds 등)은 0 이상의 정수만 됩니다. seconds 는 최대 3600, 나머지는 최대 1000000.
 #  SWARM    damage + (적 신호기 radius 칸 안에 있는 우리 팀 인원 × per-member),         damage, per-member, max, radius
 #           최대 max. 사용한 사람 본인도 1명으로 셉니다.
 #  GAMBLE   outcomes 에 적은 확률로 피해가 정해집니다. "피해량": 가중치 로 적고,          outcomes

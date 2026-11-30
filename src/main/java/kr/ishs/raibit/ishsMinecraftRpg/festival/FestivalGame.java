@@ -38,6 +38,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
         hintBook = new NamespacedKey(plugin, "festival_library_book");
         quests = new SchoolQuests(this);
         reload();
+        match.rememberMaxHealth(settings.health);
         siege = new FestivalSiege(this);
     }
 

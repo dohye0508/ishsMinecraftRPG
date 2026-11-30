@@ -66,8 +66,8 @@ public final class FestivalSiege implements Listener {
     private final Map<String, Long> lastAlert = new HashMap<>();
     /** Charges and carts in the world, removed if the plugin is disabled. */
     private final Set<Entity> devices = new HashSet<>();
-    /** Charges a defender broke, so an unloaded charge can be told apart from a defused one. */
-    private final Set<UUID> defused = new HashSet<>();
+    /** Armed charges per chunk; the chunk stays loaded while any of them is armed. */
+    private final Map<Chunk, Integer> held = new HashMap<>();
 
     FestivalSiege(FestivalGame game) {
         this.game = game;
@@ -229,7 +229,7 @@ public final class FestivalSiege implements Listener {
                             double distance = pull.length();
                             if (distance < 1e-3) continue;
                             // Scaled by distance so players next to the core are not flung off the island.
-                            q.setVelocity(pull.multiply(Math.min(1.1, distance * .25) / distance).setY(.35));
+                            q.setVelocity(pull.multiply(Math.min(1.1, distance * .12) / distance).setY(.35));
                             game.combat(id, q);
                         }
                         yield true;
@@ -276,7 +276,8 @@ public final class FestivalSiege implements Listener {
                     }
                     case CHARGE -> plantCharge(id, own, target, ability);
                     case CART -> {
-                        if (p.getLocation().distance(core) < MIN_CART_DISTANCE) {
+                        Vector flat = core.toVector().subtract(p.getLocation().toVector()).setY(0);
+                        if (flat.length() < MIN_CART_DISTANCE) {
                             p.sendMessage("자율주행 자동차는 적 거점에서 " + (int) MIN_CART_DISTANCE + "칸 이상 떨어져서 출발시키세요.");
                             yield false;
                         }
@@ -357,7 +358,8 @@ public final class FestivalSiege implements Listener {
                         });
         if (!charge.isValid()) return false;
         devices.add(charge);
-        UUID chargeId = charge.getUniqueId();
+        Chunk chunk = at.getChunk();
+        if (held.merge(chunk, 1, Integer::sum) == 1) chunk.addPluginChunkTicket(game.plugin);
         world.playSound(at, Sound.ENTITY_TNT_PRIMED, 1.5f, 1f);
         tell(target, own + " 동아리가 거점에 시한 화약을 설치했습니다! " + ability.seconds() + "초 안에 때려서 해체하세요.");
         alert(target, own, 0);
@@ -366,21 +368,21 @@ public final class FestivalSiege implements Listener {
 
             @Override
             public void run() {
-                // An unloaded charge (nobody nearby) still goes off; only a defused one is stopped.
-                if (defused.remove(chargeId) || !match.running() || match.hp(target) <= 0) {
+                // The chunk ticket keeps the charge loaded, so a missing charge was defused or removed.
+                if (!charge.isValid() || !match.running() || match.hp(target) <= 0) {
                     discard(charge);
+                    release(chunk);
                     cancel();
                     return;
                 }
                 if (--left > 0) {
-                    if (charge.isValid()) {
-                        charge.customName(Component.text("시한 화약 " + left, NamedTextColor.RED));
-                        world.playSound(at, Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 2f);
-                    }
+                    charge.customName(Component.text("시한 화약 " + left, NamedTextColor.RED));
+                    world.playSound(at, Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 2f);
                     return;
                 }
                 boom(at);
                 discard(charge);
+                release(chunk);
                 cancel();
                 strike(attacker, own, target, ability.damage(), 0);
             }
@@ -394,6 +396,8 @@ public final class FestivalSiege implements Listener {
         Vector ahead = p.getLocation().getDirection().setY(0);
         if (ahead.lengthSquared() > 1e-6) ahead.normalize().multiply(1.5);
         Location start = p.getLocation().add(ahead).add(0, .5, 0);
+        // Start at core height at the lowest, so every cart crosses the last 10 blocks in view.
+        if (start.getY() < goal.getY()) start.setY(goal.getY());
         World world = start.getWorld();
         RideableMinecart cart =
                 world.spawn(
@@ -451,6 +455,11 @@ public final class FestivalSiege implements Listener {
     private void discard(Entity thing) {
         thing.remove();
         devices.remove(thing);
+    }
+
+    private void release(Chunk chunk) {
+        Integer left = held.computeIfPresent(chunk, (c, n) -> n > 1 ? n - 1 : null);
+        if (left == null) chunk.removePluginChunkTicket(game.plugin);
     }
 
     private void boom(Location at) {
@@ -516,7 +525,6 @@ public final class FestivalSiege implements Listener {
                 : null;
         if (p != null && game.playing(p) && target.equals(match.team(p.getUniqueId()))) {
             thing.getWorld().playSound(thing.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1f, 1f);
-            defused.add(thing.getUniqueId());
             discard(thing);
             tell(target, p.getName() + "님이 " + (thing instanceof Minecart ? "자율주행 자동차를 멈췄습니다." : "시한 화약을 해체했습니다."));
         }
@@ -607,7 +615,6 @@ public final class FestivalSiege implements Listener {
 
     Component healthLine() {
         var line = Component.text();
-        int max = settings().health;
         boolean first = true;
         for (String team : FestivalMatch.TEAMS) {
             if (!first) line.append(Component.text(" · ", NamedTextColor.DARK_GRAY));
@@ -660,6 +667,8 @@ public final class FestivalSiege implements Listener {
     public void shutdown() {
         for (Entity thing : List.copyOf(devices)) thing.remove();
         devices.clear();
+        held.keySet().forEach(chunk -> chunk.removePluginChunkTicket(game.plugin));
+        held.clear();
         for (Player p : Bukkit.getOnlinePlayers()) {
             BossBar had = shown.remove(p.getUniqueId());
             if (had != null) p.hideBossBar(had);

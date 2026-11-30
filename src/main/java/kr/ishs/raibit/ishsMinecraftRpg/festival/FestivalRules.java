@@ -228,10 +228,18 @@ public final class FestivalRules implements Listener {
             e.setUseItemInHand(Event.Result.DENY);
         }
         String itemId = CustomItems.getId(e.getItem());
-        if (itemId != null
-                && (game.settings().weapons.containsKey(itemId)
-                        || game.settings().legendary.contains(itemId)))
+        boolean siegeItem =
+                itemId != null
+                        && (game.settings().weapons.containsKey(itemId)
+                                || game.settings().legendary.contains(itemId));
+        boolean opensBlock = false;
+        if (siegeItem) {
             e.setUseItemInHand(Event.Result.DENY);
+            Block clicked = e.getAction() == Action.RIGHT_CLICK_BLOCK ? e.getClickedBlock() : null;
+            if (clicked != null && takesHeldItem(clicked.getType()))
+                e.setUseInteractedBlock(Event.Result.DENY);
+            else opensBlock = clicked != null && clicked.getType().isInteractable();
+        }
         if (e.getHand() != EquipmentSlot.HAND) return;
         boolean isBuilder = builder(p);
         if (e.getAction() == Action.RIGHT_CLICK_BLOCK && e.getClickedBlock() != null) {
@@ -251,10 +259,35 @@ public final class FestivalRules implements Listener {
         }
         if (main
                 && !isBuilder
+                && !opensBlock
                 && itemId != null
                 && game.settings().weapons.containsKey(itemId)) {
             if (game.siege.useAimed(p, e.getItem())) e.setCancelled(true);
         }
+    }
+
+    /** Blocks whose right-click would swallow or convert a held club item. */
+    static boolean takesHeldItem(Material type) {
+        String name = type.name();
+        return name.contains("CAULDRON")
+                || name.endsWith("SHELF")
+                || name.startsWith("POTTED_")
+                || name.endsWith("CAMPFIRE")
+                || Set.of(
+                                "COMPOSTER",
+                                "DECORATED_POT",
+                                "CHISELED_BOOKSHELF",
+                                "FLOWER_POT",
+                                "JUKEBOX",
+                                "LECTERN",
+                                "BEEHIVE",
+                                "BEE_NEST",
+                                "RESPAWN_ANCHOR",
+                                "END_PORTAL_FRAME",
+                                "VAULT",
+                                "TRIAL_SPAWNER",
+                                "SPAWNER")
+                        .contains(name);
     }
 
     private NamespacedKey bridgeKey(Block b) {

@@ -129,6 +129,11 @@ public final class FestivalMatch {
         return layout;
     }
 
+    /** Rounds saved before the cap was recorded adopt the configured health once. */
+    void rememberMaxHealth(int configured) {
+        if (running() && maxHealth == 0 && configured > 0) update(next -> next.maxHealth = configured);
+    }
+
     void rememberLayout(Map<String, Object> original) {
         if (running() && layout.isEmpty()) update(next -> next.layout = original);
     }

@@ -120,15 +120,15 @@ public final class FestivalSettings {
                 siege.put(id, SiegeAbility.read(id, s));
             }
         for (String id : weapons.keySet()) siege.putIfAbsent(id, SiegeAbility.basic(damage));
-        hitCooldownSeconds = Math.max(0, cfg.getInt("hit-cooldown-seconds", 0));
-        repairAmount = Math.max(0, cfg.getInt("repair.amount", 0));
-        repairCooldownSeconds = Math.max(0, cfg.getInt("repair.cooldown-seconds", 0));
+        hitCooldownSeconds = SiegeAbility.whole(cfg, "hit-cooldown-seconds", 0, 3600, "");
+        repairAmount = SiegeAbility.whole(cfg, "repair.amount", 0, SiegeAbility.LIMIT, "");
+        repairCooldownSeconds = SiegeAbility.whole(cfg, "repair.cooldown-seconds", 0, 3600, "");
         Map<Material, Integer> cost = new EnumMap<>(Material.class);
         ConfigurationSection repairItems = cfg.getConfigurationSection("repair.cost");
         if (repairItems != null)
             for (String key : repairItems.getKeys(false)) {
                 Material material = Material.getMaterial(key);
-                int n = repairItems.getInt(key);
+                int n = SiegeAbility.whole(repairItems, key, 0, 64 * 36, "repair.cost.");
                 if (material == null || material.isLegacy() || n < 1
                         || Set.of("AIR", "CAVE_AIR", "VOID_AIR").contains(material.name()))
                     throw new IllegalArgumentException("repair.cost 재료를 확인하세요: " + key);

@@ -48,6 +48,25 @@ public record SiegeAbility(
 
     public record Outcome(int damage, int weight) {}
 
+    /** Upper bound for planner-entered amounts, well below where int arithmetic could overflow. */
+    static final int LIMIT = 1_000_000;
+
+    /**
+     * Reads a whole number without Bukkit's silent narrowing: {@code .nan}, {@code .inf}, {@code 2.5}
+     * and values outside {@code 0..max} are rejected instead of turning into 0 or a clamped value.
+     */
+    static int whole(ConfigurationSection s, String key, int fallback, int max, String where) {
+        Object raw = s.get(key);
+        if (raw == null) return fallback;
+        if (!(raw instanceof Number n)
+                || !Double.isFinite(n.doubleValue())
+                || n.doubleValue() != Math.rint(n.doubleValue())
+                || n.doubleValue() < 0
+                || n.doubleValue() > max)
+            throw new IllegalArgumentException(where + key + " 는 0 이상 " + max + " 이하의 정수여야 합니다: " + raw);
+        return n.intValue();
+    }
+
     static SiegeAbility basic(int damage) {
         return new SiegeAbility(Type.DAMAGE, damage, 0, 0, 0, 0, 0, 0, 0, List.of());
     }
@@ -61,14 +80,15 @@ public record SiegeAbility(
             throw new IllegalArgumentException(
                     "siege." + id + ".type 값을 확인하세요: " + name + " (가능: " + Arrays.toString(Type.values()) + ")");
         }
-        int damage = s.getInt("damage", 0);
+        String at = "siege." + id + ".";
+        int damage = whole(s, "damage", 0, LIMIT, at);
         double radius = s.getDouble("radius", s.getDouble("range", 0));
-        int seconds = s.getInt("seconds", 0);
+        int seconds = whole(s, "seconds", 0, 3600, at);
         double speed = s.getDouble("speed", 8);
-        int perMember = s.getInt("per-member", 0);
-        int max = s.getInt("max", 0);
+        int perMember = whole(s, "per-member", 0, LIMIT, at);
+        int max = whole(s, "max", 0, LIMIT, at);
         double percent = s.getDouble("percent", 0);
-        int heal = s.getInt("heal", 0);
+        int heal = whole(s, "heal", 0, LIMIT, at);
         List<Outcome> outcomes = new ArrayList<>();
         if (s.contains("outcomes") && !s.isConfigurationSection("outcomes"))
             throw new IllegalArgumentException("siege." + id + ".outcomes 는 '\"피해량\": 가중치' 목록이어야 합니다");
@@ -81,7 +101,7 @@ public record SiegeAbility(
                 } catch (NumberFormatException e) {
                     throw new IllegalArgumentException("siege." + id + ".outcomes 의 피해량은 숫자여야 합니다: " + key);
                 }
-                outcomes.add(new Outcome(value, odds.getInt(key)));
+                outcomes.add(new Outcome(value, whole(odds, key, 0, LIMIT, at + "outcomes.")));
             }
         var ability =
                 new SiegeAbility(
