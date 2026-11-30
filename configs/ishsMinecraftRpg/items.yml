@@ -15,6 +15,10 @@
 #    lore        설명문. 한 줄이 목록 하나입니다. 빈 줄은 ""
 #    unbreakable true면 내구도가 닳지 않음
 #    effects     아이템의 실제 기능 (아래 설명). 없으면 효과 없는 장식용 아이템
+#    handheld    true면 손에 들 때 칼·막대처럼 비스듬히 쥡니다 (아이템 그림이 있을 때만). 없으면 false
+#
+#  [아이템 그림]  textures 폴더에 "아이템ID.png" (예: win_can.png, 16×16) 를 넣으면 그 그림으로 보입니다.
+#    그림이 없는 아이템은 위 material 모양 그대로입니다. 자세한 내용: 기획팀_가이드.md 의 "아이템 그림"
 #
 #  [효과 effects]  한 아이템에 여러 개를 넣을 수 있습니다.
 #    - trigger         언제 발동하나
@@ -365,6 +369,7 @@ items:
       - "&7\"전국특상 받으면 은퇴한다\"던 선생님, 진짜 은퇴하셨다."
   lottol_pipette:
     material: BLAZE_ROD
+    handheld: true
     name: "&b마이크로피펫"
     lore:
       - "LOTTOL 전용 거점 공격 아이템"
@@ -372,10 +377,12 @@ items:
       - "&7정밀하게 쭉 빨아서, 우리 쪽에 똑."
   changbong_club_piece:
     material: STICK
+    handheld: true
     name: "&a이창봉도 봉이다"
     lore: ["이창봉 선생님이 라면 냄새에 이끌려 두고 간 봉."]
   bongchang_spear_piece:
     material: FLINT
+    handheld: true
     name: "&a이봉창도 창이다"
     lore: ["삼주체회의를 도운 자에게 학생회장이 건넨 창."]
   pond_shard:
@@ -396,10 +403,12 @@ items:
     lore: ["파묘당한 옛 사진에 얽힌 기록."]
   legend_changbong:
     material: TRIDENT
+    handheld: true
     name: "&6이창봉창봉"
     lore: ["적 거점 하나를 파괴합니다."]
   legend_park:
     material: GOLDEN_SWORD
+    handheld: true
     name: "&6박영참도"
     lore: ["적 거점 하나를 파괴합니다."]
   legend_wisdom:
