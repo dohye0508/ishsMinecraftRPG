@@ -14,6 +14,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcManager;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcStartupListener;
+import kr.ishs.raibit.ishsMinecraftRpg.pack.ItemPacks;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingBoard;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingConfig;
@@ -47,8 +48,11 @@ public final class IshsMinecraftRpg extends JavaPlugin {
     private NpcManager npcManager;
     private RankingBoard rankingBoard;
     private FestivalGame festival;
+    private ItemPacks itemPacks;
 
     public FestivalGame festival() { return festival; }
+
+    public ItemPacks itemPacks() { return itemPacks; }
 
     @Override
     public void onEnable() {
@@ -69,6 +73,9 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
         // 커스텀 아이템 태그 초기화
         CustomItems.init(this);
+        // 아이템 그림(리소스팩). 설정을 읽을 때(reloadAll) 함께 만든다
+        itemPacks = new ItemPacks(this, getFile());
+        getServer().getPluginManager().registerEvents(itemPacks, this);
 
         // 모든 설정 파일 로드 (없는 파일은 기본 파일을 만들어 둔다)
         reloadAll();
@@ -204,6 +211,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         CustomItems.load(loadYaml("items.yml"), ids -> {
             if (festival != null) festival.reload(ids);
         });
+        if (itemPacks != null) itemPacks.reload();
         Messages.load(loadYaml("messages.yml"), getLogger());
         GameplayConfig.load(loadYaml("gameplay.yml"), getLogger());
         ClubConfig.load(loadYaml("clubs.yml"), getLogger());
@@ -224,6 +232,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         rankingBoard.remove();
         playerManager.saveAll();
         if (festival != null) festival.siege.shutdown();
+        if (itemPacks != null) itemPacks.shutdown();
     }
 
     /** 월드 설정 적용: 게임 규칙과 날씨는 gameplay.yml 의 world, 월드 스폰은 config.yml 의 spawn.first */

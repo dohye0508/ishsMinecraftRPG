@@ -43,7 +43,7 @@ test {
         excludeTags 'parity'
     }
     // 검증 코드는 외부 플러그인의 YAML과 메시지 키를 사용하는 Java 소스도 직접 읽는다.
-    inputs.files(fileTree('configs') { include '**/*.yml' },
+    inputs.files(fileTree('configs') { include '**/*.yml', '**/*.png' },
                  fileTree('src/main/java') { include '**/*.java' })
           .withPathSensitivity(PathSensitivity.RELATIVE)
     workingDir = projectDir
