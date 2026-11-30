@@ -15,6 +15,10 @@
 #    lore        설명문. 한 줄이 목록 하나입니다. 빈 줄은 ""
 #    unbreakable true면 내구도가 닳지 않음
 #    effects     아이템의 실제 기능 (아래 설명). 없으면 효과 없는 장식용 아이템
+#    handheld    true면 손에 들 때 칼·막대처럼 비스듬히 쥡니다 (아이템 그림이 있을 때만). 없으면 false
+#
+#  [아이템 그림]  textures 폴더에 "아이템ID.png" (예: win_can.png, 16×16) 를 넣으면 그 그림으로 보입니다.
+#    그림이 없는 아이템은 위 material 모양 그대로입니다. 자세한 내용: 기획팀_가이드.md 의 "아이템 그림"
 #
 #  [효과 effects]  한 아이템에 여러 개를 넣을 수 있습니다.
 #    - trigger         언제 발동하나
@@ -272,56 +276,113 @@ items:
     unbreakable: true
 
 # 곰솔제 거점전. 같은 재질의 일반 아이템과 구분하는 ID는 변경하지 마세요.
+# 동아리 특수 아이템(win_can ~ lottol_pipette)의 실제 효과는 festival.yml 의 siege 에 있습니다.
+# 여기 설명(lore)에 적힌 숫자는 그 수치를 옮겨 적은 것이니, siege 를 바꾸면 설명도 같이 고쳐 주세요.
+#   설명 형식: 1줄 "<동아리> 전용 거점 공격 아이템" / &b 효과와 수치 / &7 동아리 이야기
   win_can:
     material: IRON_NUGGET
     name: "&b깡통"
-    lore: ["WIN 전용 거점 공격 아이템"]
+    lore:
+      - "WIN 전용 거점 공격 아이템"
+      - "&b적 신호기를 바라보고 우클릭하면 던져서 15 피해"
+      - "&b최대 20칸 떨어진 곳에서도 맞힐 수 있음"
+      - "&7인곽냥이가 비운 참치캔. WIN 깡통 멀리 던지기 대회 공식 규격."
   win_blackhole:
     material: ENDER_PEARL
     name: "&b블랙홀"
-    lore: ["WIN 전용 거점 공격 아이템"]
+    lore:
+      - "WIN 전용 거점 공격 아이템"
+      - "&b적 신호기에 10 피해 + 신호기 8칸 안의 적을"
+      - "&b신호기 쪽으로 빨아들임"
+      - "&7WIN의 검은 띠 세 명이 한자리에 모이면 생기는 것."
   quasar_bucket:
     material: BUCKET
     name: "&b양동이"
-    lore: ["QUASAR 전용 거점 공격 아이템"]
+    lore:
+      - "QUASAR 전용 거점 공격 아이템"
+      - "&b적 신호기에 5 피해 + 15초간 그 거점은 수리 불가"
+      - "&b방어 태세도 풀려 연달아 공격할 수 있음"
+      - "&7천체관측실 빗물을 퍼내던 양동이. 이번엔 남의 거점에 붓는다."
   quasar_lens:
     material: SPYGLASS
     name: "&b관측 렌즈"
-    lore: ["QUASAR 전용 거점 공격 아이템"]
+    lore:
+      - "QUASAR 전용 거점 공격 아이템"
+      - "&b적 신호기에 10 피해 + 거점 40칸 안의 수비수가"
+      - "&b10초간 빛나서 벽 너머로도 보임"
+      - "&7걸레로 반짝반짝 닦은 망원경 렌즈. 숨어도 다 보인다."
   tnt_nothing:
     material: GUNPOWDER
-    name: "&bTNT는 뭐 없더라"
-    lore: ["TNT 전용 거점 공격 아이템"]
+    name: "&b이름값 시한 화약"
+    lore:
+      - "TNT 전용 거점 공격 아이템"
+      - "&b적 신호기에 시한 화약을 붙여 5초 뒤 35 피해"
+      - "&b수비 팀이 때리면 해체되니 터질 때까지 지킬 것"
+      - "&7\"TNT는 뭐 없더라\" 소리를 듣고 진짜 TNT를 만들었다."
   tnt_rust:
     material: HONEY_BOTTLE
     name: "&b녹물포션"
-    lore: ["TNT 전용 거점 공격 아이템"]
+    lore:
+      - "TNT 전용 거점 공격 아이템"
+      - "&b적 신호기를 10초 동안 녹슬게 해"
+      - "&b1초마다 3 피해 (총 30)"
+      - "&7천연 녹물 분석반이 정성껏 모은 시료. 마시지 마세요."
   plu_car:
     material: MINECART
     name: "&b자율주행 자동차"
-    lore: ["PLUTONIUM 전용 거점 공격 아이템"]
+    lore:
+      - "PLUTONIUM 전용 거점 공격 아이템"
+      - "&b적 거점 쪽을 보고 우클릭하면 자동차가 달려가 40 피해"
+      - "&b10~80칸 거리에서 출발 · 수비 팀이 때리면 멈춤"
+      - "&7PLU가 고물상에 팔아넘긴 유물. 아직 굴러간다."
+  plu_element94:
+    material: GLOWSTONE_DUST
+    name: "&b94번 원소"
+    lore:
+      - "PLUTONIUM 전용 거점 공격 아이템"
+      - "&b적 신호기에 8 피해 + 신호기 10칸 안 PLUTONIUM 부원"
+      - "&b1명당 6 추가 (나 포함, 최대 40)"
+      - "&7원자번호 94, 이름은 명왕성에서. 모일수록 임계질량에 가까워진다."
   logic_chip:
     material: PRISMARINE_CRYSTALS
     name: "&b로지노 칩"
-    lore: ["LOGIC 전용 거점 공격 아이템"]
+    lore:
+      - "LOGIC 전용 거점 공격 아이템"
+      - "&b돌림판이 피해를 정함: 꽝 40% · 10 피해 30%"
+      - "&b25 피해 20% · 50 피해 10% (꽝이어도 칩은 사라짐)"
+      - "&7학교 최대 도박단 로지노의 칩. 하우스는 언제나 이긴다."
   logic_pi:
     material: PUMPKIN_PIE
     name: "&b파이"
-    lore: ["LOGIC 전용 거점 공격 아이템"]
+    lore:
+      - "LOGIC 전용 거점 공격 아이템"
+      - "&b적 거점 남은 체력의 31.4% 피해"
+      - "&b체력이 많은 거점일수록 크게 베어 문다"
+      - "&7올해 원주율 대회가 망했다는 소문. 남은 건 파이 한 조각."
   lottol_award:
     material: GOLD_NUGGET
     name: "&b전국특상"
-    lore: ["LOTTOL 전용 거점 공격 아이템"]
+    lore:
+      - "LOTTOL 전용 거점 공격 아이템"
+      - "&b적 신호기에 5 피해 + 내 주변 10칸 LOTTOL 부원에게"
+      - "&b8초간 힘과 신속"
+      - "&7\"전국특상 받으면 은퇴한다\"던 선생님, 진짜 은퇴하셨다."
   lottol_pipette:
     material: BLAZE_ROD
+    handheld: true
     name: "&b마이크로피펫"
-    lore: ["LOTTOL 전용 거점 공격 아이템"]
+    lore:
+      - "LOTTOL 전용 거점 공격 아이템"
+      - "&b적 거점에 15 피해 + 우리 거점 15 회복"
+      - "&7정밀하게 쭉 빨아서, 우리 쪽에 똑."
   changbong_club_piece:
     material: STICK
+    handheld: true
     name: "&a이창봉도 봉이다"
     lore: ["이창봉 선생님이 라면 냄새에 이끌려 두고 간 봉."]
   bongchang_spear_piece:
     material: FLINT
+    handheld: true
     name: "&a이봉창도 창이다"
     lore: ["삼주체회의를 도운 자에게 학생회장이 건넨 창."]
   pond_shard:
@@ -342,10 +403,12 @@ items:
     lore: ["파묘당한 옛 사진에 얽힌 기록."]
   legend_changbong:
     material: TRIDENT
+    handheld: true
     name: "&6이창봉창봉"
     lore: ["적 거점 하나를 파괴합니다."]
   legend_park:
     material: GOLDEN_SWORD
+    handheld: true
     name: "&6박영참도"
     lore: ["적 거점 하나를 파괴합니다."]
   legend_wisdom:

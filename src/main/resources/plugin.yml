@@ -4,6 +4,8 @@ main: kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg
 api-version: '1.21'
 load: STARTUP
 softdepend: [Citizens, BetonQuest]
+# 베드락용 아이템 그림 파일을 Geyser 가 켜지기 전에 써 둔다 (Geyser 는 켜질 때만 읽음)
+loadbefore: [Geyser-Spigot]
 
 commands:
   도움말:
