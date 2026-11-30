@@ -325,6 +325,14 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 sender.sendMessage("축제 운영 권한이 필요합니다.");
                 return true;
             }
+            if (op.equals("비밀초기화")) {
+                Player target = args.length == 2 ? Bukkit.getPlayerExact(args[1]) : null;
+                if (target == null) sender.sendMessage("/축제 비밀초기화 <접속 중인 플레이어>");
+                else if (quests.forgetSecret(target))
+                    sender.sendMessage(target.getName() + "님의 지혜의 샘 비밀 기록을 지웠습니다.");
+                else sender.sendMessage(target.getName() + "님은 아직 지혜의 샘 비밀을 모릅니다.");
+                return true;
+            }
             if (match.phase() != FestivalMatch.Phase.WAITING) {
                 sender.sendMessage("이미 시작한 경기입니다.");
                 return true;
@@ -349,7 +357,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
                     Bukkit.broadcastMessage("곰솔제 동아리 거점전이 시작되었습니다!");
                     siege.refresh();
                 }
-            } else sender.sendMessage("/축제 상태 · 설치 · 시작");
+            } else sender.sendMessage("/축제 상태 · 설치 · 시작 · 비밀초기화 <플레이어>");
             return true;
         }
         if (sender instanceof Player p) recall(p, cmd.getName().equals("거점"));

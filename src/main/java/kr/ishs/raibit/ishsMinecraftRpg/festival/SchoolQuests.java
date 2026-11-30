@@ -167,6 +167,14 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return true;
     }
 
+    /** Lets a rehearsal player find the secret again. Returns whether they knew it. */
+    public boolean forgetSecret(Player p) {
+        var data = p.getPersistentDataContainer();
+        if (!data.has(librarySecret, PersistentDataType.BYTE)) return false;
+        data.remove(librarySecret);
+        return true;
+    }
+
     private boolean nearby(Player p, String station) {
         NpcConfig.Npc npc = NpcConfig.all().get(station);
         if (npc == null || !game.playing(p) || !game.atSchool(p.getLocation())) return false;
