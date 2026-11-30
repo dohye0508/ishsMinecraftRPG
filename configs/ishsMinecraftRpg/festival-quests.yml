@@ -1,4 +1,6 @@
 # 학교 NPC 의뢰와 전설 조합. 특수 아이템은 동아리 담당 NPC, 전설 조각은 이야기 속 인물, 조합은 사서, 일반 아이템은 교장. cost의 대문자는 일반 재료, 소문자는 RPG 아이템 ID입니다.
+# secret: true 인 의뢰는 지혜의 샘 비밀(festival.yml 의 library-secret)을 알아낸 사람에게만 보입니다. 모르는 사람에게는 의뢰 창에도, /퀘스트에도 나오지 않습니다.
+#   비밀 의뢰의 보상을 재료로 쓰는 의뢰도 secret: true 여야 합니다. (재료 이름이 의뢰 창에 보이기 때문입니다)
 quests:
   win_can:
     npc: win_judge
@@ -78,10 +80,12 @@ quests:
     cost: {LEATHER: 8, STRING: 12, GOLD_INGOT: 6}
   ahn_wisdom:
     npc: ahn_jihye
+    secret: true
     story: "연구실에서 사라진 사과를 돌려주고 조사 기록을 받으세요."
     cost: {APPLE: 12, PAPER: 8, EMERALD: 2}
   park_wisdom:
     npc: park_jihye
+    secret: true
     story: "파묘당한 옛 사진을 복원할 종이와 염료, 다이아몬드를 가져오세요."
     cost: {PAPER: 16, BLACK_DYE: 4, DIAMOND: 2}
   legend_changbong:
@@ -94,6 +98,7 @@ quests:
     cost: {pond_shard: 1, hose_shard: 1}
   legend_wisdom:
     npc: festival_librarian
+    secret: true
     story: "두 지혜의 기록을 지혜의 샘에서 한 권으로 엮으세요."
     cost: {ahn_wisdom: 1, park_wisdom: 1}
   festival_tea:
