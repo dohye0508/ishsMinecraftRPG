@@ -10,6 +10,7 @@ GitHub 저장소 상단의 **Contributing** 탭에 표시되는 문서입니다.
 | 동아리 (이름, 아이콘, 가입 보너스) | `ishsMinecraftRpg/clubs.yml` | `/설정리로드` |
 | 스킬 (쿨타임, 마나, 피해량) | `ishsMinecraftRpg/skills.yml` | `/설정리로드` |
 | 커스텀 아이템 (이름, 설명, 기능) | `ishsMinecraftRpg/items.yml` | `/설정리로드` |
+| 아이템 그림 (16×16 PNG, 파일 이름 = 아이템 ID) | `ishsMinecraftRpg/textures/` | 자바 `/설정리로드`, 베드락 서버 재시작 |
 | NPC (이름, 스킨, 위치, 연결할 대화) | `ishsMinecraftRpg/npcs.yml` | `/설정리로드` |
 | 동아리 랭킹판 (크기, 문구) | `ishsMinecraftRpg/ranking.yml` | `/설정리로드` |
 | 도전과제, 안내·GUI·사이드바 문구, `/도움말` | `achievements.yml`, `messages.yml`, `help.yml` | `/설정리로드` |
