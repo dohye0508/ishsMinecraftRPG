@@ -17,6 +17,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityPortalEvent;
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.vehicle.*;
@@ -50,6 +51,8 @@ public final class FestivalSiege implements Listener {
                     "LOGIC", NamedTextColor.AQUA,
                     "LOTTOL", NamedTextColor.GREEN);
     private static final long ALERT_GAP = 2_000L;
+    /** Carts launched closer than this would land before defenders could react. */
+    static final double MIN_CART_DISTANCE = 10;
 
     private final FestivalGame game;
     private final FestivalMatch match;
@@ -132,7 +135,7 @@ public final class FestivalSiege implements Listener {
     }
 
     private SiegeAbility ability(String own, String id) {
-        if (id == null || !own.equals(settings().weapons.get(id))) return null;
+        if (own == null || id == null || !own.equals(settings().weapons.get(id))) return null;
         return settings().siege.get(id);
     }
 
@@ -244,6 +247,10 @@ public final class FestivalSiege implements Listener {
                         yield true;
                     }
                     case CART -> {
+                        if (p.getLocation().distance(core) < MIN_CART_DISTANCE) {
+                            p.sendMessage("자율주행 자동차는 적 거점에서 " + (int) MIN_CART_DISTANCE + "칸 이상 떨어져서 출발시키세요.");
+                            yield false;
+                        }
                         launchCart(p, own, target, ability);
                         yield true;
                     }
@@ -327,7 +334,8 @@ public final class FestivalSiege implements Listener {
 
             @Override
             public void run() {
-                if (!charge.isValid() || !match.running() || match.hp(target) <= 0) {
+                if (!charge.isValid() || !FestivalGame.isMain(charge.getWorld())
+                        || !match.running() || match.hp(target) <= 0) {
                     charge.remove();
                     cancel();
                     return;
@@ -374,7 +382,8 @@ public final class FestivalSiege implements Listener {
 
             @Override
             public void run() {
-                if (!cart.isValid() || !match.running() || match.hp(target) <= 0 || ++ticks > limit) {
+                if (!cart.isValid() || !FestivalGame.isMain(cart.getWorld())
+                        || !match.running() || match.hp(target) <= 0 || ++ticks > limit) {
                     cart.remove();
                     cancel();
                     return;
@@ -447,6 +456,11 @@ public final class FestivalSiege implements Listener {
         return text.toString();
     }
 
+    private boolean siegeDevice(Entity entity) {
+        return FestivalGame.isMain(entity.getWorld())
+                && entity.getPersistentDataContainer().has(device);
+    }
+
     /** Breaking a charge or cart: its target team's players defuse it; nobody else can damage it. */
     private boolean defuse(Entity thing, Entity by) {
         String target = thing.getPersistentDataContainer().get(device, PersistentDataType.STRING);
@@ -464,37 +478,42 @@ public final class FestivalSiege implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void deviceDamaged(EntityDamageEvent e) {
-        if (!e.getEntity().getPersistentDataContainer().has(device)) return;
+        if (!siegeDevice(e.getEntity())) return;
         e.setCancelled(true);
         if (e instanceof EntityDamageByEntityEvent hit) defuse(e.getEntity(), hit.getDamager());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void cartDamaged(VehicleDamageEvent e) {
-        if (!e.getVehicle().getPersistentDataContainer().has(device)) return;
+        if (!siegeDevice(e.getVehicle())) return;
         e.setCancelled(true);
         defuse(e.getVehicle(), e.getAttacker());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void cartDestroyed(VehicleDestroyEvent e) {
-        if (e.getVehicle().getPersistentDataContainer().has(device)) e.setCancelled(true);
+        if (siegeDevice(e.getVehicle())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void cartEntered(VehicleEnterEvent e) {
-        if (e.getVehicle().getPersistentDataContainer().has(device)) e.setCancelled(true);
+        if (siegeDevice(e.getVehicle())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void cartBumped(VehicleEntityCollisionEvent e) {
-        if (!e.getVehicle().getPersistentDataContainer().has(device)) return;
+        if (!siegeDevice(e.getVehicle())) return;
         e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void chargeTouched(PlayerArmorStandManipulateEvent e) {
-        if (e.getRightClicked().getPersistentDataContainer().has(device)) e.setCancelled(true);
+        if (siegeDevice(e.getRightClicked())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void devicePortal(EntityPortalEvent e) {
+        if (siegeDevice(e.getEntity())) e.setCancelled(true);
     }
 
     // ---------------------------------------------------------------- alerts and boss bar
@@ -550,7 +569,7 @@ public final class FestivalSiege implements Listener {
     }
 
     /** Updates the bars and who sees which. Each team sees its own base's health as the bar's fill. */
-    void refresh() {
+    public void refresh() {
         boolean show = match.phase() != FestivalMatch.Phase.WAITING;
         Component title = healthLine();
         float max = settings().health;

@@ -158,4 +158,124 @@ class FestivalMatchTest {
                 set.school.contains(
                         set.bases.get("WIN").core().x(), set.bases.get("WIN").core().z()));
     }
+
+    @Test
+    void drainHealsOwnBaseAndSurvivesRestart() throws Exception {
+        Path file = dir.resolve("drain.yml");
+        UUID win = UUID.randomUUID(), tnt = UUID.randomUUID();
+        FestivalMatch match = new FestivalMatch(file);
+        assertTrue(match.start(100, Map.of(win, "WIN", tnt, "TNT")));
+        assertTrue(match.attack(tnt, "WIN", 20));
+        assertTrue(match.attack(win, "TNT", 15, 15, 100));
+        assertEquals(85, match.hp("TNT"));
+        assertEquals(95, match.hp("WIN"));
+
+        match = new FestivalMatch(file);
+        match.load();
+        assertEquals(85, match.hp("TNT"));
+        assertEquals(95, match.hp("WIN"));
+        assertTrue(match.attack(win, "TNT", 15, 15, 100));
+        assertEquals(70, match.hp("TNT"));
+        assertEquals(100, match.hp("WIN"));
+
+        assertTrue(match.attack(tnt, "WIN", 100));
+        assertEquals(0, match.hp("WIN"));
+        assertTrue(match.attack(win, "TNT", 15, 15, 100));
+        assertEquals(55, match.hp("TNT"));
+        assertEquals(0, match.hp("WIN"));
+    }
+
+    @Test
+    void repairRequiresAPlayingMemberAndSurvivesRestart() throws Exception {
+        Path file = dir.resolve("repair.yml");
+        UUID win = UUID.randomUUID(), tnt = UUID.randomUUID();
+        FestivalMatch match = new FestivalMatch(file);
+        assertTrue(match.start(100, Map.of(win, "WIN", tnt, "TNT")));
+        assertTrue(match.attack(tnt, "WIN", 10));
+        assertFalse(match.repair(UUID.randomUUID(), 5, 100));
+        assertFalse(match.repair(win, 0, 100));
+        assertTrue(match.repair(win, 5, 100));
+        assertEquals(95, match.hp("WIN"));
+
+        match = new FestivalMatch(file);
+        match.load();
+        assertEquals(95, match.hp("WIN"));
+        assertTrue(match.repair(win, 20, 100));
+        assertEquals(100, match.hp("WIN"));
+        assertFalse(match.repair(win, 1, 100));
+        assertTrue(match.attack(tnt, "WIN", 100));
+        assertEquals(0, match.hp("WIN"));
+        assertFalse(match.repair(win, 5, 100));
+    }
+
+    @Test
+    void repairRefusesAfterTheMatchHasFinished() {
+        UUID win = UUID.randomUUID(), tnt = UUID.randomUUID();
+        FestivalMatch match = new FestivalMatch(dir.resolve("finished-repair.yml"));
+        assertTrue(match.start(100, Map.of(win, "WIN", tnt, "TNT")));
+        assertTrue(match.attack(tnt, "WIN", 10));
+        for (String empty : List.of("QUASAR", "PLUTONIUM", "LOGIC", "LOTTOL"))
+            assertTrue(match.attack(win, empty, 100));
+        assertTrue(match.attack(win, "TNT", 100));
+        assertTrue(match.death(tnt));
+        assertEquals(FestivalMatch.Phase.FINISHED, match.phase());
+        assertEquals(90, match.hp("WIN"));
+        assertFalse(match.repair(win, 5, 100));
+    }
+
+    @Test
+    void aliveDependsOnStandingBaseThenRemainingLives() {
+        UUID win = UUID.randomUUID(), tnt = UUID.randomUUID();
+        FestivalMatch match = new FestivalMatch(dir.resolve("alive.yml"));
+        assertTrue(match.start(100, Map.of(win, "WIN", tnt, "TNT")));
+        assertTrue(match.alive("WIN"));
+        assertTrue(match.alive("QUASAR"));
+        assertTrue(match.attack(tnt, "WIN", 100));
+        assertEquals(0, match.hp("WIN"));
+        assertTrue(match.alive("WIN"));
+        assertTrue(match.death(win));
+        assertFalse(match.alive("WIN"));
+        assertTrue(match.attack(tnt, "QUASAR", 100));
+        assertEquals(0, match.hp("QUASAR"));
+        assertFalse(match.alive("QUASAR"));
+    }
+
+    @Test
+    void realFestivalConfigSpecialisesEveryWeapon() {
+        FestivalSettings settings =
+                new FestivalSettings(
+                        YamlConfiguration.loadConfiguration(
+                                Path.of("configs", "ishsMinecraftRpg", "festival.yml").toFile()));
+        for (String weapon : settings.weapons.keySet())
+            assertTrue(settings.siege.containsKey(weapon), weapon);
+        assertEquals(
+                2,
+                settings.weapons.values().stream().filter("PLUTONIUM"::equals).count());
+        assertEquals(12, settings.siege.size());
+        assertEquals(SiegeAbility.Type.CHARGE, settings.siege.get("tnt_nothing").type());
+        settings.siege.forEach(
+                (weapon, ability) ->
+                        assertNotEquals(
+                                SiegeAbility.Type.DAMAGE,
+                                ability.type(),
+                                weapon + " uses the basic fallback"));
+        assertTrue(settings.repairAmount > 0);
+        assertFalse(settings.repairCost.isEmpty());
+        assertTrue(settings.hitCooldownSeconds > 0);
+    }
+
+    @Test
+    void settingsRejectUnknownSiegeWeaponsAndRepairWithoutCost() {
+        var path = Path.of("configs", "ishsMinecraftRpg", "festival.yml").toFile();
+        var unknownWeapon = YamlConfiguration.loadConfiguration(path);
+        unknownWeapon.set("siege.not_a_weapon.type", "DAMAGE");
+        unknownWeapon.set("siege.not_a_weapon.damage", 1);
+        assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(unknownWeapon));
+
+        var emptyCost = YamlConfiguration.loadConfiguration(path);
+        emptyCost.set("repair.amount", 5);
+        emptyCost.set("repair.cost", null);
+        emptyCost.createSection("repair.cost");
+        assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(emptyCost));
+    }
 }

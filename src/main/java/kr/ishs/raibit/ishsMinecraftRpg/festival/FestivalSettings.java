@@ -126,7 +126,7 @@ public final class FestivalSettings {
             for (String key : repairItems.getKeys(false)) {
                 Material material = Material.getMaterial(key);
                 int n = repairItems.getInt(key);
-                if (material == null || !material.isItem() || n < 1)
+                if (material == null || material.isLegacy() || n < 1)
                     throw new IllegalArgumentException("repair.cost 재료를 확인하세요: " + key);
                 cost.put(material, n);
             }
