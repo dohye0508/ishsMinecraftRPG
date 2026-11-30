@@ -221,6 +221,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (festival != null) festival.siege.shutdown();
         rankingBoard.remove();
         playerManager.saveAll();
     }

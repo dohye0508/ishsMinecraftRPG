@@ -70,6 +70,8 @@ public record SiegeAbility(
         double percent = s.getDouble("percent", 0);
         int heal = s.getInt("heal", 0);
         List<Outcome> outcomes = new ArrayList<>();
+        if (s.contains("outcomes") && !s.isConfigurationSection("outcomes"))
+            throw new IllegalArgumentException("siege." + id + ".outcomes 는 '\"피해량\": 가중치' 목록이어야 합니다");
         ConfigurationSection odds = s.getConfigurationSection("outcomes");
         if (odds != null)
             for (String key : odds.getKeys(false)) {
@@ -91,6 +93,8 @@ public record SiegeAbility(
     }
 
     private String problem() {
+        if (!Double.isFinite(radius) || !Double.isFinite(speed) || !Double.isFinite(percent))
+            return "range/radius, speed, percent 는 숫자여야 합니다";
         boolean mayBeZero = type == Type.LOCK || type == Type.RALLY || type == Type.GAMBLE || type == Type.PERCENT;
         if (damage < 0 || (damage == 0 && !mayBeZero)) return "damage 는 1 이상이어야 합니다";
         switch (type) {
@@ -111,8 +115,12 @@ public record SiegeAbility(
         if (type == Type.DRAIN && heal < 0) return "heal 은 0 이상이어야 합니다";
         if (type == Type.GAMBLE) {
             if (outcomes.isEmpty()) return "outcomes 에 '피해량: 가중치'를 하나 이상 넣으세요";
-            for (Outcome o : outcomes)
+            long total = 0;
+            for (Outcome o : outcomes) {
                 if (o.damage < 0 || o.weight < 1) return "outcomes 의 피해량은 0 이상, 가중치는 1 이상이어야 합니다";
+                total += o.weight;
+            }
+            if (total > Integer.MAX_VALUE) return "outcomes 가중치의 합이 너무 큽니다";
         }
         return null;
     }

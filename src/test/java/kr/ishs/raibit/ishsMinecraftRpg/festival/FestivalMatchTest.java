@@ -160,6 +160,46 @@ class FestivalMatchTest {
     }
 
     @Test
+    void roundKeepsItsStartingMaxHealthAndHealsNeverOverflow() throws Exception {
+        Path file = dir.resolve("max.yml");
+        UUID win = UUID.randomUUID(), tnt = UUID.randomUUID();
+        FestivalMatch m = new FestivalMatch(file);
+        assertTrue(m.start(100, Map.of(win, "WIN", tnt, "TNT")));
+        assertEquals(100, m.maxHealth(150));
+        assertTrue(m.attack(tnt, "WIN", 20));
+        assertTrue(m.repair(win, Integer.MAX_VALUE, m.maxHealth(150)));
+        assertEquals(100, m.hp("WIN"));
+        assertTrue(m.attack(tnt, "WIN", 30));
+        assertTrue(m.attack(win, "TNT", 1, Integer.MAX_VALUE, m.maxHealth(150)));
+        assertEquals(100, m.hp("WIN"));
+        FestivalMatch restored = new FestivalMatch(file);
+        restored.load();
+        assertEquals(100, restored.maxHealth(150));
+
+        Path legacy = dir.resolve("legacy.yml");
+        java.nio.file.Files.writeString(legacy, java.nio.file.Files.readString(file).replaceAll("(?m)^max-health:.*\\R", ""));
+        FestivalMatch old = new FestivalMatch(legacy);
+        old.load();
+        assertEquals(150, old.maxHealth(150));
+    }
+
+    @Test
+    void malformedSiegeAndRepairSectionsAreRejected() {
+        var path = Path.of("configs", "ishsMinecraftRpg", "festival.yml").toFile();
+        for (var change : List.<java.util.function.Consumer<YamlConfiguration>>of(
+                c -> c.set("siege", List.of()),
+                c -> c.set("repair.cost", List.of("IRON_INGOT")),
+                c -> c.set("repair.cost", Map.of("AIR", 4)),
+                c -> c.set("siege.plu_car.speed", Double.NaN),
+                c -> c.set("siege.logic_chip.outcomes", Map.of("0", Integer.MAX_VALUE, "10", Integer.MAX_VALUE)),
+                c -> c.set("siege.logic_chip.outcomes", List.of(0, 10)))) {
+            var config = YamlConfiguration.loadConfiguration(path);
+            change.accept(config);
+            assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(config));
+        }
+    }
+
+    @Test
     void drainHealsOwnBaseAndSurvivesRestart() throws Exception {
         Path file = dir.resolve("drain.yml");
         UUID win = UUID.randomUUID(), tnt = UUID.randomUUID();

@@ -55,6 +55,9 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 && (!settings.wildKey.equals(next.wildKey)
                         || (match.running() && !settings.layout.equals(next.layout))))
             throw new IllegalArgumentException("진행 중인 경기의 지형 또는 사용 중인 야생 월드 키가 바뀌었습니다");
+        for (Material material : next.repairCost.keySet())
+            if (!material.isItem() || material.isAir())
+                throw new IllegalArgumentException("repair.cost 에는 가방에 넣을 수 있는 아이템만 쓸 수 있습니다: " + material);
         Set<String> missing = new TreeSet<>(next.weapons.keySet());
         missing.addAll(next.legendary);
         missing.removeAll(itemIds);

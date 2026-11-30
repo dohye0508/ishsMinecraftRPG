@@ -107,6 +107,9 @@ public final class FestivalSettings {
         damage = positive(cfg, "special-damage");
         combatSeconds = Math.max(0, cfg.getInt("combat-seconds", 10));
         warmupSeconds = Math.max(0, cfg.getInt("recall-seconds", 3));
+        for (String key : List.of("siege", "repair", "repair.cost"))
+            if (cfg.contains(key) && !cfg.isConfigurationSection(key))
+                throw new IllegalArgumentException(key + " 는 '키: 값' 목록이어야 합니다");
         ConfigurationSection abilities = cfg.getConfigurationSection("siege");
         if (abilities != null)
             for (String id : abilities.getKeys(false)) {
@@ -126,7 +129,8 @@ public final class FestivalSettings {
             for (String key : repairItems.getKeys(false)) {
                 Material material = Material.getMaterial(key);
                 int n = repairItems.getInt(key);
-                if (material == null || material.isLegacy() || n < 1)
+                if (material == null || material.isLegacy() || n < 1
+                        || Set.of("AIR", "CAVE_AIR", "VOID_AIR").contains(material.name()))
                     throw new IllegalArgumentException("repair.cost 재료를 확인하세요: " + key);
                 cost.put(material, n);
             }

@@ -64,6 +64,10 @@ public final class FestivalSiege implements Listener {
     private final BossBar spectators;
     private final Map<UUID, BossBar> shown = new HashMap<>();
     private final Map<String, Long> lastAlert = new HashMap<>();
+    /** Charges and carts in the world, removed if the plugin is disabled. */
+    private final Set<Entity> devices = new HashSet<>();
+    /** Charges a defender broke, so an unloaded charge can be told apart from a defused one. */
+    private final Set<UUID> defused = new HashSet<>();
 
     FestivalSiege(FestivalGame game) {
         this.game = game;
@@ -82,6 +86,11 @@ public final class FestivalSiege implements Listener {
         return game.settings();
     }
 
+    /** Base health of the running round; reloading core-health only affects the next round. */
+    private int max() {
+        return match.maxHealth(settings().health);
+    }
+
     private Location core(String team) {
         return settings().bases.get(team).core().center(FestivalGame.mainWorld()).add(0, .5, 0);
     }
@@ -98,6 +107,10 @@ public final class FestivalSiege implements Listener {
         }
         String id = CustomItems.getId(item);
         if (id != null && settings().legendary.contains(id)) {
+            if (game.atSchool(p.getLocation())) {
+                p.sendMessage("학교 안에서는 특수 아이템으로 공격할 수 없습니다.");
+                return;
+            }
             if (strike(p.getUniqueId(), own, target, Integer.MAX_VALUE, 0)) consume(p);
             return;
         }
@@ -109,29 +122,35 @@ public final class FestivalSiege implements Listener {
         use(p, own, target, ability);
     }
 
-    /** Right-click away from a beacon: long-range items aim at an enemy base. */
-    void useAimed(Player p, ItemStack item) {
-        if (!game.playing(p) || !FestivalGame.isMain(p.getWorld())) return;
+    /**
+     * Right-click away from a beacon: long-range items aim at an enemy base. Returns whether the click
+     * was a long-range use, so other clicks (doors, chests) still work while holding a club item.
+     */
+    boolean useAimed(Player p, ItemStack item) {
+        if (!game.playing(p) || !FestivalGame.isMain(p.getWorld())) return false;
         String own = match.team(p.getUniqueId());
         SiegeAbility ability = ability(own, CustomItems.getId(item));
-        if (ability == null) return;
+        if (ability == null) return false;
         if (ability.type() == SiegeAbility.Type.THROW) {
             Block b = p.getTargetBlockExact((int) Math.ceil(ability.radius()), FluidCollisionMode.NEVER);
             String target = b == null || b.getType() != Material.BEACON ? null : settings().coreAt(b);
             if (target == null || target.equals(own)) {
                 p.sendMessage((int) ability.radius() + "칸 안의 적 거점 신호기를 바라보고 우클릭하세요.");
-                return;
+                return true;
             }
-            line(p.getEyeLocation(), core(target), Particle.CRIT);
-            use(p, own, target, ability);
-        } else if (ability.type() == SiegeAbility.Type.CART) {
+            if (use(p, own, target, ability)) line(p.getEyeLocation(), core(target), Particle.CRIT);
+            return true;
+        }
+        if (ability.type() == SiegeAbility.Type.CART) {
             String target = aimedBase(p, own, ability.radius());
             if (target == null) {
                 p.sendMessage((int) ability.radius() + "칸 안의 적 거점 쪽을 바라보고 우클릭하세요.");
-                return;
+                return true;
             }
             use(p, own, target, ability);
+            return true;
         }
+        return false;
     }
 
     private SiegeAbility ability(String own, String id) {
@@ -159,16 +178,20 @@ public final class FestivalSiege implements Listener {
 
     // ---------------------------------------------------------------- abilities
 
-    private void use(Player p, String own, String target, SiegeAbility ability) {
+    private boolean use(Player p, String own, String target, SiegeAbility ability) {
+        if (game.atSchool(p.getLocation())) {
+            p.sendMessage("학교 안에서는 특수 아이템으로 공격할 수 없습니다.");
+            return false;
+        }
         if (match.hp(target) <= 0) {
             p.sendMessage(target + " 거점은 이미 정복되었습니다.");
-            return;
+            return false;
         }
         long now = System.currentTimeMillis();
         long wait = guard.hitWait(target, now);
         if (wait > 0) {
             p.sendMessage(target + " 거점이 방어 태세입니다. " + seconds(wait) + "초 뒤 다시 공격하세요.");
-            return;
+            return false;
         }
         UUID id = p.getUniqueId();
         Location core = core(target);
@@ -191,16 +214,22 @@ public final class FestivalSiege implements Listener {
                         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, .5f);
                         yield true;
                     }
-                    case DRAIN -> strike(id, own, target, ability.damage(), ability.heal());
+                    case DRAIN -> {
+                        boolean wet = guard.locked(own, now);
+                        if (wet) p.sendMessage("우리 거점이 빗물에 젖어 있어 피펫으로 회복할 수 없습니다.");
+                        yield strike(id, own, target, ability.damage(), wet ? 0 : ability.heal());
+                    }
                     case PULL -> {
                         if (!strike(id, own, target, ability.damage(), 0)) yield false;
                         world.spawnParticle(Particle.PORTAL, core, 200, 2, 1, 2, 1);
                         world.playSound(core, Sound.ENTITY_ENDERMAN_TELEPORT, 1.5f, .5f);
-                        for (Player q : world.getNearbyPlayers(core, ability.radius())) {
+                        for (Player q : within(core, ability.radius())) {
                             if (!game.canHarm(p, q) || q == p) continue;
-                            Vector pull = core.toVector().subtract(q.getLocation().toVector());
-                            if (pull.lengthSquared() < 1e-6) continue;
-                            q.setVelocity(pull.normalize().multiply(1.1).setY(.35));
+                            Vector pull = core.toVector().subtract(q.getLocation().toVector()).setY(0);
+                            double distance = pull.length();
+                            if (distance < 1e-3) continue;
+                            // Scaled by distance so players next to the core are not flung off the island.
+                            q.setVelocity(pull.multiply(Math.min(1.1, distance * .25) / distance).setY(.35));
                             game.combat(id, q);
                         }
                         yield true;
@@ -210,6 +239,7 @@ public final class FestivalSiege implements Listener {
                         int ticks = ability.seconds() * 20;
                         int found = 0;
                         for (Player q : nearby(core, ability.radius(), target)) {
+                            if (game.atSchool(q.getLocation())) continue;
                             q.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, ticks, 0));
                             found++;
                         }
@@ -217,13 +247,15 @@ public final class FestivalSiege implements Listener {
                         yield true;
                     }
                     case LOCK -> {
+                        if (ability.damage() > 0 && !strike(id, own, target, ability.damage(), 0))
+                            yield false;
+                        if (ability.damage() == 0) alert(target, own, 0);
+                        if (match.hp(target) <= 0) yield true;
                         guard.lock(target, now, ability.seconds() * 1000L);
                         world.spawnParticle(Particle.SPLASH, core, 120, 1.5, 1, 1.5, 0);
                         world.playSound(core, Sound.ITEM_BUCKET_EMPTY, 1.5f, 1f);
                         tell(target, target + " 거점이 빗물에 젖었습니다! " + ability.seconds() + "초간 수리할 수 없고 방어 태세가 풀립니다.");
                         p.sendMessage(target + " 거점의 수리와 방어 태세를 " + ability.seconds() + "초간 막았습니다.");
-                        if (ability.damage() > 0) strike(id, own, target, ability.damage(), 0);
-                        else alert(target, own, 0);
                         yield true;
                     }
                     case RALLY -> {
@@ -242,29 +274,26 @@ public final class FestivalSiege implements Listener {
                         corrode(id, own, target, ability);
                         yield true;
                     }
-                    case CHARGE -> {
-                        plantCharge(id, own, target, ability);
-                        yield true;
-                    }
+                    case CHARGE -> plantCharge(id, own, target, ability);
                     case CART -> {
                         if (p.getLocation().distance(core) < MIN_CART_DISTANCE) {
                             p.sendMessage("자율주행 자동차는 적 거점에서 " + (int) MIN_CART_DISTANCE + "칸 이상 떨어져서 출발시키세요.");
                             yield false;
                         }
-                        launchCart(p, own, target, ability);
-                        yield true;
+                        yield launchCart(p, own, target, ability);
                     }
                 };
-        if (!used) return;
+        if (!used) return false;
         guard.hit(target, now, settings().hitCooldownSeconds * 1000L);
         consume(p);
+        return true;
     }
 
     /** Applies damage to a base and reports it. Delayed effects call this after the attacker left. */
     private boolean strike(UUID attacker, String own, String target, int damage, int heal) {
         int before = match.hp(target);
         int ownBefore = match.hp(own);
-        if (!match.attack(attacker, target, damage, heal, settings().health)) return false;
+        if (!match.attack(attacker, target, damage, heal, max())) return false;
         int dealt = before - match.hp(target);
         int healed = match.hp(own) - ownBefore;
         refresh();
@@ -309,7 +338,7 @@ public final class FestivalSiege implements Listener {
         }.runTaskTimer(game.plugin, 20L, 20L);
     }
 
-    private void plantCharge(UUID attacker, String own, String target, SiegeAbility ability) {
+    private boolean plantCharge(UUID attacker, String own, String target, SiegeAbility ability) {
         Location at = core(target).add(0, .5, 0);
         World world = at.getWorld();
         ArmorStand charge =
@@ -326,6 +355,9 @@ public final class FestivalSiege implements Listener {
                             stand.customName(Component.text("시한 화약 " + ability.seconds(), NamedTextColor.RED));
                             stand.getPersistentDataContainer().set(device, PersistentDataType.STRING, target);
                         });
+        if (!charge.isValid()) return false;
+        devices.add(charge);
+        UUID chargeId = charge.getUniqueId();
         world.playSound(at, Sound.ENTITY_TNT_PRIMED, 1.5f, 1f);
         tell(target, own + " 동아리가 거점에 시한 화약을 설치했습니다! " + ability.seconds() + "초 안에 때려서 해체하세요.");
         alert(target, own, 0);
@@ -334,26 +366,29 @@ public final class FestivalSiege implements Listener {
 
             @Override
             public void run() {
-                if (!charge.isValid() || !FestivalGame.isMain(charge.getWorld())
-                        || !match.running() || match.hp(target) <= 0) {
-                    charge.remove();
+                // An unloaded charge (nobody nearby) still goes off; only a defused one is stopped.
+                if (defused.remove(chargeId) || !match.running() || match.hp(target) <= 0) {
+                    discard(charge);
                     cancel();
                     return;
                 }
                 if (--left > 0) {
-                    charge.customName(Component.text("시한 화약 " + left, NamedTextColor.RED));
-                    world.playSound(charge.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 2f);
+                    if (charge.isValid()) {
+                        charge.customName(Component.text("시한 화약 " + left, NamedTextColor.RED));
+                        world.playSound(at, Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 2f);
+                    }
                     return;
                 }
-                boom(charge.getLocation());
-                charge.remove();
+                boom(at);
+                discard(charge);
                 cancel();
                 strike(attacker, own, target, ability.damage(), 0);
             }
         }.runTaskTimer(game.plugin, 20L, 20L);
+        return true;
     }
 
-    private void launchCart(Player p, String own, String target, SiegeAbility ability) {
+    private boolean launchCart(Player p, String own, String target, SiegeAbility ability) {
         UUID attacker = p.getUniqueId();
         Location goal = core(target);
         Vector ahead = p.getLocation().getDirection().setY(0);
@@ -372,6 +407,8 @@ public final class FestivalSiege implements Listener {
                             c.customName(Component.text("자율주행 자동차", NamedTextColor.GRAY));
                             c.getPersistentDataContainer().set(device, PersistentDataType.STRING, target);
                         });
+        if (!cart.isValid()) return false;
+        devices.add(cart);
         double step = ability.speed() / 20.0;
         int limit = (int) Math.ceil(start.distance(goal) / step) + 40;
         tell(target, own + " 동아리의 자율주행 자동차가 거점으로 달려옵니다! 때려서 멈추세요.");
@@ -384,7 +421,7 @@ public final class FestivalSiege implements Listener {
             public void run() {
                 if (!cart.isValid() || !FestivalGame.isMain(cart.getWorld())
                         || !match.running() || match.hp(target) <= 0 || ++ticks > limit) {
-                    cart.remove();
+                    discard(cart);
                     cancel();
                     return;
                 }
@@ -393,18 +430,27 @@ public final class FestivalSiege implements Listener {
                 double distance = to.length();
                 if (distance <= 1.2) {
                     boom(now);
-                    cart.remove();
+                    discard(cart);
                     cancel();
                     strike(attacker, own, target, ability.damage(), 0);
                     return;
                 }
                 Location next = now.clone().add(to.normalize().multiply(Math.min(step, distance)));
+                // Never below the beacon's middle, so the cart cannot tunnel up through the island
+                // where defenders standing at the core could not reach it.
+                if (next.getY() < goal.getY()) next.setY(goal.getY());
                 next.setDirection(to);
                 cart.setVelocity(new Vector());
                 cart.teleport(next);
                 if (ticks % 10 == 0) world.playSound(next, Sound.ENTITY_MINECART_RIDING, .6f, 1.5f);
             }
         }.runTaskTimer(game.plugin, 1L, 1L);
+        return true;
+    }
+
+    private void discard(Entity thing) {
+        thing.remove();
+        devices.remove(thing);
     }
 
     private void boom(Location at) {
@@ -421,7 +467,7 @@ public final class FestivalSiege implements Listener {
             p.sendMessage("이번 경기에서는 거점을 수리할 수 없습니다.");
             return;
         }
-        if (match.hp(own) >= s.health) {
+        if (match.hp(own) >= max()) {
             p.sendMessage("거점 체력이 가득합니다.");
             return;
         }
@@ -440,7 +486,7 @@ public final class FestivalSiege implements Listener {
                 p.sendMessage("수리 재료가 부족합니다: " + costText(s.repairCost));
                 return;
             }
-        if (!match.repair(p.getUniqueId(), s.repairAmount, s.health)) return;
+        if (!match.repair(p.getUniqueId(), s.repairAmount, max())) return;
         s.repairCost.forEach((material, n) -> inventory.removeItem(new ItemStack(material, n)));
         guard.repaired(own, now, s.repairCooldownSeconds * 1000L);
         Location core = core(own);
@@ -470,7 +516,8 @@ public final class FestivalSiege implements Listener {
                 : null;
         if (p != null && game.playing(p) && target.equals(match.team(p.getUniqueId()))) {
             thing.getWorld().playSound(thing.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1f, 1f);
-            thing.remove();
+            defused.add(thing.getUniqueId());
+            discard(thing);
             tell(target, p.getName() + "님이 " + (thing instanceof Minecart ? "자율주행 자동차를 멈췄습니다." : "시한 화약을 해체했습니다."));
         }
         return true;
@@ -518,9 +565,17 @@ public final class FestivalSiege implements Listener {
 
     // ---------------------------------------------------------------- alerts and boss bar
 
-    private List<Player> nearby(Location at, double radius, String team) {
+    /** Players within a true sphere of {@code radius}; Paper's nearby query is a box. */
+    private List<Player> within(Location at, double radius) {
         List<Player> result = new ArrayList<>();
         for (Player q : at.getWorld().getNearbyPlayers(at, radius))
+            if (q.getLocation().distanceSquared(at) <= radius * radius) result.add(q);
+        return result;
+    }
+
+    private List<Player> nearby(Location at, double radius, String team) {
+        List<Player> result = new ArrayList<>();
+        for (Player q : within(at, radius))
             if (game.playing(q) && team.equals(match.team(q.getUniqueId()))) result.add(q);
         return result;
     }
@@ -572,7 +627,7 @@ public final class FestivalSiege implements Listener {
     public void refresh() {
         boolean show = match.phase() != FestivalMatch.Phase.WAITING;
         Component title = healthLine();
-        float max = settings().health;
+        float max = max();
         float total = 0;
         for (var entry : bars.entrySet()) {
             int hp = match.hp(entry.getKey());
@@ -597,7 +652,18 @@ public final class FestivalSiege implements Listener {
 
     @EventHandler
     public void quit(PlayerQuitEvent e) {
-        shown.remove(e.getPlayer().getUniqueId());
+        BossBar had = shown.remove(e.getPlayer().getUniqueId());
+        if (had != null) e.getPlayer().hideBossBar(had);
+    }
+
+    /** Plugin disable: remove charges and carts still in the world and take the bars down. */
+    public void shutdown() {
+        for (Entity thing : List.copyOf(devices)) thing.remove();
+        devices.clear();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            BossBar had = shown.remove(p.getUniqueId());
+            if (had != null) p.hideBossBar(had);
+        }
     }
 
     private static long seconds(long millis) {

@@ -253,8 +253,7 @@ public final class FestivalRules implements Listener {
                 && !isBuilder
                 && itemId != null
                 && game.settings().weapons.containsKey(itemId)) {
-            game.siege.useAimed(p, e.getItem());
-            e.setCancelled(true);
+            if (game.siege.useAimed(p, e.getItem())) e.setCancelled(true);
         }
     }
 
