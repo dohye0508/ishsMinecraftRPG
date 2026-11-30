@@ -77,8 +77,10 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getServer().getPluginManager().registerEvents(festival, this);
         FestivalRules festivalRules = new FestivalRules(festival);
         getServer().getPluginManager().registerEvents(festivalRules, this);
+        getServer().getPluginManager().registerEvents(festival.siege, this);
         getServer().getPluginManager().registerEvents(festival.quests, this);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
+            festival.siege.refresh();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (!festival.auth(p)) continue;
                 festivalRules.returnKeptItems(p);
@@ -221,6 +223,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
     public void onDisable() {
         rankingBoard.remove();
         playerManager.saveAll();
+        if (festival != null) festival.siege.shutdown();
     }
 
     /** 월드 설정 적용: 게임 규칙과 날씨는 gameplay.yml 의 world, 월드 스폰은 config.yml 의 spawn.first */
