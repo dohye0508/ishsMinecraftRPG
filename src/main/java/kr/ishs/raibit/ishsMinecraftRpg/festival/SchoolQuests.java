@@ -8,6 +8,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcConfig;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.title.Title;
 
 import org.bukkit.*;
 import org.bukkit.command.*;
@@ -20,6 +21,7 @@ import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.time.Duration;
 import java.util.*;
 
 /** School NPCs open these repeatable delivery quests from their BetonQuest conversations. */
@@ -127,6 +129,42 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     boolean knowsSecret(Player p) {
         return game.settings().librarySecret == null
                 || p.getPersistentDataContainer().has(librarySecret, PersistentDataType.BYTE);
+    }
+
+    /**
+     * Tells the library secret to a match player holding the unlock item in the main hand. The first
+     * time it takes one item when configured and remembers the player. Returns false, so the lectern
+     * opens as usual, without a secret, outside a match or with any other item.
+     */
+    boolean readSecret(Player p) {
+        FestivalSettings.LibrarySecret secret = game.settings().librarySecret;
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        if (secret == null || !game.playing(p) || !secret.item().equals(ingredientId(hand)))
+            return false;
+        var data = p.getPersistentDataContainer();
+        boolean first = !data.has(librarySecret, PersistentDataType.BYTE);
+        if (first) {
+            if (secret.consume()) {
+                hand.setAmount(hand.getAmount() - 1);
+                p.getInventory().setItemInMainHand(hand.getAmount() <= 0 ? null : hand);
+            }
+            data.set(librarySecret, PersistentDataType.BYTE, (byte) 1);
+        }
+        var legacy = LegacyComponentSerializer.legacySection();
+        if (!secret.title().isBlank() || !secret.subtitle().isBlank())
+            p.showTitle(
+                    Title.title(
+                            legacy.deserialize(Messages.color(secret.title())),
+                            legacy.deserialize(Messages.color(secret.subtitle())),
+                            Title.Times.times(
+                                    Duration.ofMillis(300), Duration.ofSeconds(4), Duration.ofMillis(800))));
+        p.playSound(
+                p.getLocation(),
+                first ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ITEM_BOOK_PAGE_TURN,
+                1f,
+                1f);
+        for (String line : secret.reveal()) p.sendMessage(Messages.color(line));
+        return true;
     }
 
     private boolean nearby(Player p, String station) {
