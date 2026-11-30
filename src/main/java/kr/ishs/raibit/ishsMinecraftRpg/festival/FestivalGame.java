@@ -22,6 +22,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
     final IshsMinecraftRpg plugin;
     public final FestivalMatch match;
     public final SchoolQuests quests;
+    public final FestivalSiege siege;
     private FestivalSettings settings;
     private World wild;
     private Location wildSpawn;
@@ -37,6 +38,8 @@ public final class FestivalGame implements CommandExecutor, Listener {
         hintBook = new NamespacedKey(plugin, "festival_library_book");
         quests = new SchoolQuests(this);
         reload();
+        match.rememberMaxHealth(settings.health);
+        siege = new FestivalSiege(this);
     }
 
     public void reload() {
@@ -53,6 +56,16 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 && (!settings.wildKey.equals(next.wildKey)
                         || (match.running() && !settings.layout.equals(next.layout))))
             throw new IllegalArgumentException("진행 중인 경기의 지형 또는 사용 중인 야생 월드 키가 바뀌었습니다");
+        for (Material material : next.repairCost.keySet())
+            if (!material.isItem() || material.isAir())
+                throw new IllegalArgumentException("repair.cost 에는 가방에 넣을 수 있는 아이템만 쓸 수 있습니다: " + material);
+        if (next.librarySecret != null) {
+            String key = next.librarySecret.item();
+            Material material = Material.getMaterial(key);
+            if (material == null ? !itemIds.contains(key) : !material.isItem() || material.isAir())
+                throw new IllegalArgumentException(
+                        "library-secret.item 은 손에 들 수 있는 일반 아이템이나 items.yml 의 아이템 ID여야 합니다: " + key);
+        }
         Set<String> missing = new TreeSet<>(next.weapons.keySet());
         missing.addAll(next.legendary);
         missing.removeAll(itemIds);
@@ -281,23 +294,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
     }
 
     public void attack(Player p, String target, ItemStack item) {
-        if (!playing(p)) return;
-        String id = CustomItems.getId(item);
-        String own = match.team(p.getUniqueId());
-        boolean legend = id != null && settings.legendary.contains(id);
-        if (!legend && (id == null || !own.equals(settings.weapons.get(id)))) {
-            p.sendMessage("자기 동아리의 특수 아이템 또는 전설 아이템을 들고 적 거점을 우클릭하세요.");
-            return;
-        }
-        if (!match.attack(p.getUniqueId(), target, legend ? Integer.MAX_VALUE : settings.damage))
-            return;
-        item.setAmount(item.getAmount() - 1);
-        p.getInventory().setItemInMainHand(item.getAmount() == 0 ? null : item);
-        if (match.hp(target) == 0) {
-            Bukkit.broadcastMessage(
-                    own + " 동아리가 " + target + " 거점을 정복했습니다! 생존한 팀원에게 마지막 목숨이 남습니다.");
-            announceWinner();
-        } else p.sendMessage(target + " 거점 체력 " + match.hp(target));
+        siege.useOnCore(p, target, item);
     }
 
     public void announceWinner() {
@@ -328,6 +325,14 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 sender.sendMessage("축제 운영 권한이 필요합니다.");
                 return true;
             }
+            if (op.equals("비밀초기화")) {
+                Player target = args.length == 2 ? Bukkit.getPlayerExact(args[1]) : null;
+                if (target == null) sender.sendMessage("/축제 비밀초기화 <접속 중인 플레이어>");
+                else if (quests.forgetSecret(target))
+                    sender.sendMessage(target.getName() + "님의 지혜의 샘 비밀 기록을 지웠습니다.");
+                else sender.sendMessage(target.getName() + "님은 아직 지혜의 샘 비밀을 모릅니다.");
+                return true;
+            }
             if (match.phase() != FestivalMatch.Phase.WAITING) {
                 sender.sendMessage("이미 시작한 경기입니다.");
                 return true;
@@ -348,9 +353,11 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 for (Player p : Bukkit.getOnlinePlayers())
                     if (auth(p) && club(p) != null) present.put(p.getUniqueId(), club(p));
                 expandSavedBorder();
-                if (match.start(settings.health, present, settings.layout))
+                if (match.start(settings.health, present, settings.layout)) {
                     Bukkit.broadcastMessage("곰솔제 동아리 거점전이 시작되었습니다!");
-            } else sender.sendMessage("/축제 상태 · 설치 · 시작");
+                    siege.refresh();
+                }
+            } else sender.sendMessage("/축제 상태 · 설치 · 시작 · 비밀초기화 <플레이어>");
             return true;
         }
         if (sender instanceof Player p) recall(p, cmd.getName().equals("거점"));

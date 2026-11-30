@@ -450,6 +450,69 @@ class ConfigIntegrityTest {
                 "main.yml 에 npcs/npc_conversations 가 있습니다. NPC 는 npcs.yml 에서만 관리합니다");
     }
 
+    // ===== 지혜의 샘 비밀 =====
+
+    /**
+     * festival-quests.yml 에서 secret: true 인 의뢰의 보상 아이템 이름과, 의뢰가 모두 비밀인 NPC 의 이름이
+     * 누구나 보는 곳(독서대 책, 다른 NPC 대화, 도움말, 문구, 다른 아이템 이름과 설명)에 나오지 않는지
+     */
+    @Test
+    void secretQuestsAreNotNamedInPublicText() throws IOException {
+        ConfigurationSection quests = TestSupport.plugin("festival-quests.yml").getConfigurationSection("quests");
+        ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
+        Map<String, NpcConfig.Npc> npcs = NpcConfig.parse(TestSupport.plugin("npcs.yml"), null);
+
+        Set<String> secretItems = new HashSet<>();
+        Map<String, Boolean> onlySecrets = new HashMap<>();
+        for (String id : quests.getKeys(false)) {
+            boolean secret = quests.getBoolean(id + ".secret");
+            if (secret) secretItems.add(id);
+            onlySecrets.merge(quests.getString(id + ".npc"), secret, Boolean::logicalAnd);
+        }
+        Set<String> words = new TreeSet<>();
+        for (String id : secretItems) words.add(plain(items.getString(id + ".name", id)));
+        Set<String> ownConversations = new HashSet<>();
+        onlySecrets.forEach((station, secret) -> {
+            if (!secret) return;
+            String name = plain(npcs.get(station).name);
+            String person = name.split(" ")[0];
+            words.add(name);
+            words.add(person);
+            // "안지혜 선생님" 은 성을 뺀 "지혜 선생님" 으로도 불린다
+            if (person.length() >= 3) words.add(name.substring(1));
+            ownConversations.add(npcs.get(station).conversation + ".yml");
+        });
+
+        Map<String, String> publicText = new java.util.LinkedHashMap<>();
+        publicText.put("festival.yml library-pages",
+                String.join("\n", TestSupport.plugin("festival.yml").getStringList("library-pages")));
+        for (String file : List.of("help.yml", "messages.yml")) {
+            publicText.put(file, Files.readString(Path.of("configs", "ishsMinecraftRpg", file), StandardCharsets.UTF_8));
+        }
+        for (String id : items.getKeys(false)) {
+            if (secretItems.contains(id)) continue;
+            publicText.put("items.yml " + id,
+                    items.getString(id + ".name", "") + "\n" + String.join("\n", items.getStringList(id + ".lore")));
+        }
+        for (java.io.File f : TestSupport.betonQuest("conversations").listFiles((d, n) -> n.endsWith(".yml"))) {
+            if (!ownConversations.contains(f.getName())) {
+                publicText.put(f.getName(), Files.readString(f.toPath(), StandardCharsets.UTF_8));
+            }
+        }
+
+        List<String> leaks = new ArrayList<>();
+        publicText.forEach((where, text) -> {
+            for (String word : words) {
+                if (plain(text).contains(word)) leaks.add(where + " → " + word);
+            }
+        });
+        assertTrue(leaks.isEmpty(), "비밀 의뢰(secret: true)의 아이템이나 NPC 이름이 누구나 보는 곳에 적혀 있습니다: " + leaks);
+    }
+
+    private static String plain(String text) {
+        return text.replaceAll("[&§][0-9a-fk-orA-FK-OR]", "");
+    }
+
     @Test
     void conversationFilesAreAllUsedByAnNpc() {
         java.util.Set<String> used = new HashSet<>();
