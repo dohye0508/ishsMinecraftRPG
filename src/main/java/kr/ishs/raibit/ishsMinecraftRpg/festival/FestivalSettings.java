@@ -47,6 +47,19 @@ public final class FestivalSettings {
 
     public record Base(Point core, Point home, Material color) {}
 
+    /**
+     * The 지혜의 샘 secret from festival.yml {@code library-secret}. Right-clicking the library lectern
+     * with {@code item} during a match unlocks the quests marked {@code secret} for that player.
+     * {@code item} is a material name (upper case) or an items.yml ID (lower case).
+     */
+    public record LibrarySecret(
+            String item,
+            boolean consume,
+            String title,
+            String subtitle,
+            List<String> reveal,
+            String locked) {}
+
     final Map<String, Object> layout;
     public final NamespacedKey wildKey;
     public final Point portal, library;
@@ -55,6 +68,8 @@ public final class FestivalSettings {
     public final Map<String, String> weapons = new HashMap<>();
     public final Set<String> legendary;
     public final List<String> libraryPages;
+    /** {@code null} when festival.yml has no {@code library-secret}: secret quests are then shown to everyone. */
+    public final LibrarySecret librarySecret;
     public final Set<Material> drops, bridges;
     public final int health, damage, combatSeconds, warmupSeconds;
     /** Siege effect of each club special item. Items without a {@code siege} entry deal {@link #damage}. */
@@ -100,6 +115,7 @@ public final class FestivalSettings {
         }
         libraryPages = List.copyOf(cfg.getStringList("library-pages"));
         if (libraryPages.isEmpty()) throw new IllegalArgumentException("도서관 단서가 필요합니다");
+        librarySecret = readSecret(cfg);
         legendary = Set.copyOf(cfg.getStringList("legendary"));
         if (!Collections.disjoint(weapons.keySet(), legendary))
             throw new IllegalArgumentException("공격 아이템 중복");
@@ -162,6 +178,48 @@ public final class FestivalSettings {
         if (reloading) throw new IllegalArgumentException("진행 중인 경기의 야생 월드와 전장 좌표를 확인하세요");
         saved.forEach(cfg::set);
         return true;
+    }
+
+    /**
+     * Reads {@code library-secret}. Every key is read with an explicit fallback so the bundled
+     * defaults never fill in a section the planner deleted: no section turns the secret off.
+     */
+    static LibrarySecret readSecret(ConfigurationSection cfg) {
+        if (!cfg.isSet("library-secret")) return null;
+        ConfigurationSection s = cfg.getConfigurationSection("library-secret");
+        if (s == null) throw new IllegalArgumentException("library-secret 는 '키: 값' 목록이어야 합니다");
+        String item = s.getString("item", "APPLE").trim();
+        Material material = Material.getMaterial(item);
+        if (material == null
+                ? !item.matches("[a-z0-9_]+")
+                : material.isLegacy() || Set.of("AIR", "CAVE_AIR", "VOID_AIR").contains(item))
+            throw new IllegalArgumentException(
+                    "library-secret.item 아이템 이름을 확인하세요 (일반 아이템은 대문자 영어 이름, RPG 아이템은 items.yml 의 ID): " + item);
+        Object consume = s.get("consume", true);
+        if (!(consume instanceof Boolean))
+            throw new IllegalArgumentException("library-secret.consume 는 true 또는 false 여야 합니다: " + consume);
+        List<String> reveal = new ArrayList<>();
+        Object story = s.get("reveal", null);
+        if (story instanceof String line) reveal.add(line);
+        else if (story instanceof List<?> lines)
+            for (Object line : lines) {
+                if (line instanceof Map || line instanceof List)
+                    throw new IllegalArgumentException(
+                            "library-secret.reveal 의 각 줄은 큰따옴표로 감싸 주세요 (줄 안의 ': ' 때문일 수 있습니다): " + line);
+                reveal.add(String.valueOf(line));
+            }
+        if (reveal.stream().allMatch(String::isBlank))
+            throw new IllegalArgumentException("library-secret.reveal 에 독서대가 들려줄 이야기를 한 줄 이상 적으세요");
+        String locked = s.getString("locked", "");
+        if (locked.isBlank())
+            throw new IllegalArgumentException("library-secret.locked 에 비밀을 모르는 사람에게 NPC가 할 말을 적으세요");
+        return new LibrarySecret(
+                item,
+                (Boolean) consume,
+                s.getString("title", ""),
+                s.getString("subtitle", ""),
+                List.copyOf(reveal),
+                locked);
     }
 
     private static int positive(FileConfiguration cfg, String key) {

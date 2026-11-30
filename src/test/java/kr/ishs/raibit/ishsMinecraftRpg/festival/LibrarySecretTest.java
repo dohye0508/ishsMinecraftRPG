@@ -1,0 +1,90 @@
+package kr.ishs.raibit.ishsMinecraftRpg.festival;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
+import java.util.*;
+import java.util.function.Consumer;
+
+class LibrarySecretTest {
+    private static final Path CONFIG = Path.of("configs", "ishsMinecraftRpg");
+
+    private static YamlConfiguration festival() {
+        return YamlConfiguration.loadConfiguration(CONFIG.resolve("festival.yml").toFile());
+    }
+
+    @Test
+    void realConfigUnlocksWithAnAppleAndTellsTheStory() {
+        var secret = new FestivalSettings(festival()).librarySecret;
+        assertNotNull(secret);
+        assertEquals("APPLE", secret.item());
+        assertTrue(secret.consume());
+        assertFalse(secret.title().isBlank());
+        assertFalse(secret.reveal().isEmpty());
+        assertFalse(secret.locked().isBlank());
+        assertTrue(secret.locked().contains("{npc}"));
+    }
+
+    @Test
+    void missingSectionTurnsTheSecretOffEvenWithBundledDefaults() {
+        var config = festival();
+        config.set("library-secret", null);
+        assertNull(new FestivalSettings(config).librarySecret);
+        // The server's loadYaml adds the bundled festival.yml as defaults; those must not revive it.
+        config.setDefaults(festival());
+        assertNull(new FestivalSettings(config).librarySecret);
+    }
+
+    @Test
+    void optionalKeysFallBackAndASingleLineStoryIsAccepted() {
+        var config = festival();
+        for (String key : List.of("item", "consume", "title", "subtitle"))
+            config.set("library-secret." + key, null);
+        config.set("library-secret.reveal", "한 줄 이야기");
+        var secret = new FestivalSettings(config).librarySecret;
+        assertEquals("APPLE", secret.item());
+        assertTrue(secret.consume());
+        assertEquals("", secret.title());
+        assertEquals("", secret.subtitle());
+        assertEquals(List.of("한 줄 이야기"), secret.reveal());
+    }
+
+    @Test
+    void itemCanBeAnotherMaterialOrAnRpgItemIdAndConsumeCanBeOff() {
+        var config = festival();
+        config.set("library-secret.item", "GOLDEN_APPLE");
+        config.set("library-secret.consume", false);
+        var secret = new FestivalSettings(config).librarySecret;
+        assertEquals("GOLDEN_APPLE", secret.item());
+        assertFalse(secret.consume());
+        config.set("library-secret.item", "festival_youth");
+        assertEquals("festival_youth", new FestivalSettings(config).librarySecret.item());
+    }
+
+    @Test
+    void malformedSecretIsRejectedForTheRightReason() {
+        List<Map.Entry<String, Consumer<YamlConfiguration>>> cases =
+                List.of(
+                        Map.entry("library-secret 는", c -> c.set("library-secret", List.of("APPLE"))),
+                        Map.entry("library-secret.item", c -> c.set("library-secret.item", "AIR")),
+                        Map.entry("library-secret.item", c -> c.set("library-secret.item", "APLE")),
+                        Map.entry("library-secret.item", c -> c.set("library-secret.item", "Apple")),
+                        Map.entry("library-secret.consume", c -> c.set("library-secret.consume", "yes")),
+                        Map.entry("library-secret.reveal 에", c -> c.set("library-secret.reveal", List.of())),
+                        Map.entry("library-secret.reveal 에", c -> c.set("library-secret.reveal", null)),
+                        Map.entry(
+                                "library-secret.reveal 의",
+                                c -> c.set("library-secret.reveal", List.of(Map.of("사과", "도둑")))),
+                        Map.entry("library-secret.locked", c -> c.set("library-secret.locked", " ")));
+        for (var entry : cases) {
+            String message = entry.getKey();
+            var config = festival();
+            entry.getValue().accept(config);
+            var error = assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(config), message);
+            assertTrue(error.getMessage().contains(message), message + " / " + error.getMessage());
+        }
+    }
+}

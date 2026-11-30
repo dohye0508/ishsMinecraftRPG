@@ -59,6 +59,13 @@ public final class FestivalGame implements CommandExecutor, Listener {
         for (Material material : next.repairCost.keySet())
             if (!material.isItem() || material.isAir())
                 throw new IllegalArgumentException("repair.cost 에는 가방에 넣을 수 있는 아이템만 쓸 수 있습니다: " + material);
+        if (next.librarySecret != null) {
+            String key = next.librarySecret.item();
+            Material material = Material.getMaterial(key);
+            if (material == null ? !itemIds.contains(key) : !material.isItem() || material.isAir())
+                throw new IllegalArgumentException(
+                        "library-secret.item 은 손에 들 수 있는 일반 아이템이나 items.yml 의 아이템 ID여야 합니다: " + key);
+        }
         Set<String> missing = new TreeSet<>(next.weapons.keySet());
         missing.addAll(next.legendary);
         missing.removeAll(itemIds);
