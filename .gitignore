@@ -23,3 +23,7 @@ configs/server-path.txt
 
 # 서버가 npcs.yml 로부터 자동 생성하는 BetonQuest NPC 연결 파일
 configs/BetonQuest/QuestPackages/default/npcs_generated.yml
+
+# 테스트/축제 서버 실행 폴더와 직접 받은 플러그인 (server/README.md)
+server/run/
+server/manual-plugins/*.jar
