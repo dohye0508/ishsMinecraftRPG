@@ -152,6 +152,11 @@ public final class FestivalMatch {
     }
 
     public boolean attack(UUID id, String target, int damage) {
+        return attack(id, target, damage, 0, 0);
+    }
+
+    /** Damages {@code target}, then heals the attacker's own standing base by {@code heal}, up to {@code maxHealth}. */
+    public boolean attack(UUID id, String target, int damage, int heal, int maxHealth) {
         if (!playing(id)
                 || !TEAMS.contains(target)
                 || target.equals(team(id))
@@ -161,12 +166,32 @@ public final class FestivalMatch {
                 next -> {
                     int remaining = Math.max(0, next.hp(target) - damage);
                     next.health.put(target, remaining);
+                    String own = next.team(id);
+                    int ownHp = next.hp(own);
+                    if (heal > 0 && ownHp > 0 && ownHp < maxHealth)
+                        next.health.put(own, Math.min(maxHealth, ownHp + heal));
                     if (remaining == 0) {
-                        next.conquests.put(target, next.team(id));
+                        next.conquests.put(target, own);
                         next.checkWinner();
                     }
                 });
         return true;
+    }
+
+    /** A defender restores their own standing base by {@code amount}, up to {@code maxHealth}. */
+    public boolean repair(UUID id, int amount, int maxHealth) {
+        String own = team(id);
+        if (!playing(id) || amount <= 0 || hp(own) <= 0 || hp(own) >= maxHealth) return false;
+        update(next -> next.health.put(own, Math.min(maxHealth, next.hp(own) + amount)));
+        return true;
+    }
+
+    /** A team stays in the round while its base stands or one of its members has a life left. */
+    public boolean alive(String team) {
+        if (hp(team) > 0) return true;
+        for (var entry : teams.entrySet())
+            if (entry.getValue().equals(team) && !out.contains(entry.getKey())) return true;
+        return false;
     }
 
     public boolean death(UUID id) {

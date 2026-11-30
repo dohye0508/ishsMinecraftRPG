@@ -57,6 +57,10 @@ public final class FestivalSettings {
     public final List<String> libraryPages;
     public final Set<Material> drops, bridges;
     public final int health, damage, combatSeconds, warmupSeconds;
+    /** Siege effect of each club special item. Items without a {@code siege} entry deal {@link #damage}. */
+    public final Map<String, SiegeAbility> siege = new HashMap<>();
+    public final int hitCooldownSeconds, repairAmount, repairCooldownSeconds;
+    public final Map<Material, Integer> repairCost;
 
     public FestivalSettings(FileConfiguration cfg) {
         wildKey = NamespacedKey.fromString(cfg.getString("wild-world", "ishsrpg:wild"));
@@ -103,6 +107,32 @@ public final class FestivalSettings {
         damage = positive(cfg, "special-damage");
         combatSeconds = Math.max(0, cfg.getInt("combat-seconds", 10));
         warmupSeconds = Math.max(0, cfg.getInt("recall-seconds", 3));
+        ConfigurationSection abilities = cfg.getConfigurationSection("siege");
+        if (abilities != null)
+            for (String id : abilities.getKeys(false)) {
+                if (!weapons.containsKey(id))
+                    throw new IllegalArgumentException("siege." + id + " 는 어느 동아리의 weapons 에도 없습니다");
+                ConfigurationSection s = abilities.getConfigurationSection(id);
+                if (s == null) throw new IllegalArgumentException("siege." + id + " 항목을 확인하세요");
+                siege.put(id, SiegeAbility.read(id, s));
+            }
+        for (String id : weapons.keySet()) siege.putIfAbsent(id, SiegeAbility.basic(damage));
+        hitCooldownSeconds = Math.max(0, cfg.getInt("hit-cooldown-seconds", 0));
+        repairAmount = Math.max(0, cfg.getInt("repair.amount", 0));
+        repairCooldownSeconds = Math.max(0, cfg.getInt("repair.cooldown-seconds", 0));
+        Map<Material, Integer> cost = new EnumMap<>(Material.class);
+        ConfigurationSection repairItems = cfg.getConfigurationSection("repair.cost");
+        if (repairItems != null)
+            for (String key : repairItems.getKeys(false)) {
+                Material material = Material.getMaterial(key);
+                int n = repairItems.getInt(key);
+                if (material == null || !material.isItem() || n < 1)
+                    throw new IllegalArgumentException("repair.cost 재료를 확인하세요: " + key);
+                cost.put(material, n);
+            }
+        if (repairAmount > 0 && cost.isEmpty())
+            throw new IllegalArgumentException("repair.cost 에 수리 재료를 넣거나 repair.amount 를 0으로 두세요");
+        repairCost = Collections.unmodifiableMap(cost);
         drops = materials(cfg, "resource-drops");
         bridges = materials(cfg, "bridge-blocks");
         layout = readLayout(cfg);
