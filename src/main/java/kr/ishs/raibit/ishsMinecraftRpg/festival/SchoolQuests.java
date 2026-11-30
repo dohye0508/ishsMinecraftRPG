@@ -1,5 +1,6 @@
 package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
@@ -96,7 +97,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!(sender instanceof ConsoleCommandSender) || args.length != 2) return true;
-        Player p = Bukkit.getPlayerExact(args[0]);
+        Player p = BedrockSupport.findOnline(args[0]);
         if (p != null) Bukkit.getScheduler().runTaskLater(game.plugin, () -> show(p, args[1]), 2L);
         return true;
     }

@@ -2,6 +2,8 @@ package kr.ishs.raibit.ishsMinecraftRpg;
 
 import kr.ishs.raibit.ishsMinecraftRpg.festival.*;
 import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthCommand;
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockConfig;
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthListener;
 import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthManager;
 import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
@@ -100,6 +102,8 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         rpgListener = new RpgListener(this);
         getServer().getPluginManager().registerEvents(rpgListener, this);
         getServer().getPluginManager().registerEvents(new AuthListener(this, authManager), this);
+        // 베드락/교육용 에디션(floodgate)은 이 플러그인보다 늦게 켜지므로 서버 시작이 끝난 뒤 연결한다
+        getServer().getScheduler().runTask(this, () -> BedrockSupport.init(getLogger()));
         MapBorderListener mapBorderListener = new MapBorderListener(authManager, festival);
         getServer().getPluginManager().registerEvents(mapBorderListener, this);
         mapBorderListener.startVisualTask(this); // 플레이어별 가상 월드보더로 직사각형 경계를 파란 벽으로 표시
@@ -187,6 +191,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
     public void reloadAll() {
         reloadConfig();
         MapConfig.load(getConfig());
+        BedrockConfig.load(getConfig());
         QuestCommand.loadQuestNames(getConfig());
         reloadContent();
     }

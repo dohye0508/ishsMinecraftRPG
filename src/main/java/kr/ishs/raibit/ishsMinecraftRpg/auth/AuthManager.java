@@ -4,6 +4,11 @@ import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
 
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockConfig;
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.ClientType;
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.LoginFormText;
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.PlayerNames;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -103,7 +108,74 @@ public class AuthManager {
         player.teleport(MapConfig.authLocation(FestivalGame.mainWorld()));
         player.setGameMode(MapConfig.authGameModeWaiting);
 
-        Messages.send(player, "auth.prompt");
+        // 교육용 에디션: 믿을 수 있는 학교 계정(config.yml 의 bedrock.education)이면 리로스쿨 로그인을 건너뛴다
+        ClientType type = BedrockSupport.typeOf(player);
+        String tenant = BedrockSupport.tenantOf(player);
+        if (type == ClientType.EDUCATION) {
+            // 운영자가 config.yml 의 bedrock.education.trusted-tenants 에 넣을 학교 테넌트 ID 를 확인할 수 있게 남긴다
+            plugin.getLogger().info("[Bedrock] 교육용 에디션 접속: " + player.getName() + " (tenant " + tenant + ")");
+        }
+        if (BedrockConfig.maySkipLogin(type, tenant)) {
+            authenticateEducation(player);
+            return;
+        }
+
+        if (type.isBedrockFamily() && BedrockConfig.loginForm) {
+            Messages.send(player, "auth.prompt-form");
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> openLoginForm(player),
+                    BedrockConfig.loginFormDelayTicks);
+        } else {
+            Messages.send(player, "auth.prompt");
+        }
+    }
+
+    /**
+     * 베드락/교육용 플레이어에게 아이디/비밀번호 입력 창을 띄운다. 창을 닫으면 채팅이나 /인증 으로 다시 할 수 있다.
+     * @return 창을 띄웠으면 true
+     */
+    public boolean openLoginForm(Player player) {
+        UUID uuid = player.getUniqueId();
+        AuthStep step = authSteps.get(uuid);
+        if (!player.isOnline() || step == null || step == AuthStep.AUTHENTICATED || step == AuthStep.VERIFYING) {
+            return false;
+        }
+        LoginFormText text = new LoginFormText(
+                Messages.get("auth.form.title"), Messages.get("auth.form.intro"),
+                Messages.get("auth.form.id"), Messages.get("auth.form.id-hint"),
+                Messages.get("auth.form.password"), Messages.get("auth.form.password-hint"));
+        boolean sent = BedrockSupport.sendLoginForm(plugin, player, text,
+                (id, pw) -> {
+                    AuthStep now = authSteps.get(uuid);
+                    if (!player.isOnline() || now == null || now == AuthStep.AUTHENTICATED || now == AuthStep.VERIFYING) return;
+                    if (id.isBlank() || pw.isBlank()) {
+                        Messages.send(player, "auth.form.empty");
+                        openLoginForm(player);
+                        return;
+                    }
+                    submitCredentials(player, id.trim(), pw);
+                },
+                () -> {
+                    AuthStep now = authSteps.get(uuid);
+                    if (player.isOnline() && now != null && now != AuthStep.AUTHENTICATED && now != AuthStep.VERIFYING) {
+                        Messages.send(player, "auth.form.closed");
+                    }
+                });
+        if (!sent) Messages.send(player, "auth.prompt");
+        return sent;
+    }
+
+    /** 교육용 에디션 학교 계정 자동 인증 (리로스쿨 대신 Microsoft 365 학교 계정을 믿는다) */
+    private void authenticateEducation(Player player) {
+        UUID uuid = player.getUniqueId();
+        String display = PlayerNames.strip(player.getName(), BedrockSupport.namePrefixes());
+        PlayerAuthData data = new PlayerAuthData(player.getName(), display,
+                Messages.get("auth.education.student-id"), Messages.get("auth.education.generation"), true);
+        authenticatedPlayers.put(uuid, data);
+        authSteps.put(uuid, AuthStep.AUTHENTICATED);
+        failCount.remove(uuid);
+        plugin.getLogger().info("[Auth] 교육용 에디션 학교 계정으로 인증: " + player.getName());
+        Messages.send(player, "auth.education.trusted");
+        onAuthSuccess(player, data);
     }
 
     /** 플레이어 채팅 입력 처리 */
@@ -129,46 +201,7 @@ public class AuthManager {
             }
             case WAITING_PASSWORD -> {
                 String userId = pendingUserId.remove(uuid);
-                String password = message.trim();
-                authSteps.put(uuid, AuthStep.VERIFYING);
-
-                Messages.send(player, "auth.connecting");
-
-                // 비동기로 HTTP 요청 (메인 스레드 블로킹 방지)
-                plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
-                    RiroLoginResult result;
-                    if (MapConfig.testAccountEnabled
-                            && MapConfig.testAccountId.equals(userId)
-                            && MapConfig.testAccountPassword.equals(password)) {
-                        // 계정이 없는 사람(테스트용)을 위한 임시 계정. config.yml 의 auth.test-account 로 켜고 끈다.
-                        plugin.getLogger().warning("[Auth] 테스트 계정으로 인증되었습니다: " + player.getName());
-                        result = RiroLoginResult.success(new PlayerAuthData(player.getName(), MapConfig.testAccountName,
-                                MapConfig.testAccountStudentId, MapConfig.testAccountGeneration, true));
-                    } else {
-                        result = riroAuth.login(player.getName(), userId, password);
-                    }
-
-                    // 결과 처리는 메인 스레드에서
-                    plugin.getServer().getScheduler().runTask(plugin, () -> {
-                        if (!player.isOnline() || plugin.getServer().getPlayer(uuid) != player
-                                || authSteps.get(uuid) != AuthStep.VERIFYING) return;
-                        if (result.isSuccess()) {
-                            PlayerAuthData data = result.getData();
-                            authenticatedPlayers.put(uuid, data);
-                            authSteps.put(uuid, AuthStep.AUTHENTICATED);
-                            failCount.remove(uuid);
-                            onAuthSuccess(player, data);
-                        } else if (result.countsAsFailedAttempt()) {
-                            int fails = failCount.merge(uuid, 1, Integer::sum);
-                            authSteps.put(uuid, AuthStep.WAITING_ID);
-                            onAuthFailed(player, fails);
-                        } else {
-                            // 서버 쪽 네트워크/응답 문제: 플레이어 잘못이 아니므로 실패 횟수를 깎지 않는다
-                            authSteps.put(uuid, AuthStep.WAITING_ID);
-                            onAuthUnavailable(player, result.getStatus());
-                        }
-                    });
-                });
+                submitCredentials(player, userId, message.trim());
             }
             case FAILED -> {
                 // 재시도: 다시 WAITING_ID로
@@ -181,6 +214,65 @@ public class AuthManager {
         }
 
         return true; // 인증 과정 중 채팅은 차단
+    }
+
+    /**
+     * 아이디/비밀번호로 리로스쿨 인증을 시작한다. 채팅 입력과 베드락 로그인 창이 함께 쓴다. 메인 스레드에서 부른다.
+     */
+    public void submitCredentials(Player player, String userId, String password) {
+        UUID uuid = player.getUniqueId();
+        if (failCount.getOrDefault(uuid, 0) >= MapConfig.authMaxFail) {
+            Messages.send(player, "auth.too-many-fails");
+            player.kick(legacy(Messages.get("auth.kick-too-many")));
+            return;
+        }
+        pendingUserId.remove(uuid);
+        authSteps.put(uuid, AuthStep.VERIFYING);
+        Messages.send(player, "auth.connecting");
+
+        // 비동기로 HTTP 요청 (메인 스레드 블로킹 방지)
+        plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
+            RiroLoginResult result;
+            if (MapConfig.testAccountEnabled
+                    && MapConfig.testAccountId.equals(userId)
+                    && MapConfig.testAccountPassword.equals(password)) {
+                // 계정이 없는 사람(테스트용)을 위한 임시 계정. config.yml 의 auth.test-account 로 켜고 끈다.
+                plugin.getLogger().warning("[Auth] 테스트 계정으로 인증되었습니다: " + player.getName());
+                result = RiroLoginResult.success(new PlayerAuthData(player.getName(), MapConfig.testAccountName,
+                        MapConfig.testAccountStudentId, MapConfig.testAccountGeneration, true));
+            } else {
+                result = riroAuth.login(player.getName(), userId, password);
+            }
+
+            // 결과 처리는 메인 스레드에서
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (!player.isOnline() || plugin.getServer().getPlayer(uuid) != player
+                        || authSteps.get(uuid) != AuthStep.VERIFYING) return;
+                if (result.isSuccess()) {
+                    PlayerAuthData data = result.getData();
+                    authenticatedPlayers.put(uuid, data);
+                    authSteps.put(uuid, AuthStep.AUTHENTICATED);
+                    failCount.remove(uuid);
+                    onAuthSuccess(player, data);
+                } else if (result.countsAsFailedAttempt()) {
+                    int fails = failCount.merge(uuid, 1, Integer::sum);
+                    authSteps.put(uuid, AuthStep.WAITING_ID);
+                    onAuthFailed(player, fails);
+                    if (fails < MapConfig.authMaxFail) reopenFormLater(player);
+                } else {
+                    // 서버 쪽 네트워크/응답 문제: 플레이어 잘못이 아니므로 실패 횟수를 깎지 않는다
+                    authSteps.put(uuid, AuthStep.WAITING_ID);
+                    onAuthUnavailable(player, result.getStatus());
+                    reopenFormLater(player);
+                }
+            });
+        });
+    }
+
+    /** 실패 안내를 읽을 시간을 준 뒤 베드락/교육용 플레이어에게 로그인 창을 다시 띄운다 */
+    private void reopenFormLater(Player player) {
+        if (!BedrockConfig.loginForm || !BedrockSupport.typeOf(player).isBedrockFamily()) return;
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> openLoginForm(player), 60L);
     }
 
     private void onAuthSuccess(Player player, PlayerAuthData data) {

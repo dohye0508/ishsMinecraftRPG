@@ -1,5 +1,6 @@
 package kr.ishs.raibit.ishsMinecraftRpg.item;
 
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -24,7 +25,7 @@ public class CustomItemCommand implements CommandExecutor {
             return true;
         }
 
-        Player target = Bukkit.getPlayerExact(args[0]);
+        Player target = BedrockSupport.findOnline(args[0]);
         if (target == null) {
             Messages.send(sender, "item.player-not-found", "player", args[0]);
             return true;
