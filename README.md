@@ -56,6 +56,7 @@ ishsMinecraftRpg/
 | 퀘스트 / 대화 | BetonQuest |
 | 몬스터 | MythicMobs |
 | 플레이스홀더 | PlaceholderAPI |
+| 베드락·교육용 에디션 접속 (선택) | EduGeyser, EduFloodgate, ViaVersion — [docs/BEDROCK_EDUCATION.md](docs/BEDROCK_EDUCATION.md) |
 
 ## 🛠️ 빌드 방법
 
@@ -91,6 +92,8 @@ cd ishsMinecraftRPG
 - [docs/TUTORIAL_GUIDE.md](docs/TUTORIAL_GUIDE.md) — 신입생 튜토리얼 가이드
 - [docs/WORLDVIEW.md](docs/WORLDVIEW.md) — 세계관/설정
 - [configs/README.md](configs/README.md) — 기획 파일 폴더 구조와 `배포.bat` 사용 방법
+- [docs/BEDROCK_EDUCATION.md](docs/BEDROCK_EDUCATION.md) — 베드락·교육용 에디션 접속 (EduGeyser), 동작 원리와 위험
+- [server/README.md](server/README.md) — 테스트/축제 서버를 처음부터 준비하는 스크립트 (자바 + 베드락 + 교육용)
 
 ## 🌿 브랜치 전략
 
