@@ -116,6 +116,11 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                                 acceptedQuests, PersistentDataType.LIST.strings(), List.of()));
     }
 
+    /** A new round starts without the quests accepted in the last one. */
+    void forgetAccepted(Player p) {
+        p.getPersistentDataContainer().remove(acceptedQuests);
+    }
+
     private void saveAccepted(Player p, Set<String> ids) {
         if (ids.isEmpty()) p.getPersistentDataContainer().remove(acceptedQuests);
         else

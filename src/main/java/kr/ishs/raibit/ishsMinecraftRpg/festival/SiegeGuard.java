@@ -41,4 +41,10 @@ final class SiegeGuard {
     void repaired(String team, long now, long cooldownMillis) {
         repairReady.put(team, now + cooldownMillis);
     }
+
+    void clear() {
+        hitReady.clear();
+        repairReady.clear();
+        lockedUntil.clear();
+    }
 }
