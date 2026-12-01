@@ -61,6 +61,10 @@ public final class FestivalSettings {
     public final Map<String, SiegeAbility> siege = new HashMap<>();
     public final int hitCooldownSeconds, repairAmount, repairCooldownSeconds;
     public final Map<Material, Integer> repairCost;
+    /** Length of a round in minutes; 0 plays until one club is left. */
+    public final int timeLimitMinutes;
+    /** Club points for first place, second place and so on. Missing places get none. */
+    public final List<Integer> rankPoints;
 
     public FestivalSettings(FileConfiguration cfg) {
         wildKey = NamespacedKey.fromString(cfg.getString("wild-world", "ishsrpg:wild"));
@@ -137,6 +141,21 @@ public final class FestivalSettings {
         if (repairAmount > 0 && cost.isEmpty())
             throw new IllegalArgumentException("repair.cost 에 수리 재료를 넣거나 repair.amount 를 0으로 두세요");
         repairCost = Collections.unmodifiableMap(cost);
+        timeLimitMinutes = SiegeAbility.whole(cfg, "time-limit-minutes", 0, 24 * 60, "");
+        if (cfg.contains("rank-points") && !cfg.isList("rank-points"))
+            throw new IllegalArgumentException("rank-points 는 [1위, 2위, ...] 처럼 대괄호 목록으로 적습니다");
+        // Without a fallback argument the bundled festival.yml fills in for an older server copy.
+        List<?> ranks = Objects.requireNonNullElse(cfg.getList("rank-points"), List.of());
+        if (ranks.size() > FestivalMatch.TEAMS.size())
+            throw new IllegalArgumentException("rank-points 는 1위부터 " + FestivalMatch.TEAMS.size() + "위까지만 적습니다");
+        List<Integer> parsed = new ArrayList<>();
+        for (Object value : ranks) {
+            if (!(value instanceof Number n) || n.doubleValue() != Math.rint(n.doubleValue())
+                    || n.doubleValue() < 0 || n.doubleValue() > SiegeAbility.LIMIT)
+                throw new IllegalArgumentException("rank-points 에는 0 이상의 정수만 적습니다: " + value);
+            parsed.add(n.intValue());
+        }
+        rankPoints = List.copyOf(parsed);
         drops = materials(cfg, "resource-drops");
         bridges = materials(cfg, "bridge-blocks");
         layout = readLayout(cfg);
