@@ -3,31 +3,60 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
+import kr.ishs.raibit.ishsMinecraftRpg.player.ClubScoreManager;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.title.Title;
+
 import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.command.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.server.ServerLoadEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.FireworkMeta;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.time.Duration;
 import java.util.*;
 
 public final class FestivalGame implements CommandExecutor, Listener {
     final IshsMinecraftRpg plugin;
     public final FestivalMatch match;
     public final SchoolQuests quests;
+    public final FestivalSiege siege;
     private FestivalSettings settings;
     private World wild;
     private Location wildSpawn;
     private final NamespacedKey lastCombat;
     private final NamespacedKey hintBook;
+    /** Marks the ceremony's fireworks so their bursts don't hurt anyone. */
+    private final NamespacedKey ceremony;
     private final Map<UUID, BukkitTask> recalls = new HashMap<>();
+    /** Seconds left at the previous tick, so each countdown warning shows once; -1 when unknown. */
+    private int lastSecondsLeft = -1;
+    /** The bridge cleanup started by the last reset, if it is still going. */
+    private BukkitTask sweep;
+    /** Seconds before the end at which everyone is warned. The last ten also get a title. */
+    private static final int[] WARNINGS = {600, 300, 60, 30, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1};
+    private static final Map<String, Color> FIREWORK =
+            Map.of(
+                    "WIN", Color.RED,
+                    "QUASAR", Color.PURPLE,
+                    "TNT", Color.YELLOW,
+                    "PLUTONIUM", Color.SILVER,
+                    "LOGIC", Color.AQUA,
+                    "LOTTOL", Color.LIME);
 
     public FestivalGame(IshsMinecraftRpg plugin) throws Exception {
         this.plugin = plugin;
@@ -35,8 +64,11 @@ public final class FestivalGame implements CommandExecutor, Listener {
         match.load();
         lastCombat = new NamespacedKey(plugin, "festival_combat_until");
         hintBook = new NamespacedKey(plugin, "festival_library_book");
+        ceremony = new NamespacedKey(plugin, "festival_ceremony");
         quests = new SchoolQuests(this);
         reload();
+        match.rememberMaxHealth(settings.health);
+        siege = new FestivalSiege(this);
     }
 
     public void reload() {
@@ -53,6 +85,9 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 && (!settings.wildKey.equals(next.wildKey)
                         || (match.running() && !settings.layout.equals(next.layout))))
             throw new IllegalArgumentException("진행 중인 경기의 지형 또는 사용 중인 야생 월드 키가 바뀌었습니다");
+        for (Material material : next.repairCost.keySet())
+            if (!material.isItem() || material.isAir())
+                throw new IllegalArgumentException("repair.cost 에는 가방에 넣을 수 있는 아이템만 쓸 수 있습니다: " + material);
         Set<String> missing = new TreeSet<>(next.weapons.keySet());
         missing.addAll(next.legendary);
         missing.removeAll(itemIds);
@@ -127,6 +162,8 @@ public final class FestivalGame implements CommandExecutor, Listener {
             expandSavedBorder();
             FestivalArena.refreshLibrary(mainWorld(), settings, hintBook);
         }
+        // A round that finished while the server went down still gets its ceremony and points.
+        announceWinner();
         wild =
                 WorldCreator.ofKey(settings.wildKey)
                         .environment(World.Environment.NORMAL)
@@ -161,6 +198,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
 
     public void afterAuth(Player player) {
         UUID id = player.getUniqueId();
+        if (match.takeWipe(id)) clearForNewRound(player);
         long pendingCombat = match.combatUntil(id);
         if (pendingCombat > System.currentTimeMillis()) markCombat(player, pendingCombat);
         String club = club(player);
@@ -281,28 +319,321 @@ public final class FestivalGame implements CommandExecutor, Listener {
     }
 
     public void attack(Player p, String target, ItemStack item) {
-        if (!playing(p)) return;
-        String id = CustomItems.getId(item);
-        String own = match.team(p.getUniqueId());
-        boolean legend = id != null && settings.legendary.contains(id);
-        if (!legend && (id == null || !own.equals(settings.weapons.get(id)))) {
-            p.sendMessage("자기 동아리의 특수 아이템 또는 전설 아이템을 들고 적 거점을 우클릭하세요.");
-            return;
-        }
-        if (!match.attack(p.getUniqueId(), target, legend ? Integer.MAX_VALUE : settings.damage))
-            return;
-        item.setAmount(item.getAmount() - 1);
-        p.getInventory().setItemInMainHand(item.getAmount() == 0 ? null : item);
-        if (match.hp(target) == 0) {
-            Bukkit.broadcastMessage(
-                    own + " 동아리가 " + target + " 거점을 정복했습니다! 생존한 팀원에게 마지막 목숨이 남습니다.");
-            announceWinner();
-        } else p.sendMessage(target + " 거점 체력 " + match.hp(target));
+        siege.useOnCore(p, target, item);
     }
 
+    /**
+     * Once per finished round: club points right away, then, after the last conquest title has
+     * shown, the final standings, a winner title and fireworks.
+     */
     public void announceWinner() {
-        if (match.phase() == FestivalMatch.Phase.FINISHED)
-            Bukkit.broadcastMessage("곰솔제 최종 우승 동아리 — " + match.winner());
+        if (match.phase() != FestivalMatch.Phase.FINISHED || match.awarded()) return;
+        match.markAwarded();
+        List<FestivalMatch.Standing> table = match.standings();
+        Map<String, Integer> points = new LinkedHashMap<>();
+        for (FestivalMatch.Standing s : table) {
+            int earned = points(s.rank());
+            points.put(s.team(), earned);
+            if (earned > 0 && !ClubScoreManager.getInstance().addScore(s.team(), earned))
+                plugin.getLogger().warning("clubs.yml 에 " + s.team() + " 동아리가 없어 축제 점수를 더하지 못했습니다.");
+        }
+        siege.refresh();
+        Bukkit.getScheduler().runTaskLater(plugin, () -> celebrate(table, points), 40L);
+    }
+
+    private int points(int rank) {
+        return rank <= settings.rankPoints.size() ? settings.rankPoints.get(rank - 1) : 0;
+    }
+
+    private void celebrate(List<FestivalMatch.Standing> table, Map<String, Integer> points) {
+        if (match.phase() != FestivalMatch.Phase.FINISHED) return;
+        Bukkit.broadcast(Component.text("━━━━━━ 곰솔제 최종 순위 ━━━━━━", NamedTextColor.GOLD));
+        for (FestivalMatch.Standing s : table) Bukkit.broadcast(standingLine(s, points.getOrDefault(s.team(), 0)));
+
+        List<String> winners = match.winners();
+        FestivalMatch.Standing top = table.get(0);
+        boolean lastStanding = table.stream().filter(FestivalMatch.Standing::alive).count() == 1;
+        Title title =
+                Title.title(
+                        winners.size() == 1
+                                ? Component.text(winners.get(0) + " 우승!", FestivalSiege.TEXT.get(winners.get(0)))
+                                : Component.text(String.join(" · ", winners) + " 공동 우승!", NamedTextColor.GOLD),
+                        Component.text(
+                                lastStanding ? "마지막까지 살아남은 동아리" : describe(top), NamedTextColor.WHITE),
+                        Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(6), Duration.ofSeconds(1)));
+        for (Player q : Bukkit.getOnlinePlayers()) {
+            q.showTitle(title);
+            q.playSound(q.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+        }
+
+        // Fireworks over each winning base and around its members, a few waves a second apart.
+        Map<Location, Color> spots = new LinkedHashMap<>();
+        for (String team : winners) {
+            Color color = FIREWORK.getOrDefault(team, Color.WHITE);
+            spots.put(settings.bases.get(team).core().center(mainWorld()).add(0, 2, 0), color);
+            for (Player q : Bukkit.getOnlinePlayers())
+                if (team.equals(match.team(q.getUniqueId())) && spots.size() < 24)
+                    spots.put(q.getLocation().add(0, 1, 0), color);
+        }
+        new BukkitRunnable() {
+            int wave;
+
+            @Override
+            public void run() {
+                if (wave++ >= 4) {
+                    cancel();
+                    return;
+                }
+                spots.forEach(FestivalGame.this::launch);
+            }
+        }.runTaskTimer(plugin, 0L, 20L);
+    }
+
+    private void launch(Location at, Color color) {
+        if (at.getWorld() == null) return;
+        at.getWorld()
+                .spawn(
+                        at,
+                        Firework.class,
+                        fw -> {
+                            FireworkMeta meta = fw.getFireworkMeta();
+                            meta.addEffect(
+                                    FireworkEffect.builder()
+                                            .with(FireworkEffect.Type.BALL_LARGE)
+                                            .withColor(color)
+                                            .withFade(Color.WHITE)
+                                            .trail(true)
+                                            .flicker(true)
+                                            .build());
+                            meta.setPower(1);
+                            fw.setFireworkMeta(meta);
+                            fw.getPersistentDataContainer().set(ceremony, PersistentDataType.BYTE, (byte) 1);
+                        });
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void ceremonyFirework(EntityDamageByEntityEvent e) {
+        if (e.getDamager() instanceof Firework fw
+                && fw.getPersistentDataContainer().has(ceremony, PersistentDataType.BYTE)) e.setCancelled(true);
+    }
+
+    /** "거점 85 · 정복 2", "LOGIC에게 함락 · 탈락" and so on. */
+    static String describe(FestivalMatch.Standing s) {
+        String base =
+                s.hp() > 0
+                        ? "거점 " + s.hp()
+                        : s.conqueredBy() == null ? "거점 함락" : s.conqueredBy() + "에게 함락";
+        return base + (s.conquered() > 0 ? " · 정복 " + s.conquered() : "") + (s.alive() ? "" : " · 탈락");
+    }
+
+    private static Component standingLine(FestivalMatch.Standing s, int points) {
+        var line =
+                Component.text()
+                        .append(Component.text(s.rank() + "위 ", s.rank() == 1 ? NamedTextColor.GOLD : NamedTextColor.YELLOW))
+                        .append(Component.text(s.team(), FestivalSiege.TEXT.get(s.team())))
+                        .append(Component.text("  " + describe(s), NamedTextColor.GRAY));
+        if (points > 0) line.append(Component.text("  +" + points + "점", NamedTextColor.GREEN));
+        return line.build();
+    }
+
+    /** "12:05", or "1:02:05" from an hour. */
+    static String clock(long seconds) {
+        long h = seconds / 3600, m = seconds % 3600 / 60, s = seconds % 60;
+        return h > 0 ? String.format("%d:%02d:%02d", h, m, s) : String.format("%d:%02d", m, s);
+    }
+
+    /** Called every second: warns as the end nears and ends the round when its time is up. */
+    public void tick() {
+        long endsAt = match.endsAt();
+        if (!match.running() || endsAt <= 0) {
+            lastSecondsLeft = -1;
+            return;
+        }
+        long left = endsAt - System.currentTimeMillis();
+        if (left <= 0) {
+            lastSecondsLeft = -1;
+            if (match.finish()) {
+                Bukkit.broadcast(Component.text("경기 시간이 끝났습니다! 순위로 우승 동아리를 정합니다.", NamedTextColor.GOLD));
+                announceWinner();
+            }
+            return;
+        }
+        int seconds = (int) ((left + 999) / 1000);
+        if (lastSecondsLeft >= 0)
+            for (int mark : WARNINGS)
+                if (lastSecondsLeft > mark && seconds <= mark) warn(mark);
+        lastSecondsLeft = seconds;
+    }
+
+    private void warn(int seconds) {
+        if (seconds > 10) {
+            String left = seconds % 60 == 0 ? seconds / 60 + "분" : seconds + "초";
+            Bukkit.broadcast(Component.text("경기 종료까지 " + left + " 남았습니다.", NamedTextColor.YELLOW));
+            for (Player q : Bukkit.getOnlinePlayers())
+                q.playSound(q.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1f);
+            return;
+        }
+        Title title =
+                Title.title(
+                        Component.text(String.valueOf(seconds), NamedTextColor.RED),
+                        Component.text("경기 종료까지", NamedTextColor.WHITE),
+                        Title.Times.times(Duration.ZERO, Duration.ofMillis(900), Duration.ofMillis(200)));
+        for (Player q : Bukkit.getOnlinePlayers()) {
+            q.showTitle(title);
+            q.playSound(q.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1.5f);
+        }
+    }
+
+    private void status(CommandSender sender) {
+        String phase =
+                switch (match.phase()) {
+                    case WAITING -> "대기 중";
+                    case RUNNING -> "진행 중";
+                    case FINISHED -> "끝남";
+                };
+        long left = match.running() && match.endsAt() > 0 ? Math.max(0, match.endsAt() - System.currentTimeMillis()) : -1;
+        sender.sendMessage(
+                "곰솔제 " + match.round() + "번째 경기 · " + phase
+                        + (left >= 0 ? " · 남은 시간 " + clock((left + 999) / 1000) : "")
+                        + (match.winner().isEmpty() ? "" : " · 우승 " + match.winner()));
+        if (match.phase() == FestivalMatch.Phase.WAITING) return;
+        for (FestivalMatch.Standing s : match.standings())
+            sender.sendMessage(standingLine(s, match.phase() == FestivalMatch.Phase.FINISHED ? points(s.rank()) : 0));
+    }
+
+    private void end(CommandSender sender) {
+        if (!match.finish()) {
+            sender.sendMessage("진행 중인 경기가 없습니다.");
+            return;
+        }
+        lastSecondsLeft = -1;
+        Bukkit.broadcast(Component.text("운영진이 경기를 끝냈습니다. 지금 순위로 우승 동아리를 정합니다.", NamedTextColor.GOLD));
+        announceWinner();
+    }
+
+    private void setTime(CommandSender sender, String[] args) {
+        int minutes;
+        try {
+            minutes = args.length == 2 ? Integer.parseInt(args[1]) : -1;
+        } catch (NumberFormatException e) {
+            minutes = -1;
+        }
+        if (minutes < 0 || minutes > 24 * 60) {
+            sender.sendMessage("/축제 시간 <분> — 지금부터 남은 경기 시간. 0이면 시간 제한 없이 진행합니다.");
+            return;
+        }
+        if (!match.setEndsAt(minutes == 0 ? 0 : System.currentTimeMillis() + minutes * 60_000L)) {
+            sender.sendMessage("진행 중인 경기가 없습니다.");
+            return;
+        }
+        lastSecondsLeft = -1;
+        Bukkit.broadcast(
+                Component.text(
+                        minutes == 0 ? "이번 경기는 시간 제한 없이 진행합니다." : "경기 종료까지 남은 시간을 " + minutes + "분으로 바꿨습니다.",
+                        NamedTextColor.YELLOW));
+        siege.refresh();
+    }
+
+    private void reset(CommandSender sender, boolean confirmed) {
+        if (!confirmed) {
+            sender.sendMessage("/축제 초기화 확인 — 지금 경기 기록을 지우고 새 경기를 준비합니다.");
+            sender.sendMessage(" · 지난 경기 참가자의 가방, 엔더 상자, 의뢰 기록을 비우고 학교로 보냅니다. 접속하지 않은 사람은 다음 접속 때 비웁니다.");
+            sender.sendMessage(" · 플레이어가 놓은 다리를 천천히 치웁니다. 동아리 점수와 동아리 소속은 그대로입니다.");
+            return;
+        }
+        int round = match.round();
+        siege.clear();
+        recalls.values().forEach(BukkitTask::cancel);
+        recalls.clear();
+        lastSecondsLeft = -1;
+        match.reset();
+        int cleared = 0;
+        for (Player p : Bukkit.getOnlinePlayers())
+            if (match.takeWipe(p.getUniqueId())) {
+                clearForNewRound(p);
+                cleared++;
+            }
+        siege.refresh();
+        Bukkit.broadcast(
+                Component.text(round + "번째 경기를 정리했습니다. 운영진이 새 경기를 시작할 때까지 기다려 주세요.", NamedTextColor.GOLD));
+        sender.sendMessage(
+                "초기화했습니다. 접속 중인 참가자 " + cleared + "명을 정리했고, " + match.pendingWipes()
+                        + "명은 다음 접속 때 정리합니다. 다리는 지금부터 치웁니다.");
+        sweepBridges(sender);
+    }
+
+    /** Leaves nothing from the previous round: items, quest progress, spectator mode. */
+    private void clearForNewRound(Player p) {
+        p.closeInventory();
+        p.setItemOnCursor(null);
+        p.getInventory().clear();
+        p.getEnderChest().clear();
+        PersistentDataContainer data = p.getPersistentDataContainer();
+        data.remove(lastCombat);
+        data.remove(new NamespacedKey(plugin, FestivalRules.KEPT_ITEMS));
+        quests.forgetAccepted(p);
+        for (PotionEffect effect : p.getActivePotionEffects()) p.removePotionEffect(effect.getType());
+        p.setFireTicks(0);
+        var maxHealth = p.getAttribute(Attribute.MAX_HEALTH);
+        if (maxHealth != null && !p.isDead()) p.setHealth(maxHealth.getValue());
+        p.setFoodLevel(20);
+        if (p.getGameMode() == GameMode.SPECTATOR) p.setGameMode(MapConfig.authGameModeAfter);
+        if (auth(p) && !p.isDead()) p.teleport(MapConfig.firstSpawnLocation(mainWorld()));
+        p.sendMessage("새 경기를 위해 지난 경기의 가방과 의뢰 기록을 비웠습니다.");
+    }
+
+    /** Removes the bridge blocks players placed, a few chunks per tick, until a new round starts. */
+    private void sweepBridges(CommandSender sender) {
+        if (sweep != null) sweep.cancel();
+        World world = mainWorld();
+        var area = settings.arena;
+        List<int[]> chunks = new ArrayList<>();
+        for (int cx = area.minX() >> 4; cx <= area.maxX() >> 4; cx++)
+            for (int cz = area.minZ() >> 4; cz <= area.maxZ() >> 4; cz++)
+                if (world.isChunkGenerated(cx, cz)) chunks.add(new int[] {cx, cz});
+        String namespace = plugin.getName().toLowerCase(Locale.ROOT);
+        sweep =
+                new BukkitRunnable() {
+                    int next, removed;
+
+                    @Override
+                    public void run() {
+                        if (match.phase() != FestivalMatch.Phase.WAITING) {
+                            done("새 경기가 시작되어 다리 정리를 멈췄습니다. ");
+                            return;
+                        }
+                        for (int n = 0; n < 4 && next < chunks.size(); n++, next++) {
+                            Chunk chunk = world.getChunkAt(chunks.get(next)[0], chunks.get(next)[1]);
+                            PersistentDataContainer marks = chunk.getPersistentDataContainer();
+                            for (NamespacedKey key : Set.copyOf(marks.getKeys())) {
+                                if (!key.getNamespace().equals(namespace) || !key.getKey().startsWith(FestivalRules.BRIDGE))
+                                    continue;
+                                try {
+                                    String placed = marks.get(key, PersistentDataType.STRING);
+                                    String[] at = key.getKey().substring(FestivalRules.BRIDGE.length()).split("_");
+                                    Block b = chunk.getBlock(
+                                            Integer.parseInt(at[0]), Integer.parseInt(at[1]), Integer.parseInt(at[2]));
+                                    if (b.getType().name().equals(placed)) {
+                                        b.setType(Material.AIR);
+                                        removed++;
+                                    }
+                                } catch (RuntimeException ignored) {
+                                    // A mark we can't read: drop it rather than guess which block it meant.
+                                }
+                                marks.remove(key);
+                            }
+                        }
+                        if (next >= chunks.size()) done("");
+                    }
+
+                    private void done(String why) {
+                        cancel();
+                        sweep = null;
+                        String message = why + "플레이어가 놓은 다리 " + removed + "개를 치웠습니다.";
+                        plugin.getLogger().info(message);
+                        sender.sendMessage(message);
+                    }
+                }.runTaskTimer(plugin, 1L, 1L);
     }
 
     @Override
@@ -310,26 +641,30 @@ public final class FestivalGame implements CommandExecutor, Listener {
         if (cmd.getName().equals("축제")) {
             String op = args.length == 0 ? "상태" : args[0];
             if (op.equals("상태")) {
-                sender.sendMessage(
-                        "곰솔제 "
-                                + match.phase()
-                                + (match.winner().isEmpty() ? "" : " · 우승 " + match.winner()));
-                if (match.phase() != FestivalMatch.Phase.WAITING)
-                    for (String t : FestivalMatch.TEAMS)
-                        sender.sendMessage(
-                                t
-                                        + " · "
-                                        + (match.hp(t) > 0
-                                                ? "거점 HP " + match.hp(t)
-                                                : "정복한 팀 " + match.conqueredBy(t)));
+                status(sender);
                 return true;
             }
             if (!sender.hasPermission("ishsrpg.festival.admin")) {
                 sender.sendMessage("축제 운영 권한이 필요합니다.");
                 return true;
             }
-            if (match.phase() != FestivalMatch.Phase.WAITING) {
-                sender.sendMessage("이미 시작한 경기입니다.");
+            switch (op) {
+                case "종료" -> {
+                    end(sender);
+                    return true;
+                }
+                case "초기화" -> {
+                    reset(sender, args.length > 1 && args[1].equals("확인"));
+                    return true;
+                }
+                case "시간" -> {
+                    setTime(sender, args);
+                    return true;
+                }
+                default -> {}
+            }
+            if ((op.equals("설치") || op.equals("시작")) && match.phase() != FestivalMatch.Phase.WAITING) {
+                sender.sendMessage("이미 시작한 경기입니다. 새 경기는 /축제 초기화 확인 뒤에 시작합니다.");
                 return true;
             }
             if (op.equals("설치")) {
@@ -348,9 +683,18 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 for (Player p : Bukkit.getOnlinePlayers())
                     if (auth(p) && club(p) != null) present.put(p.getUniqueId(), club(p));
                 expandSavedBorder();
-                if (match.start(settings.health, present, settings.layout))
-                    Bukkit.broadcastMessage("곰솔제 동아리 거점전이 시작되었습니다!");
-            } else sender.sendMessage("/축제 상태 · 설치 · 시작");
+                long endsAt =
+                        settings.timeLimitMinutes > 0
+                                ? System.currentTimeMillis() + settings.timeLimitMinutes * 60_000L
+                                : 0;
+                if (match.start(settings.health, present, settings.layout, endsAt)) {
+                    lastSecondsLeft = -1;
+                    Bukkit.broadcastMessage(
+                            "곰솔제 동아리 거점전이 시작되었습니다!"
+                                    + (endsAt > 0 ? " 경기 시간은 " + settings.timeLimitMinutes + "분입니다." : ""));
+                    siege.refresh();
+                }
+            } else sender.sendMessage("/축제 상태 · 설치 · 시작 · 시간 <분> · 종료 · 초기화");
             return true;
         }
         if (sender instanceof Player p) recall(p, cmd.getName().equals("거점"));

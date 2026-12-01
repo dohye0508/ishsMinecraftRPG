@@ -57,6 +57,14 @@ public final class FestivalSettings {
     public final List<String> libraryPages;
     public final Set<Material> drops, bridges;
     public final int health, damage, combatSeconds, warmupSeconds;
+    /** Siege effect of each club special item. Items without a {@code siege} entry deal {@link #damage}. */
+    public final Map<String, SiegeAbility> siege = new HashMap<>();
+    public final int hitCooldownSeconds, repairAmount, repairCooldownSeconds;
+    public final Map<Material, Integer> repairCost;
+    /** Length of a round in minutes; 0 plays until one club is left. */
+    public final int timeLimitMinutes;
+    /** Club points for first place, second place and so on. Missing places get none. */
+    public final List<Integer> rankPoints;
 
     public FestivalSettings(FileConfiguration cfg) {
         wildKey = NamespacedKey.fromString(cfg.getString("wild-world", "ishsrpg:wild"));
@@ -103,6 +111,51 @@ public final class FestivalSettings {
         damage = positive(cfg, "special-damage");
         combatSeconds = Math.max(0, cfg.getInt("combat-seconds", 10));
         warmupSeconds = Math.max(0, cfg.getInt("recall-seconds", 3));
+        for (String key : List.of("siege", "repair", "repair.cost"))
+            if (cfg.contains(key) && !cfg.isConfigurationSection(key))
+                throw new IllegalArgumentException(key + " 는 '키: 값' 목록이어야 합니다");
+        ConfigurationSection abilities = cfg.getConfigurationSection("siege");
+        if (abilities != null)
+            for (String id : abilities.getKeys(false)) {
+                if (!weapons.containsKey(id))
+                    throw new IllegalArgumentException("siege." + id + " 는 어느 동아리의 weapons 에도 없습니다");
+                ConfigurationSection s = abilities.getConfigurationSection(id);
+                if (s == null) throw new IllegalArgumentException("siege." + id + " 항목을 확인하세요");
+                siege.put(id, SiegeAbility.read(id, s));
+            }
+        for (String id : weapons.keySet()) siege.putIfAbsent(id, SiegeAbility.basic(damage));
+        hitCooldownSeconds = SiegeAbility.whole(cfg, "hit-cooldown-seconds", 0, 3600, "");
+        repairAmount = SiegeAbility.whole(cfg, "repair.amount", 0, SiegeAbility.LIMIT, "");
+        repairCooldownSeconds = SiegeAbility.whole(cfg, "repair.cooldown-seconds", 0, 3600, "");
+        Map<Material, Integer> cost = new EnumMap<>(Material.class);
+        ConfigurationSection repairItems = cfg.getConfigurationSection("repair.cost");
+        if (repairItems != null)
+            for (String key : repairItems.getKeys(false)) {
+                Material material = Material.getMaterial(key);
+                int n = SiegeAbility.whole(repairItems, key, 0, 64 * 36, "repair.cost.");
+                if (material == null || material.isLegacy() || n < 1
+                        || Set.of("AIR", "CAVE_AIR", "VOID_AIR").contains(material.name()))
+                    throw new IllegalArgumentException("repair.cost 재료를 확인하세요: " + key);
+                cost.put(material, n);
+            }
+        if (repairAmount > 0 && cost.isEmpty())
+            throw new IllegalArgumentException("repair.cost 에 수리 재료를 넣거나 repair.amount 를 0으로 두세요");
+        repairCost = Collections.unmodifiableMap(cost);
+        timeLimitMinutes = SiegeAbility.whole(cfg, "time-limit-minutes", 0, 24 * 60, "");
+        if (cfg.contains("rank-points") && !cfg.isList("rank-points"))
+            throw new IllegalArgumentException("rank-points 는 [1위, 2위, ...] 처럼 대괄호 목록으로 적습니다");
+        // Without a fallback argument the bundled festival.yml fills in for an older server copy.
+        List<?> ranks = Objects.requireNonNullElse(cfg.getList("rank-points"), List.of());
+        if (ranks.size() > FestivalMatch.TEAMS.size())
+            throw new IllegalArgumentException("rank-points 는 1위부터 " + FestivalMatch.TEAMS.size() + "위까지만 적습니다");
+        List<Integer> parsed = new ArrayList<>();
+        for (Object value : ranks) {
+            if (!(value instanceof Number n) || n.doubleValue() != Math.rint(n.doubleValue())
+                    || n.doubleValue() < 0 || n.doubleValue() > SiegeAbility.LIMIT)
+                throw new IllegalArgumentException("rank-points 에는 0 이상의 정수만 적습니다: " + value);
+            parsed.add(n.intValue());
+        }
+        rankPoints = List.copyOf(parsed);
         drops = materials(cfg, "resource-drops");
         bridges = materials(cfg, "bridge-blocks");
         layout = readLayout(cfg);

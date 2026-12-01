@@ -40,7 +40,7 @@ commands:
     description: 자기 동아리의 살아 있는 거점으로 귀환합니다.
   축제:
     description: 곰솔제 경기 상태 및 운영
-    usage: /축제 [상태|설치|시작]
+    usage: /축제 [상태|설치|시작|시간 <분>|종료|초기화]
   축제의뢰:
     description: 학교 NPC 대화가 참가자의 의뢰 창을 엽니다.
   아이템지급:

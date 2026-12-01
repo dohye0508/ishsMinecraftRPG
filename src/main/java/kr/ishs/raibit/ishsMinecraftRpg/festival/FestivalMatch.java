@@ -20,15 +20,29 @@ public final class FestivalMatch {
         FINISHED
     }
 
+    /** One club's place when a round ends, or right now. Tied clubs share a rank. */
+    public record Standing(String team, int rank, boolean alive, int hp, int conquered, String conqueredBy) {}
+
     private final Path file;
     private Phase phase = Phase.WAITING;
-    private String winner = "";
+    /** Clubs ranked first when the round finished; several on a tie. */
+    private List<String> winners = List.of();
+    /** When a running round ends on time, in epoch milliseconds; 0 for no time limit. */
+    private long endsAt;
+    /** Counts rounds on this server; a reset starts the next one. */
+    private int round = 1;
+    /** Whether the finished round's ceremony and club points have been handed out. */
+    private boolean awarded;
+    /** Members of an earlier round whose festival items are cleared when they next join. */
+    private Set<UUID> wipe = new HashSet<>();
     private Map<String, Object> layout = Map.of();
     private Map<String, Integer> health = new LinkedHashMap<>();
     private Map<String, String> conquests = new LinkedHashMap<>();
     private Map<UUID, String> teams = new HashMap<>();
     private Set<UUID> out = new HashSet<>();
     private Map<UUID, Long> offlineCombatUntil = new HashMap<>();
+    /** Base health the round started with; 0 for rounds saved before it was recorded. */
+    private int maxHealth;
 
     public FestivalMatch(Path file) {
         this.file = file;
@@ -40,16 +54,30 @@ public final class FestivalMatch {
         yaml.load(file.toFile());
         if (yaml.getInt("format") != 1) throw new IOException("알 수 없는 경기 기록 형식");
         phase = Phase.valueOf(Objects.requireNonNull(yaml.getString("phase")));
-        winner = yaml.getString("winner", "");
+        if (yaml.isList("winners")) winners = List.copyOf(yaml.getStringList("winners"));
+        else if (!yaml.getString("winner", "").isEmpty()) winners = List.of(yaml.getString("winner"));
+        maxHealth = Math.max(0, yaml.getInt("max-health", 0));
+        endsAt = Math.max(0, yaml.getLong("ends-at", 0));
+        round = Math.max(1, yaml.getInt("round", 1));
+        // Rounds saved before the ceremony existed were already announced.
+        awarded = yaml.getBoolean("awarded", phase == Phase.FINISHED);
+        for (String id : yaml.getStringList("wipe")) wipe.add(UUID.fromString(id));
         ConfigurationSection savedLayout = yaml.getConfigurationSection("arena-layout");
         if (savedLayout != null) layout = FestivalSettings.readLayout(savedLayout);
         for (String team : TEAMS) {
             int hp = yaml.getInt("health." + team, -1);
+            if (hp < 0 && phase == Phase.WAITING) continue;
             if (hp < 0) throw new IOException("거점 체력 데이터 누락: " + team);
             health.put(team, hp);
-            String captor = yaml.getString("conquests." + team);
-            if (captor != null) conquests.put(team, captor);
         }
+        // Saved in the order the bases fell; the final ranking uses that order.
+        ConfigurationSection fallen = yaml.getConfigurationSection("conquests");
+        if (fallen != null)
+            for (String team : fallen.getKeys(false)) {
+                String captor = fallen.getString(team);
+                if (!TEAMS.contains(team) || !TEAMS.contains(captor)) throw new IOException("정복 기록 오류");
+                conquests.put(team, captor);
+            }
         ConfigurationSection members = yaml.getConfigurationSection("members");
         if (members != null)
             for (String id : members.getKeys(false)) {
@@ -68,7 +96,7 @@ public final class FestivalMatch {
             }
         }
         if (!teams.keySet().containsAll(out)
-                || (phase == Phase.FINISHED && !TEAMS.contains(winner)))
+                || (phase == Phase.FINISHED && (winners.isEmpty() || !TEAMS.containsAll(winners))))
             throw new IOException("경기 생존 기록 불일치");
     }
 
@@ -80,8 +108,26 @@ public final class FestivalMatch {
         return phase == Phase.RUNNING;
     }
 
+    /** The winning clubs, joined with ", " when they tied. */
     public String winner() {
-        return winner;
+        return String.join(", ", winners);
+    }
+
+    public List<String> winners() {
+        return winners;
+    }
+
+    /** When the running round ends on time, in epoch milliseconds, or 0 without a time limit. */
+    public long endsAt() {
+        return endsAt;
+    }
+
+    public int round() {
+        return round;
+    }
+
+    boolean awarded() {
+        return awarded;
     }
 
     public int hp(String team) {
@@ -90,6 +136,11 @@ public final class FestivalMatch {
 
     public String team(UUID player) {
         return teams.get(player);
+    }
+
+    /** The round's starting base health, or {@code fallback} for rounds saved before it was recorded. */
+    public int maxHealth(int fallback) {
+        return maxHealth > 0 ? maxHealth : fallback;
     }
 
     public String conqueredBy(String team) {
@@ -121,6 +172,11 @@ public final class FestivalMatch {
         return layout;
     }
 
+    /** Rounds saved before the cap was recorded adopt the configured health once. */
+    void rememberMaxHealth(int configured) {
+        if (running() && maxHealth == 0 && configured > 0) update(next -> next.maxHealth = configured);
+    }
+
     void rememberLayout(Map<String, Object> original) {
         if (running() && layout.isEmpty()) update(next -> next.layout = original);
     }
@@ -130,10 +186,17 @@ public final class FestivalMatch {
     }
 
     boolean start(int maxHealth, Map<UUID, String> present, Map<String, Object> original) {
+        return start(maxHealth, present, original, 0);
+    }
+
+    /** {@code endsAt} is when the round ends on time, in epoch milliseconds; 0 for no time limit. */
+    boolean start(int maxHealth, Map<UUID, String> present, Map<String, Object> original, long endsAt) {
         if (phase != Phase.WAITING || maxHealth < 1) return false;
         update(
                 next -> {
                     next.phase = Phase.RUNNING;
+                    next.endsAt = Math.max(0, endsAt);
+                    next.maxHealth = maxHealth;
                     next.layout = original;
                     TEAMS.forEach(team -> next.health.put(team, maxHealth));
                     present.forEach(
@@ -152,6 +215,11 @@ public final class FestivalMatch {
     }
 
     public boolean attack(UUID id, String target, int damage) {
+        return attack(id, target, damage, 0, 0);
+    }
+
+    /** Damages {@code target}, then heals the attacker's own standing base by {@code heal}, up to {@code maxHealth}. */
+    public boolean attack(UUID id, String target, int damage, int heal, int maxHealth) {
         if (!playing(id)
                 || !TEAMS.contains(target)
                 || target.equals(team(id))
@@ -161,12 +229,32 @@ public final class FestivalMatch {
                 next -> {
                     int remaining = Math.max(0, next.hp(target) - damage);
                     next.health.put(target, remaining);
+                    String own = next.team(id);
+                    int ownHp = next.hp(own);
+                    if (heal > 0 && ownHp > 0 && ownHp < maxHealth)
+                        next.health.put(own, ownHp + Math.min(heal, maxHealth - ownHp));
                     if (remaining == 0) {
-                        next.conquests.put(target, next.team(id));
+                        next.conquests.put(target, own);
                         next.checkWinner();
                     }
                 });
         return true;
+    }
+
+    /** A defender restores their own standing base by {@code amount}, up to {@code maxHealth}. */
+    public boolean repair(UUID id, int amount, int maxHealth) {
+        String own = team(id);
+        if (!playing(id) || amount <= 0 || hp(own) <= 0 || hp(own) >= maxHealth) return false;
+        update(next -> next.health.put(own, next.hp(own) + Math.min(amount, maxHealth - next.hp(own))));
+        return true;
+    }
+
+    /** A team stays in the round while its base stands or one of its members has a life left. */
+    public boolean alive(String team) {
+        if (hp(team) > 0) return true;
+        for (var entry : teams.entrySet())
+            if (entry.getValue().equals(team) && !out.contains(entry.getKey())) return true;
+        return false;
     }
 
     public boolean death(UUID id) {
@@ -189,16 +277,113 @@ public final class FestivalMatch {
                 (id, team) -> {
                     if (!out.contains(id)) alive.add(team);
                 });
-        if (alive.size() == 1) {
-            phase = Phase.FINISHED;
-            winner = alive.iterator().next();
+        // One club left wins. The ranking names it, and still names a winner should none be left.
+        if (alive.size() <= 1) close();
+    }
+
+    private void close() {
+        phase = Phase.FINISHED;
+        winners = standings().stream().filter(s -> s.rank() == 1).map(Standing::team).toList();
+        awarded = false;
+    }
+
+    /** Ends a running round now, on time or by an administrator. The best-ranked clubs win. */
+    public boolean finish() {
+        if (!running()) return false;
+        update(FestivalMatch::close);
+        return true;
+    }
+
+    /** Changes when the running round ends on time; 0 removes the time limit. */
+    public boolean setEndsAt(long at) {
+        if (!running()) return false;
+        update(next -> next.endsAt = Math.max(0, at));
+        return true;
+    }
+
+    void markAwarded() {
+        if (phase == Phase.FINISHED && !awarded) update(next -> next.awarded = true);
+    }
+
+    /**
+     * Clubs from first to last. Clubs still in the round come first, then more base health, then
+     * more bases conquered; among fallen bases, the one that held out longer ranks higher. Clubs
+     * equal on all of these share a rank.
+     */
+    public List<Standing> standings() {
+        List<String> fell = new ArrayList<>(conquests.keySet());
+        List<Standing> rows = new ArrayList<>();
+        for (String team : TEAMS) {
+            int conquered = (int) conquests.values().stream().filter(team::equals).count();
+            rows.add(new Standing(team, 0, alive(team), hp(team), conquered, conquests.get(team)));
         }
+        Comparator<Standing> order =
+                (a, b) -> {
+                    int c = Boolean.compare(b.alive(), a.alive());
+                    if (c == 0) c = Integer.compare(b.hp(), a.hp());
+                    if (c == 0) c = Integer.compare(b.conquered(), a.conquered());
+                    if (c == 0) c = Integer.compare(fell.indexOf(b.team()), fell.indexOf(a.team()));
+                    return c;
+                };
+        rows.sort(order);
+        List<Standing> ranked = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) {
+            Standing s = rows.get(i);
+            int rank = i > 0 && order.compare(rows.get(i - 1), s) == 0 ? ranked.get(i - 1).rank() : i + 1;
+            ranked.add(new Standing(s.team(), rank, s.alive(), s.hp(), s.conquered(), s.conqueredBy()));
+        }
+        return List.copyOf(ranked);
+    }
+
+    /** Players who were in the round, with their club. */
+    public Map<UUID, String> members() {
+        return Collections.unmodifiableMap(teams);
+    }
+
+    /**
+     * Starts over for a new round: waiting, no teams and no time limit. Members of the old round
+     * are listed so their festival items are cleared, now or when they next join.
+     */
+    public void reset() {
+        update(
+                next -> {
+                    next.wipe.addAll(next.teams.keySet());
+                    next.phase = Phase.WAITING;
+                    next.winners = List.of();
+                    next.endsAt = 0;
+                    next.awarded = false;
+                    next.round = round + 1;
+                    next.maxHealth = 0;
+                    next.layout = Map.of();
+                    next.health = new LinkedHashMap<>();
+                    next.conquests = new LinkedHashMap<>();
+                    next.teams = new HashMap<>();
+                    next.out = new HashSet<>();
+                    next.offlineCombatUntil = new HashMap<>();
+                });
+    }
+
+    /** Players from earlier rounds whose items are still to be cleared when they join. */
+    public int pendingWipes() {
+        return wipe.size();
+    }
+
+    /** True once for a player listed by {@link #reset}: clear their items from the old round now. */
+    public boolean takeWipe(UUID id) {
+        if (!wipe.contains(id)) return false;
+        update(next -> next.wipe.remove(id));
+        return true;
     }
 
     private void update(Consumer<FestivalMatch> change) {
         FestivalMatch next = new FestivalMatch(file);
         next.phase = phase;
-        next.winner = winner;
+        next.winners = winners;
+        next.endsAt = endsAt;
+        next.round = round;
+        next.awarded = awarded;
+        next.wipe.addAll(wipe);
+        next.maxHealth = maxHealth;
         next.layout = layout;
         next.health.putAll(health);
         next.conquests.putAll(conquests);
@@ -212,7 +397,12 @@ public final class FestivalMatch {
         change.accept(next);
         next.save();
         phase = next.phase;
-        winner = next.winner;
+        winners = next.winners;
+        endsAt = next.endsAt;
+        round = next.round;
+        awarded = next.awarded;
+        wipe = next.wipe;
+        maxHealth = next.maxHealth;
         layout = next.layout;
         health = next.health;
         conquests = next.conquests;
@@ -225,7 +415,12 @@ public final class FestivalMatch {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("format", 1);
         yaml.set("phase", phase.name());
-        yaml.set("winner", winner);
+        yaml.set("winners", winners);
+        yaml.set("round", round);
+        if (endsAt > 0) yaml.set("ends-at", endsAt);
+        if (phase == Phase.FINISHED) yaml.set("awarded", awarded);
+        if (!wipe.isEmpty()) yaml.set("wipe", wipe.stream().map(UUID::toString).sorted().toList());
+        if (maxHealth > 0) yaml.set("max-health", maxHealth);
         layout.forEach((path, value) -> yaml.set("arena-layout." + path, value));
         health.forEach((team, hp) -> yaml.set("health." + team, hp));
         conquests.forEach((team, captor) -> yaml.set("conquests." + team, captor));
