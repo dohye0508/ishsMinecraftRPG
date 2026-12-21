@@ -328,9 +328,7 @@ public final class SkillListener implements Listener {
         if (attacker == null || attacker.equals(victim)) return;
         double before = event.getDamage();
         double after = service.applyDamageHooks(attacker, victim, before, event);
-        // 스킬 피해는 공격 패시브로 늘어나지 않는다 (한 번에 죽지 않게 정한 damage-cap 을 지키려고)
-        Double limit = service.skillDamageLimit(victim);
-        if (limit != null) after = Math.min(after, limit);
+        // 스킬 피해는 공격 패시브로 늘어나지 않는다 (applyDamageHooks 가 공격자 단계에서 자른다)
         if (after != before) event.setDamage(after);
     }
 

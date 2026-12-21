@@ -8,7 +8,7 @@ import org.bukkit.potion.PotionEffect;
  * 패시브 동작. yml 의 type 이름으로 {@link SkillRegistry#passive} 에 등록한다.
  * 필요한 메서드만 골라 구현하면 된다 (나머지는 아무 일도 하지 않는 기본 구현).
  *
- * <p>모든 훅은 그 패시브가 적용되는 플레이어(그 동아리 소속, unlock-level 이상)에 대해서만 불린다.
+ * <p>모든 훅은 그 패시브가 적용되는 플레이어(그 키트를 쓰고, 관전·탈락·인증 전이 아닌 사람)에 대해서만 불린다.
  * {@code ctx.player()} 가 패시브를 가진 플레이어다.</p>
  */
 public interface PassiveSkillHandler {

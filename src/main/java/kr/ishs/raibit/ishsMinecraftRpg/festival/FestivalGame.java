@@ -556,15 +556,15 @@ public final class FestivalGame implements CommandExecutor, Listener {
             return;
         }
         int round = match.round();
-        // Skill cooldowns, statuses, turrets and temporary game modes go first, so a RAIBIT spectator skill
-        // is undone before the cleanup below looks at game modes.
-        SkillService skills = SkillService.get();
-        if (skills != null) skills.resetForNewRound();
         siege.clear();
         recalls.values().forEach(BukkitTask::cancel);
         recalls.clear();
         lastSecondsLeft = -1;
         match.reset();
+        // Only once the reset is saved: skill cooldowns, statuses, turrets and temporary game modes, so a
+        // RAIBIT spectator skill is undone before the cleanup below looks at game modes.
+        SkillService skills = SkillService.get();
+        if (skills != null) skills.resetForNewRound();
         int cleared = 0;
         for (Player p : Bukkit.getOnlinePlayers())
             if (match.takeWipe(p.getUniqueId())) {

@@ -29,6 +29,7 @@ public final class SkillEffects {
     private static NamespacedKey fireballDamage;
     private static NamespacedKey fireballRadius;
     private static NamespacedKey fireballSkill;
+    private static NamespacedKey fireballSchool;
 
     /** 플러그인이 켜질 때 한 번 */
     public static void init(Plugin plugin) {
@@ -36,6 +37,7 @@ public final class SkillEffects {
         fireballDamage = new NamespacedKey(plugin, "skill_fireball_damage");
         fireballRadius = new NamespacedKey(plugin, "skill_fireball_radius");
         fireballSkill = new NamespacedKey(plugin, "skill_fireball_skill");
+        fireballSchool = new NamespacedKey(plugin, "skill_fireball_school");
     }
 
     // ===== 효과음 / 파티클 =====
@@ -123,6 +125,7 @@ public final class SkillEffects {
             pdc.set(fireballDamage, PersistentDataType.DOUBLE, damage);
             pdc.set(fireballRadius, PersistentDataType.DOUBLE, radius);
             pdc.set(fireballSkill, PersistentDataType.STRING, ctx.skill().key());
+            if (ctx.castAtSchool()) pdc.set(fireballSchool, PersistentDataType.BYTE, (byte) 1);
         });
         ctx.track(fb);
         // 너무 멀리 날아가면 사라지게 한다 (10초)
@@ -149,7 +152,7 @@ public final class SkillEffects {
         fb.remove();
         particle(at, Particle.EXPLOSION, 1, 0);
         sound(at, Sound.ENTITY_GENERIC_EXPLODE, 1.0f);
-        if (owner == null || damage == null || radius == null) return;
+        if (owner == null || damage == null || radius == null || pdc.has(fireballSchool, PersistentDataType.BYTE)) return;
         Player caster;
         try {
             caster = org.bukkit.Bukkit.getPlayer(UUID.fromString(owner));

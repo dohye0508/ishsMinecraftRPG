@@ -226,8 +226,9 @@ public final class StatusService {
         for (ControlSession s : new ArrayList<>(controls.values())) {
             Player v = s.victim();
             Player c = s.controller();
+            // 조종하는 동안에도 대상 규칙(축제 PvP: 학교 안, 경기 끝남 등)을 매 틱 다시 본다
             if (!v.isOnline() || v.isDead() || !c.isOnline() || MapConfig.isSafeZone(v.getLocation())
-                    || (targets != null && targets.isImmune(v))) {
+                    || (targets != null && (targets.isImmune(v) || !targets.isHostileTarget(c, v)))) {
                 endControl(v);
                 continue;
             }

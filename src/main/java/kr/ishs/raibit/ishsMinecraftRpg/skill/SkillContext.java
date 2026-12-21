@@ -27,6 +27,8 @@ public final class SkillContext extends ClubContext {
     private final Map<UUID, Double> dealt = new HashMap<>();
     /** 이번 시전이 이미 때려 본 거점 (스킬 한 번은 한 거점을 한 번만) */
     private final Set<String> basesTried = new HashSet<>();
+    /** 학교 안에서 쓴 스킬인지 (늦게 터지는 피해도 학교에서 쏜 것으로 본다: 사람과 거점 모두 피해 없음) */
+    private final boolean castAtSchool;
 
     SkillContext(SkillService service, Player caster, PlayerData data, ClubSkillFile file, SkillDef skill,
                  boolean forced, Vector facing) {
@@ -34,6 +36,13 @@ public final class SkillContext extends ClubContext {
         this.skill = skill;
         this.forced = forced;
         this.facing = facing == null || facing.lengthSquared() < 1e-9 ? null : facing.clone().normalize();
+        var f = service.plugin().festival();
+        this.castAtSchool = f != null && f.atSchool(caster.getLocation());
+    }
+
+    /** 학교 안에서 쓴 스킬인지 */
+    public boolean castAtSchool() {
+        return castAtSchool;
     }
 
     /** 시전자 (= player()) */
@@ -74,6 +83,7 @@ public final class SkillContext extends ClubContext {
      */
     @Override
     public boolean damage(Player target, double amount) {
+        if (castAtSchool) return false;
         double cap = skill.damageCap;
         double give = amount;
         if (cap > 0) {
@@ -81,9 +91,10 @@ public final class SkillContext extends ClubContext {
             give = Math.min(amount, cap - before);
             if (give <= 1e-9) return false;
         }
-        if (!service.damage(player, target, give)) return false;
+        double actual = service.dealDamage(player, target, give);
+        if (actual <= 0) return false; // 다른 규칙이 막았다: 효과도, 흡혈도 없음
         boolean first = !dealt.containsKey(target.getUniqueId());
-        dealt.merge(target.getUniqueId(), give, Double::sum);
+        dealt.merge(target.getUniqueId(), actual, Double::sum);
         if (first) service.applyHitEffects(target, skill);
         return true;
     }
@@ -104,7 +115,7 @@ public final class SkillContext extends ClubContext {
      * 한 번 쓴 스킬은 거점 하나를 한 번만 때린다. @return 맞은 거점 수
      */
     public int damageBases(Location center) {
-        if (forced || !params().has("base-damage")) return 0;
+        if (forced || castAtSchool || !params().has("base-damage")) return 0;
         var f = service.plugin().festival();
         if (f == null) return 0;
         SkillParams b = params().sub("base-damage");

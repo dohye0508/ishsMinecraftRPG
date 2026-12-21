@@ -275,7 +275,7 @@ public final class SkillService {
     }
 
     /**
-     * 강제 시전: owner 의 동아리 파일에서 skillId 스킬을 쿨타임/마나/침묵/빙결/해금 레벨을 무시하고 쓰게 한다.
+     * 강제 시전: owner 의 키트에서 skillId 스킬을 쿨타임/마나/침묵/빙결/해금 시간을 무시하고 쓰게 한다.
      * 안전 구역 안에서는 강제 시전도 되지 않는다. facing 이 있으면 그 방향으로 쓴다(null 이면 보는 방향).
      * 마나를 쓰지 않고 쿨타임도 시작하지 않는다. @return 발동했으면 true
      */
@@ -430,8 +430,19 @@ public final class SkillService {
      * 공격 쪽 패시브(치명타, 플루의 날 등)는 스킬 피해를 늘리지 못한다 (줄이는 패시브는 적용된다).
      */
     public boolean damage(Player caster, Player target, double amount) {
-        if (amount <= 0 || !targets.isHostileTarget(caster, target)) return false;
-        if (status.has(target, Status.INVULNERABLE)) return false;
+        return dealDamage(caster, target, amount) > 0;
+    }
+
+    /**
+     * {@link #damage} 와 같고, 실제로 깎인 커스텀 HP 를 돌려준다. 다른 규칙(축제 PvP, 귀류법, 무적 등)이 피해를 막았으면 0.
+     * 갑옷/저항/관성으로 줄어든 피해, 남은 HP 보다 큰 피해는 실제로 깎인 만큼만 센다.
+     */
+    public double dealDamage(Player caster, Player target, double amount) {
+        if (amount <= 0 || !targets.isHostileTarget(caster, target)) return 0;
+        if (status.has(target, Status.INVULNERABLE)) return 0;
+        PlayerData pd = PlayerManager.getInstance().getPlayerData(target.getUniqueId());
+        if (pd == null) return 0;
+        double before = pd.getCurrentHp();
         target.setNoDamageTicks(0);
         UUID id = target.getUniqueId();
         Double outer = skillDamageInFlight.put(id, amount);
@@ -441,7 +452,8 @@ public final class SkillService {
             if (outer == null) skillDamageInFlight.remove(id);
             else skillDamageInFlight.put(id, outer);
         }
-        return true;
+        double now = target.isDead() ? Math.min(0, pd.getCurrentHp()) : pd.getCurrentHp();
+        return Math.max(0, Math.min(before, before - now));
     }
 
     /** 지금 victim 이 받는 피해가 스킬 피해라면 그 상한, 아니면 null (SkillListener 가 쓴다) */
@@ -521,7 +533,10 @@ public final class SkillService {
         return Math.max(0.0, m);
     }
 
-    /** 플레이어끼리 피해: 공격자 패시브 → 피해자 패시브 순서로 피해량을 바꾼다 */
+    /**
+     * 플레이어끼리 피해: 공격자 패시브 → 피해자 패시브 순서로 피해량을 바꾼다.
+     * 스킬 피해는 공격자 패시브 단계에서 원래 값을 넘지 못하게 자른 뒤 피해자 패시브(관성 등)를 적용한다.
+     */
     public double applyDamageHooks(Player attacker, Player victim, double damage, EntityDamageByEntityEvent event) {
         double d = damage;
         for (ActivePassive ap : passivesOf(attacker)) {
@@ -531,6 +546,8 @@ public final class SkillService {
                 warnHook(ap, "onDamageDealt", e);
             }
         }
+        Double limit = skillDamageLimit(victim);
+        if (limit != null) d = Math.min(d, Math.min(damage, limit));
         for (ActivePassive ap : passivesOf(victim)) {
             try {
                 d = ap.handler.onDamageTaken(ap.ctx, attacker, d, event);
