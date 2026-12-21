@@ -5,7 +5,7 @@ default_notify_io: chat
 updater:
   enabled: true
   strategy: MINOR
-  automatic: true
+  automatic: false
   ingame_notification: true
 downloader:
   pull_request: false

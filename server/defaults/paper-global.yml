@@ -1,0 +1,8 @@
+# setup 이 새 서버 폴더에 넣는 Paper 설정. 나머지 항목은 서버가 처음 켜질 때 채운다.
+# 통신이 느린 태블릿은 밀린 신호가 한꺼번에 들어와 기본 제한(초당 500)에 걸려 튕긴다.
+_version: 31
+packet-limiter:
+  all-packets:
+    action: KICK
+    interval: 7.0
+    max-packet-rate: 2000.0

@@ -2,7 +2,7 @@
 
 PaperMC 기반 마인크래프트 서버용 커스텀 RPG 플러그인입니다.
 
-- **API**: PaperMC 1.21
+- **API**: PaperMC 1.21 (서버는 26.2 로 실행)
 - **Java**: 21+ (툴체인 기준, 실행 서버는 [PaperMC 요구사항](https://docs.papermc.io/misc/java-install)에 맞는 버전 필요)
 - **빌드 도구**: Gradle (Wrapper 포함)
 - **License**: [MIT](LICENSE)

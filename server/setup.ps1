@@ -39,6 +39,7 @@ New-Item -ItemType Directory -Force (Join-Path $run 'plugins'), (Join-Path $here
 foreach ($line in Get-Content (Join-Path $here 'plugins.txt') -Encoding UTF8) {
     if (-not $line.Trim() -or $line.TrimStart().StartsWith('#')) { continue }
     $file, $url, $hash = $line.Split('|')
+    if (Test-Path (Join-Path $here "manual-plugins\$file")) { Say "$file 은(는) manual-plugins 의 것을 씁니다"; continue }
     $dest = if ($file -eq 'paper.jar') { Join-Path $run 'paper.jar' } else { Join-Path $run "plugins\$file" }
     if ((Test-Path $dest) -and ((Get-FileHash $dest -Algorithm SHA256).Hash.ToLower() -eq $hash)) {
         Say "$file 이미 있음"; continue
@@ -50,6 +51,9 @@ foreach ($line in Get-Content (Join-Path $here 'plugins.txt') -Encoding UTF8) {
     if ($got -ne $hash) { Remove-Item $tmp; Die "$file SHA-256 불일치 (받은 값 $got). plugins.txt 를 확인하세요." }
     Move-Item -Force $tmp $dest
 }
+
+# 예전 자동 업데이트가 남긴 jar (BetonQuest.jar 와 겹침)
+Get-ChildItem (Join-Path $run 'plugins') -Filter 'BetonQuest-*.jar' | Remove-Item
 
 # ---------- 3. 이 플러그인 빌드 ----------
 Say 'ishsMinecraftRpg 빌드 중...'
@@ -88,9 +92,20 @@ Copy-Tree 'BetonQuest\QuestPackages\default' 'BetonQuest\QuestPackages\default' 
 Copy-Tree 'MythicMobs\Mobs' 'MythicMobs\Mobs' '*.yml'
 Say 'configs\ 설정을 plugins\ 로 복사'
 
+# 서버 설정 기본값: 이미 있으면 건드리지 않는다. 빠진 항목은 서버가 켜질 때 채운다
+function Copy-Default($name, $relative) {
+    $target = Join-Path $run $relative
+    if (Test-Path $target) { return }
+    New-Item -ItemType Directory -Force (Split-Path $target -Parent) | Out-Null
+    Copy-Item (Join-Path $here "defaults\$name") $target
+    Say "$relative 기본값 넣음"
+}
+Copy-Default 'paper-global.yml' 'config\paper-global.yml'
+Copy-Default 'viaversion.yml' 'plugins\ViaVersion\config.yml'
+
 # ---------- 6. server.properties / eula ----------
 $props = Join-Path $run 'server.properties'
-$lines = if (Test-Path $props) { [System.Collections.Generic.List[string]](Get-Content $props -Encoding UTF8) } else { [System.Collections.Generic.List[string]]@('motd=ISHS RPG', 'server-port=25565') }
+[System.Collections.Generic.List[string]]$lines = @(if (Test-Path $props) { Get-Content $props -Encoding UTF8 } else { 'motd=ISHS RPG', 'server-port=25565' })
 function Set-Prop($key, $value) {
     $i = $lines.FindIndex({ param($l) $l.StartsWith("$key=") })
     if ($i -ge 0) { $lines[$i] = "$key=$value" } else { $lines.Add("$key=$value") }

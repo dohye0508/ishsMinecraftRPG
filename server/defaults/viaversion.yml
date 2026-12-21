@@ -1,0 +1,6 @@
+# setup 이 새 서버 폴더에 넣는 ViaVersion 설정. 나머지 항목은 서버가 처음 켜질 때 채운다.
+# 기본값(초당 800, 지속 200)이면 통신이 느린 태블릿이 튕긴다. 과다 전송은 Paper 의 packet-limiter 가 막는다.
+packet-limiter:
+  enabled: true
+  max-per-second: 5000
+  sustained-max-per-second: 2000

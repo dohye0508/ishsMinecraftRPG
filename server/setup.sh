@@ -8,7 +8,7 @@
 #   2. server/plugins.txt 의 Paper 와 플러그인을 내려받고 SHA-256 확인 (이미 있으면 건너뜀)
 #   3. 이 저장소의 플러그인을 빌드해서 넣기
 #   4. server/manual-plugins/ 의 jar(Citizens 등)를 넣기
-#   5. configs/ 의 기획 설정을 plugins/ 로 복사 (저장소가 기준 원본)
+#   5. configs/ 의 기획 설정을 plugins/ 로 복사 (저장소가 기준 원본), server/defaults/ 의 서버 설정 넣기
 #   6. server.properties 기본값 (베드락 채팅에 필요한 enforce-secure-profile=false 포함)
 #
 #  서버 폴더 기본값: server/run (Git 에 올라가지 않음)
@@ -50,6 +50,7 @@ mkdir -p "$RUN/plugins" "$HERE/manual-plugins"
 # ---------- 2. 내려받기 ----------
 while IFS='|' read -r file url hash; do
   case "$file" in ''|\#*) continue ;; esac
+  if [ -f "$HERE/manual-plugins/$file" ]; then say "$file 은(는) manual-plugins 의 것을 씁니다"; continue; fi
   if [ "$file" = "paper.jar" ]; then dest="$RUN/paper.jar"; else dest="$RUN/plugins/$file"; fi
   if [ -f "$dest" ] && [ "$(sha256 "$dest")" = "$hash" ]; then
     say "$file 이미 있음"
@@ -62,6 +63,7 @@ while IFS='|' read -r file url hash; do
   [ "$got" = "$hash" ] || { rm -f "$tmp"; die "$file SHA-256 불일치 (받은 값 $got). plugins.txt 를 확인하세요."; }
   mv "$tmp" "$dest"
 done < "$HERE/plugins.txt"
+rm -f "$RUN"/plugins/BetonQuest-*.jar   # 예전 자동 업데이트가 남긴 jar (BetonQuest.jar 와 겹침)
 
 # ---------- 3. 이 플러그인 빌드 ----------
 say "ishsMinecraftRpg 빌드 중..."
@@ -97,6 +99,14 @@ copy_tree BetonQuest/lang BetonQuest/lang -maxdepth 1 -name 'ko-KR.yml'
 copy_tree BetonQuest/QuestPackages/default BetonQuest/QuestPackages/default -name '*.yml' ! -name 'npcs_generated.yml'
 copy_tree MythicMobs/Mobs MythicMobs/Mobs -maxdepth 1 -name '*.yml'
 say "configs/ 설정을 plugins/ 로 복사"
+
+# 서버 설정 기본값: 이미 있으면 건드리지 않는다. 빠진 항목은 서버가 켜질 때 채운다
+copy_default() { # $1 server/defaults 의 파일, $2 서버 폴더 안의 위치
+  [ -f "$RUN/$2" ] && return 0
+  mkdir -p "$(dirname "$RUN/$2")"; cp "$HERE/defaults/$1" "$RUN/$2"; say "$2 기본값 넣음"
+}
+copy_default paper-global.yml config/paper-global.yml
+copy_default viaversion.yml plugins/ViaVersion/config.yml
 
 # ---------- 6. server.properties / eula ----------
 PROPS="$RUN/server.properties"
