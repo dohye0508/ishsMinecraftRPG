@@ -3,6 +3,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
 
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
 
 import org.bukkit.*;
 import org.bukkit.block.Block;
@@ -256,6 +257,11 @@ public final class FestivalRules implements Listener {
             }
             String team = game.settings().coreAt(b);
             if (team != null && b.getType() == Material.BEACON) {
+                // A skill aimed at an enemy beacon: SkillListener casts it and keeps the beacon closed.
+                SkillService skills = SkillService.get();
+                if (skills != null
+                        && skills.hotbar().isSkillItem(e.getItem())
+                        && !team.equals(game.match.team(p.getUniqueId()))) return;
                 e.setCancelled(true);
                 game.attack(p, team, p.getInventory().getItemInMainHand());
                 return;

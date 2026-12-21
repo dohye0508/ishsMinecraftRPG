@@ -87,10 +87,12 @@ public final class SkillListener implements Listener {
         if (!hotbar.isSkillItem(item)) return;
         Action a = event.getAction();
         if (a != Action.RIGHT_CLICK_AIR && a != Action.RIGHT_CLICK_BLOCK) return; // 왼클릭은 그대로 둔다
+        // 포털이나 자기 거점 신호기처럼 FestivalRules 가 먼저 처리한 클릭: 이동·수리만 하고 스킬은 쓰지 않는다
+        boolean handled = a == Action.RIGHT_CLICK_BLOCK && event.useInteractedBlock() == Event.Result.DENY;
         // 진주 던지기, 사과 먹기, 블록 설치 등 바닐라 사용을 모두 막는다
         event.setUseItemInHand(Event.Result.DENY);
         event.setUseInteractedBlock(Event.Result.DENY);
-        if (event.getHand() == EquipmentSlot.HAND) use(event.getPlayer());
+        if (event.getHand() == EquipmentSlot.HAND && !handled) use(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.LOW)

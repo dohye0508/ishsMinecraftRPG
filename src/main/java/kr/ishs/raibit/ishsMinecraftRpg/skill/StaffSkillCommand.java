@@ -1,6 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.skill;
 
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -38,7 +39,7 @@ public final class StaffSkillCommand implements CommandExecutor, TabCompleter {
         String op = args[0];
         Player target;
         if (args.length >= 2) {
-            target = Bukkit.getPlayerExact(args[1]);
+            target = BedrockSupport.findOnline(args[1]);
             if (target == null) {
                 Messages.send(sender, "skill.staff-not-found", "player", args[1]);
                 return true;

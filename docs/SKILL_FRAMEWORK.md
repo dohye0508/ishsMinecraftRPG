@@ -238,7 +238,7 @@ skillKey 는 `SkillDef.key()` ("LOGIC:proof") 입니다.
 |---|---|
 | `boolean isHostileTarget(Player caster, Player target)` | 공격/방해 스킬의 정당한 대상인지 (아래 조건 전부) |
 | `boolean isAlly(Player caster, Player target)` | 같은 동아리, 살아 있음, 관전 아님, 같은 월드 (본인 제외) |
-| `boolean isImmune(Player p)` | OP 또는 `ishsrpg.skill.immune` 권한 (기본값 op) |
+| `boolean isImmune(Player p)` | OP 또는 `ishsrpg.skill.immune` 권한 (기본값 op). 진행 중인 경기의 선수면 항상 false |
 | `boolean isProtected(Player p)` | `isImmune` 또는 안전 구역 안 |
 | `static boolean sameClub(Player a, Player b)` | |
 | `Player crosshair(Player caster, Location eye, Vector dir, double range)` | 레이캐스트 (블록에 막힘, 반지름 0.3) |
@@ -316,7 +316,7 @@ public interface ControlHandler {
 - **동아리 잠금**: 그 동아리원만 핫바 아이템을 받고 시전할 수 있습니다. 강제 시전만 예외입니다.
 - **플레이어만**: 대상 찾기는 플레이어만 돌려줍니다. 화염구는 몹/블록/걸린 액자에 피해가 없습니다.
 - **아군 피해 없음**: 같은 동아리는 `isHostileTarget` 이 false, `damage` 가 거부합니다. 근접 PvP 는 기존 `gameplay.yml` 규칙을 따릅니다.
-- **면역**: OP 와 `ishsrpg.skill.immune` (plugin.yml, 기본 op) 권한자는 공격·방해·조종 대상이 아닙니다.
+- **면역**: OP 와 `ishsrpg.skill.immune` (plugin.yml, 기본 op) 권한자는 공격·방해·조종 대상이 아닙니다. 단, 진행 중인 경기에 선수로 등록되어 있으면 다른 선수와 똑같이 대상이 됩니다.
 - **축제 PvP**: 위 8절. 학교 안에서 쓴 스킬(늦게 터지는 것, 화염구, 포탑 포함)은 사람과 거점에 피해가 없습니다. 조종은 매 틱 대상 규칙을 다시 확인해 대상이 학교에 들어가거나 경기가 끝나면 풀립니다.
 - **안전 구역**: `config.yml skills.safe-zones` 직육면체들(곰솔제 기본값은 없음 `[]`)과 인증 대기소. 안에서는 시전 불가(강제 시전 포함), 안의 플레이어는 대상 불가·방해 효과 불가, 조종은 들어가는 즉시 끝납니다. 코드: `MapConfig.isSafeZone(Location)`.
 - **조종 안전**: 위 9절.

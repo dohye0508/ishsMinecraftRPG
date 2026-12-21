@@ -73,6 +73,14 @@ class SafetyRulesTest {
         assertFalse(MapConfig.isSafeZone("world", 100000, 0, 100000));
     }
 
+    @Test
+    void staffAreImmuneOnlyWhileTheyAreNotPlayingInARunningMatch() {
+        assertTrue(SkillTargets.immune(true, false), "진행만 하는 운영진은 맞지 않는다");
+        assertFalse(SkillTargets.immune(true, true), "선수로 뛰는 OP 는 다른 선수와 똑같이 맞는다");
+        assertFalse(SkillTargets.immune(false, false));
+        assertFalse(SkillTargets.immune(false, true));
+    }
+
     // ===== 지형 안전 =====
 
     /** 기본은 공기, y=0 이 바닥인 평지. 원하는 칸만 바꿔 쓴다 */

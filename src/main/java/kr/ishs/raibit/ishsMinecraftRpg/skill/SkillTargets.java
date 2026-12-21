@@ -31,7 +31,7 @@ import java.util.function.Supplier;
  * <ul>
  *   <li>시전자 본인이 아니고, 접속 중이고, 살아 있고, 같은 월드에 있다</li>
  *   <li>관전/크리에이티브 모드가 아니다</li>
- *   <li>OP 나 ishsrpg.skill.immune 권한자가 아니다</li>
+ *   <li>OP 나 ishsrpg.skill.immune 권한자가 아니다 (진행 중인 경기에 선수로 뛰는 동안에는 예외 없이 대상이 된다)</li>
  *   <li>안전 구역(인증 대기소 포함) 안에 있지 않다</li>
  *   <li>대상 지정 불가(UNTARGETABLE) 상태가 아니다</li>
  *   <li>시전자와 같은 동아리가 아니다 (아군 피해 없음). gameplay.yml 의 rules.pvp.require-club 이 켜져 있으면 동아리가 있어야 한다</li>
@@ -56,9 +56,14 @@ public final class SkillTargets {
         this.festival = festival == null ? () -> null : festival;
     }
 
-    /** OP 이거나 면역 권한이 있는지 */
+    /** OP 이거나 면역 권한이 있는지. 진행 중인 경기의 선수는 권한이 있어도 면역이 아니다 (운영진이 선수로 뛰면 똑같이 맞는다) */
     public boolean isImmune(Player p) {
-        return p.isOp() || p.hasPermission(IMMUNE_PERMISSION);
+        FestivalGame f = festival.get();
+        return immune(p.isOp() || p.hasPermission(IMMUNE_PERMISSION), f != null && f.playing(p));
+    }
+
+    static boolean immune(boolean staff, boolean inMatch) {
+        return staff && !inMatch;
     }
 
     /** 면역이거나 안전 구역 안에 있는지 (방해 효과를 걸 수 없는 상태) */

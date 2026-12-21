@@ -86,5 +86,5 @@ permissions:
     description: 스태프 스킬 키트를 받고 /스태프스킬 을 쓸 수 있습니다 (동아리와 상관없이 RAIBIT 스킬 9개 전부, 해금 시간 없음)
     default: op
   ishsrpg.skill.immune:
-    description: 다른 플레이어의 공격/방해 스킬 대상이 되지 않습니다 (조종, 침묵, 빙결, 해킹 화면, 스킬 피해 모두)
+    description: 다른 플레이어의 공격/방해 스킬 대상이 되지 않습니다 (조종, 침묵, 빙결, 해킹 화면, 스킬 피해 모두). 진행 중인 경기의 선수에게는 적용되지 않습니다
     default: op

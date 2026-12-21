@@ -57,7 +57,7 @@ public final class MapConfig {
     /** 조종/밀치기로 움직일 때 허용하는 최대 낙차(블록). 이보다 높은 곳에서 떨어질 방향이면 수평 이동을 멈춘다 */
     public static int controlMaxDrop = 4;
     /** true 면 아직 레벨이 모자란 스킬도 핫바에 잠긴 상태로 보여 준다 */
-    public static boolean showLockedSkills = false;
+    public static boolean showLockedSkills = true;
     /** 스킬 문구를 액션바에 띄운 뒤, 평소 HP/MP 액션바가 다시 덮어쓰기까지 기다리는 시간(초) */
     public static double skillActionBarSeconds = 1.5;
 
@@ -105,7 +105,7 @@ public final class MapConfig {
         safeZones = kr.ishs.raibit.ishsMinecraftRpg.skill.SafeZone.parseList(c.getMapList("skills.safe-zones"), log);
         controlImmunitySeconds = Math.max(0.0, c.getDouble("skills.control-immunity-seconds", 30.0));
         controlMaxDrop = Math.max(0, c.getInt("skills.control-max-drop", 4));
-        showLockedSkills = c.getBoolean("skills.show-locked-skills", false);
+        showLockedSkills = c.getBoolean("skills.show-locked-skills", true);
         skillActionBarSeconds = Math.max(0.0, c.getDouble("skills.action-bar-seconds", 1.5));
     }
 
