@@ -55,7 +55,7 @@ public class AuthCommand implements CommandExecutor, TabCompleter {
             }
         } else {
             // 재인증 시작
-            authManager.startAuth(player);
+            if (!authManager.reopenLoginForm(player)) authManager.startAuth(player);
         }
     }
 

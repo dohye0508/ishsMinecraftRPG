@@ -54,6 +54,12 @@ public class AuthManager {
     /** UUID → 인증 실패 횟수 */
     private final Map<UUID, Integer> failCount = new ConcurrentHashMap<>();
 
+    /** 로그인하지 않고 닫힌 창을 저절로 다시 띄우는 횟수. 느린 기기에서는 창이 떠 보지도 못하고 닫히는 일이 있다 */
+    static final int MAX_AUTO_REOPEN = 2;
+
+    /** UUID → 닫힌 로그인 창을 저절로 다시 띄운 횟수 */
+    private final Map<UUID, Integer> formReopens = new ConcurrentHashMap<>();
+
     private final NamespacedKey returnWorld;
     private final NamespacedKey returnPosition;
 
@@ -90,6 +96,7 @@ public class AuthManager {
         }
         authSteps.put(uuid, AuthStep.WAITING_ID);
         pendingUserId.remove(uuid);
+        formReopens.remove(uuid);
         failCount.putIfAbsent(uuid, 0);
 
         // 대기 중 연결이 끊기거나 서버를 재시작해도 첫 접속 때의 복귀 지점을 유지한다.
@@ -143,8 +150,10 @@ public class AuthManager {
                 Messages.get("auth.form.title"), Messages.get("auth.form.intro"),
                 Messages.get("auth.form.id"), Messages.get("auth.form.id-hint"),
                 Messages.get("auth.form.password"), Messages.get("auth.form.password-hint"));
+        long sentAt = System.currentTimeMillis();
         boolean sent = BedrockSupport.sendLoginForm(plugin, player, text,
                 (id, pw) -> {
+                    logForm(player, "제출", sentAt);
                     AuthStep now = authSteps.get(uuid);
                     if (!player.isOnline() || now == null || now == AuthStep.AUTHENTICATED || now == AuthStep.VERIFYING) return;
                     if (id.isBlank() || pw.isBlank()) {
@@ -155,13 +164,55 @@ public class AuthManager {
                     submitCredentials(player, id.trim(), pw);
                 },
                 () -> {
+                    logForm(player, "닫힘", sentAt);
                     AuthStep now = authSteps.get(uuid);
-                    if (player.isOnline() && now != null && now != AuthStep.AUTHENTICATED && now != AuthStep.VERIFYING) {
+                    if (!player.isOnline() || now == null || now == AuthStep.AUTHENTICATED || now == AuthStep.VERIFYING) return;
+                    int reopened = formReopens.getOrDefault(uuid, 0);
+                    if (shouldReopen(now, reopened)) {
+                        formReopens.put(uuid, reopened + 1);
+                        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                            // 그 사이 채팅으로 아이디를 입력하기 시작했으면 방해하지 않는다
+                            if (authSteps.get(uuid) == AuthStep.WAITING_ID) openLoginForm(player);
+                        }, 40L);
+                    } else {
                         Messages.send(player, "auth.form.closed");
                     }
                 });
-        if (!sent) Messages.send(player, "auth.prompt");
+        if (sent) {
+            plugin.getLogger().info("[Bedrock] 로그인 창 보냄: " + player.getName());
+        } else {
+            Messages.send(player, "auth.prompt");
+        }
         return sent;
+    }
+
+    /** 닫힌 로그인 창을 저절로 다시 띄울지. 채팅으로 입력하는 중이거나 이미 여러 번 띄웠으면 그대로 둔다 */
+    static boolean shouldReopen(AuthStep step, int reopened) {
+        return step == AuthStep.WAITING_ID && reopened < MAX_AUTO_REOPEN;
+    }
+
+    private void logForm(Player player, String what, long sentAt) {
+        plugin.getLogger().info("[Bedrock] 로그인 창 " + what + ": " + player.getName()
+                + " (" + (System.currentTimeMillis() - sentAt) + "ms)");
+    }
+
+    /**
+     * /인증: 이미 인증 대기 중인 베드락/교육용 플레이어면 대기소로 다시 옮기지 않고 창만 바로 다시 띄운다.
+     * @return 창을 띄우기로 했으면 true
+     */
+    public boolean reopenLoginForm(Player player) {
+        UUID uuid = player.getUniqueId();
+        AuthStep step = authSteps.get(uuid);
+        if (!BedrockConfig.loginForm || step == null || step == AuthStep.AUTHENTICATED || step == AuthStep.VERIFYING
+                || !BedrockSupport.typeOf(player).isBedrockFamily()) {
+            return false;
+        }
+        pendingUserId.remove(uuid);
+        formReopens.remove(uuid);
+        authSteps.put(uuid, AuthStep.WAITING_ID);
+        // 채팅 화면이 닫힌 뒤에 띄운다. 다른 화면이 열려 있으면 베드락이 창을 버린다
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> openLoginForm(player), 10L);
+        return true;
     }
 
     /** 교육용 에디션 학교 계정 자동 인증 (리로스쿨 대신 Microsoft 365 학교 계정을 믿는다) */
@@ -347,6 +398,7 @@ public class AuthManager {
         UUID uuid = player.getUniqueId();
         authSteps.remove(uuid);
         pendingUserId.remove(uuid);
+        formReopens.remove(uuid);
         failCount.remove(uuid);
         // 인증 데이터는 유지 (재접속 시 재인증 필요하므로 제거)
         authenticatedPlayers.remove(uuid);
