@@ -220,32 +220,74 @@ public final class FestivalRules implements Listener {
     public void interact(PlayerInteractEvent e) {
         if (!e.getAction().isRightClick()) return;
         Player p = e.getPlayer();
-        if (FestivalGame.isMain(p.getWorld())
+        boolean main = FestivalGame.isMain(p.getWorld());
+        if (main
                 && game.playing(p)
                 && (e.getMaterial() == Material.ENDER_PEARL
                         || e.getMaterial() == Material.CHORUS_FRUIT)) {
             e.setUseItemInHand(Event.Result.DENY);
         }
         String itemId = CustomItems.getId(e.getItem());
-        if (itemId != null
-                && (game.settings().weapons.containsKey(itemId)
-                        || game.settings().legendary.contains(itemId)))
+        boolean siegeItem =
+                itemId != null
+                        && (game.settings().weapons.containsKey(itemId)
+                                || game.settings().legendary.contains(itemId));
+        boolean opensBlock = false;
+        if (siegeItem) {
             e.setUseItemInHand(Event.Result.DENY);
-        if (e.getHand() != EquipmentSlot.HAND
-                || e.getAction() != Action.RIGHT_CLICK_BLOCK
-                || e.getClickedBlock() == null) return;
-        Block b = e.getClickedBlock();
-        if (!FestivalGame.isMain(b.getWorld()) || builder(p)) return;
-        if (game.settings().portal.at(b) && b.getType() == Material.LODESTONE) {
-            e.setCancelled(true);
-            game.portal(p);
-            return;
+            Block clicked = e.getAction() == Action.RIGHT_CLICK_BLOCK ? e.getClickedBlock() : null;
+            if (clicked != null && takesHeldItem(clicked.getType()))
+                e.setUseInteractedBlock(Event.Result.DENY);
+            else opensBlock = clicked != null && clicked.getType().isInteractable();
         }
-        String team = game.settings().coreAt(b);
-        if (team != null && b.getType() == Material.BEACON) {
-            e.setCancelled(true);
-            game.attack(p, team, p.getInventory().getItemInMainHand());
+        if (e.getHand() != EquipmentSlot.HAND) return;
+        boolean isBuilder = builder(p);
+        if (e.getAction() == Action.RIGHT_CLICK_BLOCK && e.getClickedBlock() != null) {
+            Block b = e.getClickedBlock();
+            if (!FestivalGame.isMain(b.getWorld()) || isBuilder) return;
+            if (game.settings().portal.at(b) && b.getType() == Material.LODESTONE) {
+                e.setCancelled(true);
+                game.portal(p);
+                return;
+            }
+            String team = game.settings().coreAt(b);
+            if (team != null && b.getType() == Material.BEACON) {
+                e.setCancelled(true);
+                game.attack(p, team, p.getInventory().getItemInMainHand());
+                return;
+            }
         }
+        if (main
+                && !isBuilder
+                && !opensBlock
+                && itemId != null
+                && game.settings().weapons.containsKey(itemId)) {
+            if (game.siege.useAimed(p, e.getItem())) e.setCancelled(true);
+        }
+    }
+
+    /** Blocks whose right-click would swallow or convert a held club item. */
+    static boolean takesHeldItem(Material type) {
+        String name = type.name();
+        return name.contains("CAULDRON")
+                || name.endsWith("SHELF")
+                || name.startsWith("POTTED_")
+                || name.endsWith("CAMPFIRE")
+                || Set.of(
+                                "COMPOSTER",
+                                "DECORATED_POT",
+                                "CHISELED_BOOKSHELF",
+                                "FLOWER_POT",
+                                "JUKEBOX",
+                                "LECTERN",
+                                "BEEHIVE",
+                                "BEE_NEST",
+                                "RESPAWN_ANCHOR",
+                                "END_PORTAL_FRAME",
+                                "VAULT",
+                                "TRIAL_SPAWNER",
+                                "SPAWNER")
+                        .contains(name);
     }
 
     private NamespacedKey bridgeKey(Block b) {
@@ -464,6 +506,7 @@ public final class FestivalRules implements Listener {
         Player p = e.getEntity();
         game.cancelRecall(p);
         if (!game.match.playing(p.getUniqueId())) return;
+        String team = game.match.team(p.getUniqueId());
         boolean eliminated = game.match.death(p.getUniqueId());
         e.setKeepInventory(true);
         e.setKeepLevel(true);
@@ -478,7 +521,10 @@ public final class FestivalRules implements Listener {
         keepPersonalInputs(e);
         if (eliminated) {
             p.sendMessage("마지막 목숨을 잃었습니다. 관전으로 전환합니다.");
+            Bukkit.broadcastMessage(p.getName() + " (" + team + ")님이 마지막 목숨을 잃었습니다.");
+            if (!game.match.alive(team)) Bukkit.broadcastMessage(team + " 동아리가 탈락했습니다.");
             game.announceWinner();
+            game.siege.refresh();
         }
     }
 
