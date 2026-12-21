@@ -1,5 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.skill.club;
 
+import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
+import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.PassiveContext;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.PassiveSkillHandler;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillContext;
@@ -223,7 +225,10 @@ public final class LottolSkills {
                 VAMPIRES.remove(attacker.getUniqueId(), v);
                 return;
             }
-            double amount = lifesteal(event.getFinalDamage(), v.ratio());
+            // 남은 HP 보다 큰 피해(오버킬)는 실제로 깎인 만큼만 센다 (StatListener 가 이 다음에 커스텀 HP 를 깎는다)
+            PlayerData vd = PlayerManager.getInstance().getPlayerData(victim.getUniqueId());
+            double landed = vd == null ? 0 : Math.min(event.getFinalDamage(), Math.max(0, vd.getCurrentHp()));
+            double amount = lifesteal(landed, v.ratio());
             if (amount <= 0 || attacker.isDead()) return;
             double healed = v.ctx().heal(attacker, amount);
             if (healed > 0) v.ctx().actionBar(attacker, "vampirism-heal", "amount", SkillService.format(Math.round(healed * 10) / 10.0));

@@ -62,6 +62,7 @@ public final class StaffSkillCommand implements CommandExecutor, TabCompleter {
                 }
                 service.setStaffKit(target, true);
                 Messages.send(sender, "skill.staff-given", "player", target.getName());
+                if (!service.hasStaffKit(target)) Messages.send(sender, "skill.staff-participant", "player", target.getName());
                 if (target != sender) Messages.send(target, "skill.staff-received");
             }
             case "회수", "take", "off" -> {
@@ -69,7 +70,8 @@ public final class StaffSkillCommand implements CommandExecutor, TabCompleter {
                 Messages.send(sender, "skill.staff-taken", "player", target.getName());
                 if (target != sender) Messages.send(target, "skill.staff-removed");
             }
-            case "확인", "status" -> Messages.send(sender, service.hasStaffKit(target) ? "skill.staff-status-on" : "skill.staff-status-off",
+            case "확인", "status" -> Messages.send(sender, service.hasStaffKit(target) ? "skill.staff-status-on"
+                            : service.hasStaffKitFlag(target) ? "skill.staff-participant" : "skill.staff-status-off",
                     "player", target.getName());
             default -> Messages.send(sender, "skill.staff-usage");
         }

@@ -318,6 +318,7 @@ skill:
   staff-removed: "&e스태프 스킬 키트가 회수되었습니다."
   staff-status-on: "&a{player}: 스태프 스킬 키트 사용 중"
   staff-status-off: "&7{player}: 스태프 스킬 키트 없음"
+  staff-participant: "&e{player} 은(는) 지금 경기 참가자라 동아리 스킬을 씁니다. 경기가 끝나고 초기화되면 스태프 키트로 바뀝니다."
 
 
 # ---- 다른 플러그인(PlaceholderAPI, BetonQuest 등)에 넘겨 주는 값 ----

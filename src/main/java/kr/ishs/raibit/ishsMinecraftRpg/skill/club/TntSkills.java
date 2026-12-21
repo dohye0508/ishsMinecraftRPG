@@ -94,6 +94,7 @@ public final class TntSkills {
             Player caster = ctx.caster();
             if (!caster.isOnline() || caster.getWorld() != center.getWorld()) return;
             SkillEffects.particle(center, particle, particleCount, radius / 2);
+            if (ctx.castAtSchool()) return; // 학교에서 쓴 연막은 보이기만 하고 아무에게도 걸리지 않는다
             for (Player t : ctx.targets().hostilesInRadius(caster, center, radius)) {
                 for (PotionEffect pe : list) t.addPotionEffect(pe);
                 if (damage > 0) ctx.damage(t, damage);

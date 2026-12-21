@@ -167,10 +167,20 @@ public final class SkillService {
         return plugin.festival();
     }
 
-    /** p 가 스태프 키트를 켜 두었고 스태프 권한이 있는지 */
+    /**
+     * p 가 스태프 키트를 켜 두었고 스태프 권한이 있는지. 진행 중인 경기의 참가자(동아리 팀으로 등록됨)는 스태프 키트 대신
+     * 자기 동아리 스킬을 쓴다: 경기 편과 스킬 편이 어긋나지 않게 (경기가 끝나고 초기화되면 다시 스태프 키트).
+     */
     public boolean hasStaffKit(Player p) {
-        return p.hasPermission(STAFF_PERMISSION)
-                && p.getPersistentDataContainer().has(staffKitKey, PersistentDataType.BYTE);
+        if (!p.hasPermission(STAFF_PERMISSION)
+                || !p.getPersistentDataContainer().has(staffKitKey, PersistentDataType.BYTE)) return false;
+        FestivalGame f = festival();
+        return f == null || f.match.team(p.getUniqueId()) == null;
+    }
+
+    /** /스태프스킬 로 받은 표시가 있는지 (경기 참가 중이라 지금은 동아리 스킬을 쓰고 있어도 true) */
+    public boolean hasStaffKitFlag(Player p) {
+        return p.getPersistentDataContainer().has(staffKitKey, PersistentDataType.BYTE);
     }
 
     /** 스태프 키트 켜기/끄기 (플레이어 데이터에 저장되어 다시 접속해도 남는다). 핫바를 바로 다시 맞춘다 */

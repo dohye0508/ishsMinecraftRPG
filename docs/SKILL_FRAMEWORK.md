@@ -39,7 +39,7 @@ skills:
     tier: signature            # basic / signature / ultimate. 없으면 언제나 쓸 수 있음 (스태프 키트)
     mana: 25                   # 기본 0
     cooldown: 8                # 초, 소수 가능, 기본 0. 스킬마다 따로
-    damage-cap: 48             # 한 번 쓸 때 한 사람에게 줄 수 있는 피해 합계 (SkillContext.damage 가 자름). 0 = 직접 피해 없음
+    damage-cap: 48             # 한 번 쓸 때 한 사람에게 줄 수 있는 피해 합계 (SkillContext.damage 가 자름). 0 이나 없음 = 상한 없음 (직접 피해가 없는 스킬에만. 축제 동아리의 피해 스킬은 SkillBalanceTest 가 상한을 요구)
     hit-effects:               # 피해가 들어간 상대에게 한 번 거는 해로운 효과 (SkillService.applyHitEffects)
       - {effect: SLOWNESS, seconds: 3, level: 2}
     type: logic_proof          # SkillRegistry 에 등록한 이름 (대소문자 무시)
@@ -362,6 +362,7 @@ class LogicSkillsTest {
 
 - 플레이어가 쓰는 스킬 묶음을 **키트**라고 합니다 (`SkillService.kitOf`). 보통은 자기 동아리 파일입니다.
 - `staff-kit: true` 인 파일(`raibit.yml`)은 **스태프 키트**입니다. 그 동아리원에게는 주지 않고, `/스태프스킬 지급 <이름>` 으로 받은 스태프(`ishsrpg.skill.staff`, 기본 OP)에게 동아리와 상관없이 줍니다. 표시는 플레이어 PDC(`staff_skill_kit`)에 남고, 권한이 없어지면 키트도 사라집니다.
+- 진행 중인 경기에 참가자로 등록된 스태프는 스태프 키트 대신 자기 동아리 스킬을 씁니다 (경기 편과 스킬 편이 어긋나지 않게). `/축제 초기화` 뒤에 다시 스태프 키트가 됩니다.
 - 스태프 키트는 등급이 없어(해금 시간 없음) 모두 쓸 수 있고, 같은 칸 전환(Shift+우클릭)을 허용합니다. 패시브도 스태프 키트 것이 적용됩니다.
 - 안전 규칙은 같습니다. 경기 참가자가 아닌 스태프는 축제 월드에서 참가자를 공격·방해·조종할 수 없습니다 (`canHarm` 은 공격자도 참가자여야 함).
 

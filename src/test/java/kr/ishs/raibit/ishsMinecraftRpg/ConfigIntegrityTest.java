@@ -121,6 +121,7 @@ class ConfigIntegrityTest {
         put("skill.staff-taken", "player");
         put("skill.staff-status-on", "player");
         put("skill.staff-status-off", "player");
+        put("skill.staff-participant", "player");
         put("skill.wrong-club", "club");
         put("skill.no-target", "range");
         put("skill.cycled", "skill");
