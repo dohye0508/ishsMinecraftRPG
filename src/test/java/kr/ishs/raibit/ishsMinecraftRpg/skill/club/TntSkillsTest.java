@@ -70,13 +70,13 @@ class TntSkillsTest {
         TntSkills.register(r);
 
         assertEquals(3, f.skills.size());
-        assertSkill(f, r, "fireball", "tnt_fireball", SkillTier.BASIC, 6,
+        assertSkill(f, r, "fireball", "tnt_fireball", SkillTier.BASIC, 5,
                 "speed", "radius", "damage", "sound", "sound-volume");
-        assertSkill(f, r, "smoke", "tnt_smoke", SkillTier.SIGNATURE, 7,
+        assertSkill(f, r, "smoke", "tnt_smoke", SkillTier.SIGNATURE, 6,
                 "range", "radius", "duration-seconds", "pulse-seconds", "damage", "effect-seconds",
                 "effects.blindness.type", "effects.blindness.level", "effects.darkness.type", "effects.darkness.level",
                 "particle", "particle-count", "sound", "sound-volume");
-        assertSkill(f, r, "chain_reaction", "tnt_chain_reaction", SkillTier.ULTIMATE, 8,
+        assertSkill(f, r, "chain_reaction", "tnt_chain_reaction", SkillTier.ULTIMATE, 7,
                 "range", "explosions", "interval-seconds", "radius", "damage", "base-damage",
                 "particle", "particle-count", "sound", "sound-volume");
 

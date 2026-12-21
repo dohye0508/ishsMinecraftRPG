@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * QUASAR / PLUTONIUM 테스트가 함께 쓰는 yml 검사. 수치 자체는 기획팀이 바꿀 수 있으므로 검사하지 않고,
- * 항목이 모두 있고 형식이 맞는지(칸, 해금 레벨, 마나, 쿨타임, type 등록, params 키, 문구 키, 효과음/파티클 이름)만 본다.
+ * 항목이 모두 있고 형식이 맞는지(칸, 등급, 마나, 쿨타임, type 등록, params 키, 문구 키, 효과음/파티클 이름)만 본다.
  */
 final class QuasarPlutoniumTestSupport {
 

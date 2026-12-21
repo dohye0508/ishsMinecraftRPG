@@ -107,8 +107,8 @@ class SkillBalanceTest {
     }
 
     @Test
-    void everyFestivalClubHasOneSkillPerTierInSlotsSixToEight() {
-        Map<SkillTier, Integer> slot = new EnumMap<>(Map.of(SkillTier.BASIC, 6, SkillTier.SIGNATURE, 7, SkillTier.ULTIMATE, 8));
+    void everyFestivalClubHasOneSkillPerTierOnNumberKeysSixToEight() {
+        Map<SkillTier, Integer> slot = new EnumMap<>(Map.of(SkillTier.BASIC, 5, SkillTier.SIGNATURE, 6, SkillTier.ULTIMATE, 7));
         for (String club : FestivalMatch.TEAMS) {
             ClubSkillFile f = load(club);
             assertFalse(f.staffKit, club);
@@ -117,7 +117,7 @@ class SkillBalanceTest {
             for (SkillDef s : f.skills.values()) {
                 assertNotNull(s.tier, s.key() + " tier");
                 assertTrue(byTier.put(s.tier, s) == null, club + " 에 " + s.tier + " 가 둘");
-                assertEquals(slot.get(s.tier), s.slot, s.key() + " 칸 (기본기 6, 특수기 7, 궁극기 8)");
+                assertEquals(slot.get(s.tier), s.slot, s.key() + " 칸 (숫자키 6·7·8 = slot 5·6·7)");
             }
         }
     }

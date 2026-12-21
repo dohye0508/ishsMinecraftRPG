@@ -30,12 +30,12 @@ class LottolSkillsTest {
         LottolSkills.register(r);
 
         assertEquals(3, f.skills.size());
-        assertSkill(f, r, "photosynthesis", "lottol_photosynthesis", SkillTier.BASIC, 6,
+        assertSkill(f, r, "photosynthesis", "lottol_photosynthesis", SkillTier.BASIC, 5,
                 "heal", "regen-seconds", "regen-level", "particle", "particle-count", "sound", "sound-volume");
-        assertSkill(f, r, "vampirism", "lottol_vampirism", SkillTier.SIGNATURE, 7,
+        assertSkill(f, r, "vampirism", "lottol_vampirism", SkillTier.SIGNATURE, 6,
                 "drain-radius", "damage", "drain-heal-ratio", "drain-particle", "base-damage",
                 "duration-seconds", "lifesteal-ratio", "sound", "sound-volume");
-        assertSkill(f, r, "mitosis", "lottol_mitosis", SkillTier.ULTIMATE, 8,
+        assertSkill(f, r, "mitosis", "lottol_mitosis", SkillTier.ULTIMATE, 7,
                 "radius", "heal", "regen-seconds", "regen-level", "enemy-effect-seconds", "enemy-effects.poison.type",
                 "particle", "particle-count", "sound", "sound-volume");
 

@@ -81,14 +81,14 @@ class WinSkillsTest {
         SkillDef shock = f.skills.get("shockwave");
         assertEquals("earthquake", shock.type);
         assertEquals(SkillTier.BASIC, shock.tier);
-        assertEquals(6, shock.slot);
+        assertEquals(5, shock.slot);
         SkillDef cansat = f.skills.get("cansat");
         assertEquals(SkillTier.SIGNATURE, cansat.tier);
-        assertEquals(7, cansat.slot);
+        assertEquals(6, cansat.slot);
         assertTrue(cansat.params.has("base-damage"), "캔위성은 거점 피해 스킬");
         SkillDef momentum = f.skills.get("momentum");
         assertEquals(SkillTier.ULTIMATE, momentum.tier);
-        assertEquals(8, momentum.slot);
+        assertEquals(7, momentum.slot);
         assertEquals(10, momentum.params.getTicks("dash-seconds", 0));
 
         SkillParams inertia = f.passives.get("inertia").params;

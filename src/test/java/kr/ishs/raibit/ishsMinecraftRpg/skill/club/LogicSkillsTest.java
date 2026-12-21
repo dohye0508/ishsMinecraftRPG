@@ -76,16 +76,16 @@ class LogicSkillsTest {
         ClubSkillFile f = load(new ArrayList<>());
         SkillDef roulette = f.skills.get("logino_roulette");
         assertEquals(SkillTier.BASIC, roulette.tier);
-        assertEquals(6, roulette.slot);
+        assertEquals(5, roulette.slot);
         assertEquals(200, roulette.params.getTicks("window-seconds", 0));
         SkillDef formation = f.skills.get("formation_break");
         assertEquals(SkillTier.SIGNATURE, formation.tier);
-        assertEquals(7, formation.slot);
+        assertEquals(6, formation.slot);
         assertFalse(formation.hitEffects.isEmpty(), "진형 파괴는 약화 효과를 건다");
         assertTrue(formation.params.has("base-damage"), "진형 파괴는 거점 피해 스킬");
         SkillDef reductio = f.skills.get("reductio");
         assertEquals(SkillTier.ULTIMATE, reductio.tier);
-        assertEquals(8, reductio.slot);
+        assertEquals(7, reductio.slot);
         assertEquals(1.0, reductio.params.getDouble("reflect-ratio", 0));
     }
 
