@@ -20,6 +20,10 @@ import org.bukkit.potion.PotionEffectTypeCategory;
 import java.util.*;
 
 public final class FestivalRules implements Listener {
+    /** Player data key of the items kept through a death until there is room for them. */
+    static final String KEPT_ITEMS = "festival_kept_items";
+    /** Chunk data keys marking bridge blocks players placed: {@code bridge_<x>_<y>_<z>}, x and z within the chunk. */
+    static final String BRIDGE = "bridge_";
     private final FestivalGame game;
     private final NamespacedKey schoolShot;
     private final NamespacedKey shotOwner;
@@ -29,7 +33,7 @@ public final class FestivalRules implements Listener {
         this.game = game;
         schoolShot = new NamespacedKey(game.plugin, "school_shot");
         shotOwner = new NamespacedKey(game.plugin, "festival_shooter");
-        keptItems = new NamespacedKey(game.plugin, "festival_kept_items");
+        keptItems = new NamespacedKey(game.plugin, KEPT_ITEMS);
     }
 
     private boolean builder(Player p) {
@@ -292,7 +296,7 @@ public final class FestivalRules implements Listener {
 
     private NamespacedKey bridgeKey(Block b) {
         return new NamespacedKey(
-                game.plugin, "bridge_" + (b.getX() & 15) + "_" + b.getY() + "_" + (b.getZ() & 15));
+                game.plugin, BRIDGE + (b.getX() & 15) + "_" + b.getY() + "_" + (b.getZ() & 15));
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)

@@ -42,7 +42,7 @@ public final class FestivalSiege implements Listener {
                     "PLUTONIUM", BossBar.Color.WHITE,
                     "LOGIC", BossBar.Color.BLUE,
                     "LOTTOL", BossBar.Color.GREEN);
-    private static final Map<String, NamedTextColor> TEXT =
+    static final Map<String, NamedTextColor> TEXT =
             Map.of(
                     "WIN", NamedTextColor.RED,
                     "QUASAR", NamedTextColor.LIGHT_PURPLE,
@@ -627,6 +627,13 @@ public final class FestivalSiege implements Listener {
         }
         if (match.phase() == FestivalMatch.Phase.FINISHED)
             return Component.text("우승 " + match.winner() + "  ", NamedTextColor.GOLD).append(line.build());
+        if (match.running() && match.endsAt() > 0) {
+            long left = (Math.max(0, match.endsAt() - System.currentTimeMillis()) + 999) / 1000;
+            return Component.text(
+                            "⏱ " + FestivalGame.clock(left) + "  ",
+                            left <= 60 ? NamedTextColor.RED : NamedTextColor.WHITE)
+                    .append(line.build());
+        }
         return line.build();
     }
 
@@ -661,6 +668,13 @@ public final class FestivalSiege implements Listener {
     public void quit(PlayerQuitEvent e) {
         BossBar had = shown.remove(e.getPlayer().getUniqueId());
         if (had != null) e.getPlayer().hideBossBar(had);
+    }
+
+    /** Round reset: remove charges and carts and forget every base's cooldowns and locks. */
+    void clear() {
+        shutdown();
+        guard.clear();
+        lastAlert.clear();
     }
 
     /** Plugin disable: remove charges and carts still in the world and take the bars down. */

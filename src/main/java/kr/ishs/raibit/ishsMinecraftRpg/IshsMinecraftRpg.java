@@ -82,6 +82,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getServer().getPluginManager().registerEvents(festival.siege, this);
         getServer().getPluginManager().registerEvents(festival.quests, this);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
+            festival.tick();
             festival.siege.refresh();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (!festival.auth(p)) continue;
