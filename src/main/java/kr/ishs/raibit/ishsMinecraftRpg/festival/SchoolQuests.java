@@ -24,8 +24,14 @@ import java.util.*;
 
 /** School NPCs open these repeatable delivery quests from their BetonQuest conversations. */
 public final class SchoolQuests implements CommandExecutor, Listener {
-    private record Offer(
-            String station, String team, String result, String story, Map<String, Integer> cost) {}
+    /** {@code limit} says how often a team or player may complete it in one round. */
+    record Offer(
+            String station,
+            String team,
+            String result,
+            String story,
+            Map<String, Integer> cost,
+            SchoolSupply.Limit limit) {}
 
     private record Menu(String station, List<Offer> offers) {}
 
@@ -33,6 +39,10 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     private final NamespacedKey acceptedQuests;
     private final Map<UUID, Menu> open = new HashMap<>();
     private List<Offer> offers = List.of();
+    /** School special resources, each with the NPC station that makes it. */
+    private Map<String, String> special = Map.of();
+    /** Round seconds at the previous tick, to announce each quest opening once; -1 when unknown. */
+    private long lastElapsed = -1;
 
     SchoolQuests(FestivalGame game) {
         this.game = game;
@@ -40,6 +50,17 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     }
 
     public void load(FileConfiguration config, Set<String> itemIds, Set<String> stationIds) {
+        List<Offer> next = parse(config, itemIds, stationIds);
+        special = specialResources(config, next, itemIds);
+        offers = next;
+        for (UUID id : List.copyOf(open.keySet())) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) p.closeInventory();
+        }
+        open.clear();
+    }
+
+    static List<Offer> parse(ConfigurationSection config, Set<String> itemIds, Set<String> stationIds) {
         List<Offer> next = new ArrayList<>();
         ConfigurationSection all = config.getConfigurationSection("quests");
         if (all == null)
@@ -65,7 +86,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 cost.put(id, n);
             }
             if (cost.isEmpty()) throw new IllegalArgumentException("의뢰 재료 누락 " + result);
-            next.add(new Offer(station, team, result, s.getString("story", ""), cost));
+            next.add(new Offer(station, team, result, s.getString("story", ""), cost, SchoolSupply.Limit.read(s, result)));
         }
         for (String team : FestivalMatch.TEAMS) {
             Map<String, Integer> slots = new HashMap<>();
@@ -76,12 +97,42 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                             "학교 의뢰 창의 54칸을 초과했습니다: " + offer.station + " / " + team);
             }
         }
-        offers = List.copyOf(next);
-        for (UUID id : List.copyOf(open.keySet())) {
-            Player p = Bukkit.getPlayer(id);
-            if (p != null) p.closeInventory();
+        return List.copyOf(next);
+    }
+
+    /**
+     * Reads {@code special-resources}: items made only by a shared school quest from wild materials.
+     * Returns each one with the station that makes it, in the listed order.
+     */
+    static Map<String, String> specialResources(ConfigurationSection config, List<Offer> offers, Set<String> itemIds) {
+        if (config.contains("special-resources") && !config.isList("special-resources"))
+            throw new IllegalArgumentException("special-resources 는 [아이템ID, ...] 처럼 대괄호 목록으로 적습니다");
+        Map<String, String> out = new LinkedHashMap<>();
+        for (String id : config.getStringList("special-resources")) {
+            if (!itemIds.contains(id)) throw new IllegalArgumentException("special-resources 의 아이템이 items.yml 에 없습니다: " + id);
+            Offer made = offers.stream().filter(o -> o.result.equals(id)).findFirst().orElse(null);
+            if (made == null)
+                throw new IllegalArgumentException("특수 자원 " + id + " 를 주는 학교 의뢰가 quests 에 없습니다");
+            if (!made.team.isEmpty())
+                throw new IllegalArgumentException("특수 자원 " + id + " 의뢰는 모든 동아리가 받을 수 있어야 합니다 (team 을 지우세요)");
+            for (String ingredient : made.cost.keySet())
+                if (Material.getMaterial(ingredient) == null)
+                    throw new IllegalArgumentException("특수 자원 " + id + " 의 재료는 야생 재료(대문자)만 씁니다: " + ingredient);
+            if (out.put(id, made.station) != null)
+                throw new IllegalArgumentException("special-resources 에 같은 아이템이 두 번 있습니다: " + id);
         }
-        open.clear();
+        return Collections.unmodifiableMap(out);
+    }
+
+    /** Pacing recipes for every quest, for {@link PacingModel}. */
+    Map<String, PacingModel.Recipe> recipes() {
+        Map<String, PacingModel.Recipe> out = new HashMap<>();
+        for (Offer o : offers) out.put(o.result, new PacingModel.Recipe(o.team, o.cost, o.limit));
+        return out;
+    }
+
+    Collection<String> specialIds() {
+        return special.keySet();
     }
 
     private boolean nearby(Player p, String station) {
@@ -107,6 +158,12 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         ItemStack item = CustomItems.create(id);
         Component name = item == null ? null : item.getItemMeta().displayName();
         return name == null ? Component.text(id) : name;
+    }
+
+    private static Component stationName(String station) {
+        var npc = NpcConfig.all().get(station);
+        return LegacyComponentSerializer.legacySection()
+                .deserialize(npc == null ? station : Messages.color(npc.name));
     }
 
     private Set<String> accepted(Player p) {
@@ -144,13 +201,52 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return stock;
     }
 
-    private static Component amount(String id, int needed, Map<String, Integer> stock) {
+    /** "교실 라면  0 / 1 · 야자실 라면 선배": what a special resource needs is where to get it. */
+    private Component amount(String id, int needed, Map<String, Integer> stock) {
         int have = stock.getOrDefault(id, 0);
-        return display(id)
-                .append(
-                        Component.text(
-                                "  " + have + " / " + needed,
-                                have >= needed ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+        Component line =
+                display(id)
+                        .append(
+                                Component.text(
+                                        "  " + have + " / " + needed,
+                                        have >= needed ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+        String station = special.get(id);
+        if (station == null) return line;
+        return line.append(Component.text(" · 학교 ", NamedTextColor.GRAY)).append(stationName(station));
+    }
+
+    /** "2:05", rounded up so a wait never shows as 0:00. */
+    private static String waitText(long millis) {
+        return FestivalGame.clock((millis + 999) / 1000);
+    }
+
+    /** Why {@code check} blocks a completion, for chat and the menu. */
+    static String reason(SchoolSupply.Check check, SchoolSupply.Limit limit) {
+        return switch (check.block()) {
+            case NOT_OPEN -> "경기 시작 " + limit.opensAtMinute() + "분 뒤에 열립니다 (" + waitText(check.waitMillis()) + " 남음)";
+            case TEAM_COOLDOWN -> "우리 팀이 방금 받았습니다. " + waitText(check.waitMillis()) + " 뒤에 다시 받을 수 있습니다";
+            case TEAM_CAP -> "이번 경기에 우리 팀이 받을 수 있는 " + limit.perTeam() + "번을 모두 받았습니다";
+            case PLAYER_CAP -> "이번 경기에 한 사람이 받을 수 있는 " + limit.perPlayer() + "번을 모두 받았습니다";
+        };
+    }
+
+    /** "우리 팀 2/6 · 3분마다 하나 · 나 1/2", or null for a quest without limits. */
+    static String limitLine(SchoolSupply.Limit limit, SchoolSupply.Check check) {
+        if (limit.none()) return null;
+        List<String> parts = new ArrayList<>();
+        if (limit.perTeam() > 0) parts.add("우리 팀 " + check.teamUsed() + "/" + limit.perTeam());
+        if (limit.teamCooldownSeconds() > 0)
+            parts.add(limit.teamCooldownSeconds() % 60 == 0
+                    ? limit.teamCooldownSeconds() / 60 + "분마다 하나"
+                    : limit.teamCooldownSeconds() + "초마다 하나");
+        if (limit.perPlayer() > 0) parts.add("나 " + check.playerUsed() + "/" + limit.perPlayer());
+        if (limit.opensAtMinute() > 0) parts.add("경기 " + limit.opensAtMinute() + "분부터");
+        return String.join(" · ", parts);
+    }
+
+    private SchoolSupply.Check check(Player p, Offer offer) {
+        return game.supply.check(
+                offer.result, offer.limit, game.match.team(p.getUniqueId()), p.getUniqueId(), System.currentTimeMillis());
     }
 
     public boolean showProgress(Player p) {
@@ -162,16 +258,66 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             if (!active.contains(offer.result)
                     || !(offer.team.isEmpty()
                             || offer.team.equals(game.match.team(p.getUniqueId())))) continue;
-            var npc = NpcConfig.all().get(offer.station);
-            Component station =
-                    LegacyComponentSerializer.legacySection()
-                            .deserialize(npc == null ? offer.station : Messages.color(npc.name));
-            p.sendMessage(display(offer.result).append(Component.text(" · ")).append(station));
+            p.sendMessage(display(offer.result).append(Component.text(" · ")).append(stationName(offer.station)));
             offer.cost.forEach(
                     (id, n) -> p.sendMessage(Component.text("  ").append(amount(id, n, stock))));
+            SchoolSupply.Check check = check(p, offer);
+            if (!check.allowed())
+                p.sendMessage(Component.text("  " + reason(check, offer.limit), NamedTextColor.RED));
             shown = true;
         }
         return shown;
+    }
+
+    /**
+     * Where each school special resource comes from, and how many the player's team has left this
+     * round. Shown in /퀘스트 during a round. Returns whether anything was shown.
+     */
+    public boolean showSupplyGuide(Player p) {
+        if (special.isEmpty() || !game.playing(p)) return false;
+        p.sendMessage(Component.text("학교 특수 자원 · 야생 재료를 학교 NPC에게 가져가면 만들어 줍니다", NamedTextColor.GOLD));
+        for (var e : special.entrySet()) {
+            Offer offer = offers.stream().filter(o -> o.result.equals(e.getKey())).findFirst().orElse(null);
+            if (offer == null) continue;
+            SchoolSupply.Check check = check(p, offer);
+            String status = check.allowed() ? limitLine(offer.limit, check) : reason(check, offer.limit);
+            Component line =
+                    Component.text(" · ")
+                            .append(display(e.getKey()))
+                            .append(Component.text(" ← ", NamedTextColor.GRAY))
+                            .append(stationName(e.getValue()));
+            if (status != null)
+                line = line.append(Component.text("  " + status, check.allowed() ? NamedTextColor.GRAY : NamedTextColor.RED));
+            p.sendMessage(line);
+        }
+        return true;
+    }
+
+    /** Called every second: tells everyone when quests that open later in the round open. */
+    void tick(long now) {
+        long elapsed = game.match.running() ? game.supply.elapsedSeconds(now) : -1;
+        long before = lastElapsed;
+        lastElapsed = elapsed;
+        if (before < 0 || elapsed < 0) return;
+        Map<Integer, Set<String>> opening = new TreeMap<>();
+        for (Offer o : offers) {
+            int at = o.limit.opensAtMinute() * 60;
+            if (at > 0 && before < at && elapsed >= at)
+                opening.computeIfAbsent(o.limit.opensAtMinute(), k -> new LinkedHashSet<>()).add(o.station);
+        }
+        opening.forEach(
+                (minute, stations) -> {
+                    var line = Component.text("[학교 소식] 경기 " + minute + "분! 이제 ", NamedTextColor.GOLD);
+                    boolean first = true;
+                    for (String station : stations) {
+                        if (!first) line = line.append(Component.text(", ", NamedTextColor.GOLD));
+                        line = line.append(stationName(station));
+                        first = false;
+                    }
+                    Bukkit.broadcast(line.append(Component.text("의 의뢰를 받을 수 있습니다.", NamedTextColor.GOLD)));
+                    for (Player q : Bukkit.getOnlinePlayers())
+                        q.playSound(q.getLocation(), Sound.BLOCK_BELL_USE, 1f, 1f);
+                });
     }
 
     private void show(Player p, String station) {
@@ -208,14 +354,25 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             List<Component> lore = new ArrayList<>();
             lore.add(Component.text(o.story));
             o.cost.forEach((id, n) -> lore.add(amount(id, n, stock)));
+            SchoolSupply.Check check = check(p, o);
+            String limit = limitLine(o.limit, check);
+            if (limit != null) lore.add(Component.text(limit, NamedTextColor.GRAY));
             boolean ready =
                     o.cost.entrySet().stream()
                             .allMatch(c -> stock.getOrDefault(c.getKey(), 0) >= c.getValue());
             String action;
-            if (ready) action = "눌러서 제출하고 보상 받기";
-            else if (active.contains(o.result)) action = "수락한 의뢰 · /퀘스트로 확인";
-            else action = "눌러서 의뢰 수락";
-            lore.add(Component.text(action, ready ? NamedTextColor.GREEN : NamedTextColor.AQUA));
+            NamedTextColor color;
+            if (!check.allowed()) {
+                action = reason(check, o.limit);
+                color = NamedTextColor.RED;
+            } else if (ready) {
+                action = "눌러서 제출하고 보상 받기";
+                color = NamedTextColor.GREEN;
+            } else {
+                action = active.contains(o.result) ? "수락한 의뢰 · /퀘스트로 확인" : "눌러서 의뢰 수락";
+                color = NamedTextColor.AQUA;
+            }
+            lore.add(Component.text(action, color));
             meta.lore(lore);
             icon.setItemMeta(meta);
             inv.setItem(i, icon);
@@ -247,6 +404,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         if (slot < 0 || slot >= menu.offers.size() || !(e.isLeftClick() || e.isRightClick()))
             return;
         Offer offer = menu.offers.get(slot);
+        SchoolSupply.Check limit = check(p, offer);
         ItemStack[] items = p.getInventory().getStorageContents();
         for (int i = 0; i < items.length; i++) if (items[i] != null) items[i] = items[i].clone();
         for (var cost : offer.cost.entrySet()) {
@@ -266,9 +424,16 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                     p.sendMessage(Component.text("의뢰 수락 · ").append(display(offer.result)));
                     p.sendMessage("야생에서 재료를 모아 돌아오세요. /퀘스트에서 진행 상황을 볼 수 있습니다.");
                 } else p.sendMessage(amount(cost.getKey(), cost.getValue(), countIngredients(p)));
+                if (!limit.allowed()) p.sendMessage(Component.text(reason(limit, offer.limit), NamedTextColor.RED));
                 render(p, e.getView().getTopInventory(), menu);
                 return;
             }
+        }
+        if (!limit.allowed()) {
+            // The materials stay with the player until the quest can be completed.
+            p.sendMessage(Component.text(reason(limit, offer.limit), NamedTextColor.RED));
+            render(p, e.getView().getTopInventory(), menu);
+            return;
         }
         ItemStack reward = CustomItems.create(offer.result);
         for (int i = 0; i < items.length; i++) {
@@ -277,6 +442,9 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 items[i].setAmount(items[i].getAmount() + 1);
             else continue;
             p.getInventory().setStorageContents(items);
+            if (!offer.limit.none())
+                game.supply.record(
+                        offer.result, game.match.team(p.getUniqueId()), p.getUniqueId(), System.currentTimeMillis());
             Set<String> active = accepted(p);
             if (active.remove(offer.result)) saveAccepted(p, active);
             p.sendMessage(Component.text("의뢰 완료 · ").append(display(offer.result)));

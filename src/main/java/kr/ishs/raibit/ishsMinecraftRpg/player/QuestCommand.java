@@ -48,6 +48,7 @@ public class QuestCommand implements CommandExecutor {
 
         Messages.send(p, "quest.header");
         boolean any = schoolQuests.showProgress(p);
+        any |= schoolQuests.showSupplyGuide(p);
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") == null) {
             Messages.send(p, "quest.placeholderapi-missing");
         } else {

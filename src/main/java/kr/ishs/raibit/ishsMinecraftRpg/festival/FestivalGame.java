@@ -34,6 +34,8 @@ public final class FestivalGame implements CommandExecutor, Listener {
     final IshsMinecraftRpg plugin;
     public final FestivalMatch match;
     public final SchoolQuests quests;
+    /** Per-round limits of school quests: special resources, cooldowns and gates. */
+    public final SchoolSupply supply;
     public final FestivalSiege siege;
     private FestivalSettings settings;
     private World wild;
@@ -47,6 +49,10 @@ public final class FestivalGame implements CommandExecutor, Listener {
     private int lastSecondsLeft = -1;
     /** The bridge cleanup started by the last reset, if it is still going. */
     private BukkitTask sweep;
+    /** The last pacing estimate of the loaded settings, worked out off the main thread; null until ready. */
+    private volatile PacingModel.Report pacing;
+    /** Why the pacing estimate could not be made, or null. */
+    private volatile String pacingError;
     /** Seconds before the end at which everyone is warned. The last ten also get a title. */
     private static final int[] WARNINGS = {600, 300, 60, 30, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1};
     private static final Map<String, Color> FIREWORK =
@@ -65,6 +71,9 @@ public final class FestivalGame implements CommandExecutor, Listener {
         lastCombat = new NamespacedKey(plugin, "festival_combat_until");
         hintBook = new NamespacedKey(plugin, "festival_library_book");
         ceremony = new NamespacedKey(plugin, "festival_ceremony");
+        supply = new SchoolSupply(plugin.getDataFolder().toPath().resolve("state/school-supply.yml"));
+        supply.load();
+        supply.follow(match.round(), match.running(), System.currentTimeMillis());
         quests = new SchoolQuests(this);
         reload();
         match.rememberMaxHealth(settings.health);
@@ -95,9 +104,61 @@ public final class FestivalGame implements CommandExecutor, Listener {
             throw new IllegalArgumentException("items.yml에서 거점 아이템을 확인하세요: " + missing);
         var stations = plugin.loadYaml("npcs.yml").getConfigurationSection("npcs");
         if (stations == null) throw new IllegalArgumentException("npcs.yml의 npcs 항목을 확인하세요");
-        quests.load(plugin.loadYaml("festival-quests.yml"), itemIds, stations.getKeys(false));
+        var questConfig = plugin.loadYaml("festival-quests.yml");
+        quests.load(questConfig, itemIds, stations.getKeys(false));
         settings = next;
+        checkPacing(questConfig.getConfigurationSection("pacing"));
         if (wild != null) FestivalArena.refreshLibrary(mainWorld(), settings, hintBook);
+    }
+
+    /**
+     * Estimates the round's pace with the loaded costs and limits, off the main thread, and warns in
+     * the console when a pacing target breaks. Planners see the full table with /축제 속도.
+     */
+    private void checkPacing(org.bukkit.configuration.ConfigurationSection config) {
+        pacing = null;
+        pacingError = null;
+        PacingModel model;
+        try {
+            model = PacingModel.of(quests.recipes(), quests.specialIds(), settings, config);
+        } catch (IllegalArgumentException e) {
+            pacingError = e.getMessage();
+            plugin.getLogger().warning("[경기 속도] 계산할 수 없습니다: " + e.getMessage());
+            return;
+        }
+        Bukkit.getScheduler()
+                .runTaskAsynchronously(
+                        plugin,
+                        () -> {
+                            PacingModel.Report report = model.report();
+                            pacing = report;
+                            for (String problem : PacingModel.problems(report))
+                                plugin.getLogger().warning("[경기 속도] " + problem + "  (/축제 속도 로 전체 표 확인)");
+                        });
+    }
+
+    private void showPacing(CommandSender sender) {
+        if (pacingError != null) {
+            sender.sendMessage("경기 속도를 계산할 수 없습니다: " + pacingError);
+            return;
+        }
+        PacingModel.Report r = pacing;
+        if (r == null) {
+            sender.sendMessage("경기 속도를 계산하는 중입니다. 잠시 뒤 다시 입력하세요.");
+            return;
+        }
+        sender.sendMessage(Component.text("━━ 경기 속도 예상 (가장 빠른 경우, festival-quests.yml 의 pacing 가정) ━━", NamedTextColor.GOLD));
+        sender.sendMessage(Component.text("동아리   첫 특수 아이템(보통/손발 맞는 팀) · 거점 정복 가능(손발 맞는/보통 팀)", NamedTextColor.GRAY));
+        for (String team : r.firstSpecialTypical().keySet())
+            sender.sendMessage(team + "  " + PacingModel.clock(r.firstSpecialTypical().get(team)) + " / "
+                    + PacingModel.clock(r.firstSpecialCoordinated().get(team)) + " · "
+                    + PacingModel.clock(r.conquestCoordinated().get(team)) + " / "
+                    + PacingModel.clock(r.conquestTypical().get(team)));
+        r.legendCoordinated().forEach((id, t) -> sender.sendMessage(
+                "전설 " + id + "  최초 " + PacingModel.clock(t) + " · 특수 자원 " + r.legendResources().get(id) + "개"));
+        List<String> problems = PacingModel.problems(r);
+        if (problems.isEmpty()) sender.sendMessage(Component.text("모든 목표를 지킵니다.", NamedTextColor.GREEN));
+        else problems.forEach(line -> sender.sendMessage(Component.text("목표 벗어남: " + line, NamedTextColor.RED)));
     }
 
     public FestivalSettings settings() {
@@ -444,6 +505,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
 
     /** Called every second: warns as the end nears and ends the round when its time is up. */
     public void tick() {
+        quests.tick(System.currentTimeMillis());
         long endsAt = match.endsAt();
         if (!match.running() || endsAt <= 0) {
             lastSecondsLeft = -1;
@@ -547,6 +609,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
         recalls.clear();
         lastSecondsLeft = -1;
         match.reset();
+        supply.reset(match.round());
         int cleared = 0;
         for (Player p : Bukkit.getOnlinePlayers())
             if (match.takeWipe(p.getUniqueId())) {
@@ -661,6 +724,10 @@ public final class FestivalGame implements CommandExecutor, Listener {
                     setTime(sender, args);
                     return true;
                 }
+                case "속도" -> {
+                    showPacing(sender);
+                    return true;
+                }
                 default -> {}
             }
             if ((op.equals("설치") || op.equals("시작")) && match.phase() != FestivalMatch.Phase.WAITING) {
@@ -688,13 +755,14 @@ public final class FestivalGame implements CommandExecutor, Listener {
                                 ? System.currentTimeMillis() + settings.timeLimitMinutes * 60_000L
                                 : 0;
                 if (match.start(settings.health, present, settings.layout, endsAt)) {
+                    supply.begin(match.round(), System.currentTimeMillis());
                     lastSecondsLeft = -1;
                     Bukkit.broadcastMessage(
                             "곰솔제 동아리 거점전이 시작되었습니다!"
                                     + (endsAt > 0 ? " 경기 시간은 " + settings.timeLimitMinutes + "분입니다." : ""));
                     siege.refresh();
                 }
-            } else sender.sendMessage("/축제 상태 · 설치 · 시작 · 시간 <분> · 종료 · 초기화");
+            } else sender.sendMessage("/축제 상태 · 설치 · 시작 · 시간 <분> · 종료 · 초기화 · 속도");
             return true;
         }
         if (sender instanceof Player p) recall(p, cmd.getName().equals("거점"));
