@@ -157,6 +157,7 @@ class SchoolEconomyTest {
                 {"special-resources", "[unknown_item]"},
                 {"quests.school_ramen.limit.per-team", "-2"},
                 {"quests.school_ramen.limit.every", "60"},
+                {"quests.school_ramen.limit.per-team", "0"}, // a special resource anyone can hoard
         };
         for (String[] b : broken) {
             YamlConfiguration q = quests();

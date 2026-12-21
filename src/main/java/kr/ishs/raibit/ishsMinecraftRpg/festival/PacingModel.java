@@ -17,6 +17,8 @@ public final class PacingModel {
     /** Design targets in seconds. Planners tune costs, limits and times in yml, not these. */
     public static final int FIRST_SPECIAL_MIN = 4 * 60, FIRST_SPECIAL_MAX = 7 * 60;
     public static final int CONQUEST_MIN = 12 * 60;
+    /** Even with every gamble landing its best outcome, no base falls before this. */
+    public static final int LUCKY_CONQUEST_MIN = 8 * 60;
     /** No single club can take all five other bases, with club items and legends, before the late phase. */
     public static final int SWEEP_MIN = 20 * 60;
     public static final int LEGEND_MIN = 18 * 60, LEGEND_MAX = 24 * 60;
@@ -25,7 +27,7 @@ public final class PacingModel {
     /** At least this many clubs must be able to conquer a base within a round, so rounds reach a late phase. */
     public static final int ROUND_MINUTES = 30, CLUBS_THAT_CAN_CONQUER = 4;
 
-    private static final int STEP = 5, HORIZON = 60 * 60, MAX_COPIES = 12;
+    private static final int STEP = 1, HORIZON = 60 * 60, MAX_COPIES = 12;
 
     /** One school quest: what it costs and how often it can be completed. */
     public record Recipe(String team, Map<String, Integer> cost, SchoolSupply.Limit limit) {}
@@ -61,6 +63,7 @@ public final class PacingModel {
             Map<String, Integer> firstSpecialTypical,
             Map<String, Integer> firstSpecialCoordinated,
             Map<String, Integer> conquestCoordinated,
+            Map<String, Integer> conquestLucky,
             Map<String, Integer> conquestTypical,
             Map<String, Integer> sweepCoordinated,
             Map<String, Integer> legendCoordinated,
@@ -158,6 +161,7 @@ public final class PacingModel {
         int first = start(id, workers);
         if (t < first) return 0;
         int cap = r.limit.perTeam() > 0 ? r.limit.perTeam() : Integer.MAX_VALUE;
+        if (r.limit.perPlayer() > 0) cap = (int) Math.min(cap, (long) r.limit.perPlayer() * workers);
         int cd = r.limit.teamCooldownSeconds();
         long n = cd == 0 ? Integer.MAX_VALUE : 1 + (t - first) / cd;
         return (int) Math.min(cap, n);
@@ -195,6 +199,11 @@ public final class PacingModel {
 
     /** Damage a set of club special items deals to a full, undefended base, used in the best order. */
     int damage(Map<String, Integer> items, int members) {
+        return damage(items, members, false);
+    }
+
+    /** The same; {@code lucky} gives every gamble its best outcome instead of its expected one. */
+    int damage(Map<String, Integer> items, int members, boolean lucky) {
         int hp = health;
         List<Integer> flat = new ArrayList<>();
         for (var e : items.entrySet()) {
@@ -203,19 +212,39 @@ public final class PacingModel {
             for (int i = 0; i < e.getValue(); i++) {
                 // A percentage bites hardest while the base is full, so it goes first.
                 if (a.type() == SiegeAbility.Type.PERCENT) hp -= a.roll(hp, 0, new Random(0));
-                else flat.add(planned(a, members));
+                else flat.add(planned(a, members, lucky));
             }
         }
         for (int d : flat) hp -= d;
         return health - Math.max(0, hp);
     }
 
+    /**
+     * Damage the items could spread over many full bases, ignoring overkill: an upper bound for
+     * taking several bases. A percentage counts as its bite out of a full base.
+     */
+    int capacity(Map<String, Integer> items, int members) {
+        long total = 0;
+        for (var e : items.entrySet()) {
+            SiegeAbility a = siege.get(e.getKey());
+            if (a == null) continue;
+            int each = a.type() == SiegeAbility.Type.PERCENT ? a.roll(health, 0, new Random(0)) : planned(a, members, false);
+            total += (long) each * e.getValue();
+        }
+        return (int) Math.min(total, Integer.MAX_VALUE);
+    }
+
     /** One use's damage for planning: a gamble's expected value, a swarm with the whole team. */
     static int planned(SiegeAbility a, int members) {
+        return planned(a, members, false);
+    }
+
+    static int planned(SiegeAbility a, int members, boolean lucky) {
         return switch (a.type()) {
             case CORRODE -> a.damage() * a.seconds();
             case SWARM -> Math.min(a.max(), a.damage() + a.perMember() * Math.max(1, members));
             case GAMBLE -> {
+                if (lucky) yield a.outcomes().stream().mapToInt(SiegeAbility.Outcome::damage).max().orElse(0);
                 long weight = 0, sum = 0;
                 for (var o : a.outcomes()) {
                     weight += o.weight();
@@ -229,11 +258,15 @@ public final class PacingModel {
 
     /** The most damage {@code team} can hold in club special items at {@code t}. */
     int maxDamage(String team, int t, int workers) {
-        return maxDamage(team, t, workers, Map.of());
+        return best(team, t, workers, Map.of(), items -> damage(items, workers));
     }
 
-    /** The same, while the team also builds everything in {@code also}. */
-    int maxDamage(String team, int t, int workers, Map<String, Integer> also) {
+    /**
+     * The best {@code score} of club special items {@code team} can hold at {@code t} while also
+     * building everything in {@code also}.
+     */
+    int best(String team, int t, int workers, Map<String, Integer> also,
+            java.util.function.ToIntFunction<Map<String, Integer>> score) {
         List<String> own = weapons.getOrDefault(team, List.of()).stream().filter(recipes::containsKey).toList();
         int best = 0;
         int[] counts = new int[own.size()];
@@ -244,7 +277,7 @@ public final class PacingModel {
                     items.put(own.get(i), counts[i]);
                     pick.merge(own.get(i), counts[i], Integer::sum);
                 }
-            if (!items.isEmpty() && feasible(t, pick, workers)) best = Math.max(best, damage(items, workers));
+            if (!items.isEmpty() && feasible(t, pick, workers)) best = Math.max(best, score.applyAsInt(items));
             int i = 0;
             while (i < own.size() && counts[i] == MAX_COPIES) counts[i++] = 0;
             if (i == own.size()) return best;
@@ -262,12 +295,12 @@ public final class PacingModel {
             if (!built.isEmpty() && !feasible(t, built, workers)) continue;
             // Each legend destroys one base; club items must deal the rest.
             int left = Math.max(0, bases - built.size());
-            if (left == 0 || maxDamage(team, t, workers, built) >= left * health) return true;
+            if (left == 0 || best(team, t, workers, built, items -> capacity(items, workers)) >= left * health) return true;
         }
         return false;
     }
 
-    /** The first time, to {@link #STEP} seconds, from which {@code done} holds; -1 if never within an hour. */
+    /** The first second, from which {@code done} holds; -1 if never within an hour. */
     private static int firstTime(IntPredicate done) {
         if (!done.test(HORIZON)) return -1;
         int lo = 0, hi = HORIZON / STEP;
@@ -283,6 +316,7 @@ public final class PacingModel {
         int typical = assume.typicalTeam(), coordinated = assume.coordinatedTeam();
         Map<String, Integer> firstTypical = new LinkedHashMap<>(), firstCoordinated = new LinkedHashMap<>();
         Map<String, Integer> conquest = new LinkedHashMap<>(), conquestTypical = new LinkedHashMap<>();
+        Map<String, Integer> lucky = new LinkedHashMap<>();
         Map<String, Integer> sweep = new LinkedHashMap<>();
         for (String team : weapons.keySet()) {
             List<String> own = weapons.get(team).stream().filter(recipes::containsKey).toList();
@@ -290,17 +324,23 @@ public final class PacingModel {
             firstCoordinated.put(team, firstTime(t -> own.stream().anyMatch(w -> feasible(t, Map.of(w, 1), coordinated))));
             conquest.put(team, firstTime(t -> maxDamage(team, t, coordinated) >= health));
             conquestTypical.put(team, firstTime(t -> maxDamage(team, t, typical) >= health));
+            lucky.put(team, firstTime(t -> best(team, t, coordinated, Map.of(), items -> damage(items, coordinated, true)) >= health));
             sweep.put(team, firstTime(t -> sweeps(team, t, coordinated)));
         }
         Map<String, Integer> legend = new LinkedHashMap<>(), resources = new LinkedHashMap<>();
         for (String id : legendary) {
-            if (!recipes.containsKey(id)) continue;
+            if (!recipes.containsKey(id)) {
+                // A legendary without a school recipe can never be made: report it rather than skip it.
+                legend.put(id, -1);
+                resources.put(id, 0);
+                continue;
+            }
             legend.put(id, firstTime(t -> feasible(t, Map.of(id, 1), coordinated)));
             int n = 0;
             for (var e : expand(Map.of(id, 1)).entrySet()) if (special.contains(e.getKey())) n += e.getValue();
             resources.put(id, n);
         }
-        return new Report(firstTypical, firstCoordinated, conquest, conquestTypical, sweep, legend, resources);
+        return new Report(firstTypical, firstCoordinated, conquest, lucky, conquestTypical, sweep, legend, resources);
     }
 
     /** Planner-readable lines for every broken target; empty when all hold. */
@@ -313,6 +353,10 @@ public final class PacingModel {
         r.conquestCoordinated.forEach((team, t) -> {
             if (t >= 0 && t < CONQUEST_MIN)
                 out.add(team + " 거점 정복 가능 " + clock(t) + " — 목표 " + clock(CONQUEST_MIN) + " 이후 (손발이 맞는 팀)");
+        });
+        r.conquestLucky.forEach((team, t) -> {
+            if (t >= 0 && t < LUCKY_CONQUEST_MIN)
+                out.add(team + " 운이 가장 좋으면 거점 정복 " + clock(t) + " — 목표 " + clock(LUCKY_CONQUEST_MIN) + " 이후 (돌림판 최고 결과만 나올 때)");
         });
         r.sweepCoordinated.forEach((team, t) -> {
             if (t >= 0 && t < SWEEP_MIN)

@@ -130,6 +130,26 @@ class SchoolSupplyTest {
     }
 
     @Test
+    void aCountThatCannotBeSavedDoesNotTakeEffect() throws Exception {
+        Path folder = dir.resolve("state");
+        SchoolSupply s = new SchoolSupply(folder.resolve("supply.yml"));
+        s.begin(1, START);
+        // Replace the state folder with a plain file so every save fails.
+        try (var files = java.nio.file.Files.list(folder)) {
+            for (Path f : files.toList()) java.nio.file.Files.delete(f);
+        }
+        java.nio.file.Files.delete(folder);
+        java.nio.file.Files.writeString(folder, "not a folder");
+        assertThrows(IllegalStateException.class, () -> s.record("office_stamp", "TNT", a, START));
+        assertEquals(0, s.teamUsed("TNT", "office_stamp"), "저장하지 못한 기록은 반영하지 않는다 (보상도 주지 않는다)");
+        assertTrue(s.check("office_stamp", new SchoolSupply.Limit(0, 270, 8, 0), "TNT", a, START).allowed());
+
+        assertThrows(IllegalStateException.class, () -> s.reset(2));
+        assertEquals(2, s.round(), "초기화는 저장에 실패해도 메모리의 기록을 비운다");
+        assertEquals(0, s.startedAt());
+    }
+
+    @Test
     void countsFromAnotherRoundAreDroppedAndANewRoundStartsClean() throws Exception {
         Path file = dir.resolve("supply.yml");
         SchoolSupply s = started(file);

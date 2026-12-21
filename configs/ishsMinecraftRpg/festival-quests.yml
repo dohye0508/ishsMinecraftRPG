@@ -51,7 +51,7 @@ quests:
     limit: {team-cooldown-seconds: 240, per-team: 8}
   cat_pawprint:
     npc: incheon_science_cat
-    story: "냐옹. 생선 두 마리면 발도장을 찍어 주겠다냥. 한 사람한테 두 번까지만이다냥."
+    story: "냐옹. 생선 세 마리면 발도장을 찍어 주겠다냥. 한 사람한테 두 번까지만이다냥."
     cost: {COD: 3}
     limit: {team-cooldown-seconds: 240, per-team: 8, per-player: 2}
   school_milk:
@@ -115,9 +115,9 @@ quests:
   logic_chip:
     npc: logic_dealer
     team: LOGIC
-    story: "야자 시간 라면 내기에 쓸 칩을 찍어 줄게. 교실 라면 한 그릇과 칩을 만들 구리를 걸어."
+    story: "야자 시간 라면 내기에 쓸 칩을 찍어 줄게. 교실 라면 한 그릇과 칩을 만들 구리를 걸어. 하우스는 칩을 아무 때나 찍지 않아."
     cost: {school_ramen: 1, COPPER_INGOT: 14}
-    limit: {team-cooldown-seconds: 120}
+    limit: {team-cooldown-seconds: 300}  # 돌림판 최고(50)가 두 번 나와도 8분 전에는 거점이 무너지지 않게
   logic_pi:
     npc: logic_dealer
     team: LOGIC

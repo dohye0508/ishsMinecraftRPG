@@ -118,6 +118,9 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             for (String ingredient : made.cost.keySet())
                 if (Material.getMaterial(ingredient) == null)
                     throw new IllegalArgumentException("특수 자원 " + id + " 의 재료는 야생 재료(대문자)만 씁니다: " + ingredient);
+            if (made.limit.perTeam() < 1)
+                throw new IllegalArgumentException(
+                        "특수 자원 " + id + " 의뢰에는 한 팀이 쌓아 두지 못하게 limit.per-team 이 있어야 합니다");
             if (out.put(id, made.station) != null)
                 throw new IllegalArgumentException("special-resources 에 같은 아이템이 두 번 있습니다: " + id);
         }
@@ -293,28 +296,31 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return true;
     }
 
-    /** Called every second: tells everyone when quests that open later in the round open. */
+    /**
+     * Called every second: tells everyone when quests that open later in the round open. The message
+     * names the kind of quest, not the NPC, so quests hidden from some players stay hidden.
+     */
     void tick(long now) {
         long elapsed = game.match.running() ? game.supply.elapsedSeconds(now) : -1;
         long before = lastElapsed;
         lastElapsed = elapsed;
         if (before < 0 || elapsed < 0) return;
+        Set<String> legendary = game.settings().legendary;
+        Set<String> pieces = new HashSet<>();
+        for (Offer o : offers) if (legendary.contains(o.result)) pieces.addAll(o.cost.keySet());
         Map<Integer, Set<String>> opening = new TreeMap<>();
         for (Offer o : offers) {
             int at = o.limit.opensAtMinute() * 60;
-            if (at > 0 && before < at && elapsed >= at)
-                opening.computeIfAbsent(o.limit.opensAtMinute(), k -> new LinkedHashSet<>()).add(o.station);
+            if (at <= 0 || before >= at || elapsed < at) continue;
+            String kind = legendary.contains(o.result)
+                    ? "지혜의 샘 사서가 전설을 엮어 줍니다"
+                    : pieces.contains(o.result) ? "전설 조각 의뢰를 받을 수 있습니다" : "새 학교 의뢰를 받을 수 있습니다";
+            opening.computeIfAbsent(o.limit.opensAtMinute(), k -> new LinkedHashSet<>()).add(kind);
         }
         opening.forEach(
-                (minute, stations) -> {
-                    var line = Component.text("[학교 소식] 경기 " + minute + "분! 이제 ", NamedTextColor.GOLD);
-                    boolean first = true;
-                    for (String station : stations) {
-                        if (!first) line = line.append(Component.text(", ", NamedTextColor.GOLD));
-                        line = line.append(stationName(station));
-                        first = false;
-                    }
-                    Bukkit.broadcast(line.append(Component.text("의 의뢰를 받을 수 있습니다.", NamedTextColor.GOLD)));
+                (minute, kinds) -> {
+                    Bukkit.broadcast(Component.text(
+                            "[학교 소식] 경기 " + minute + "분! 이제 " + String.join(", ", kinds) + ".", NamedTextColor.GOLD));
                     for (Player q : Bukkit.getOnlinePlayers())
                         q.playSound(q.getLocation(), Sound.BLOCK_BELL_USE, 1f, 1f);
                 });
@@ -441,10 +447,18 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             else if (items[i].isSimilar(reward) && items[i].getAmount() < reward.getMaxStackSize())
                 items[i].setAmount(items[i].getAmount() + 1);
             else continue;
+            if (!offer.limit.none()) {
+                // Count it before the exchange: if the count cannot be saved, nothing changes hands.
+                try {
+                    game.supply.record(
+                            offer.result, game.match.team(p.getUniqueId()), p.getUniqueId(), System.currentTimeMillis());
+                } catch (IllegalStateException failed) {
+                    game.plugin.getLogger().warning("학교 의뢰 기록을 저장하지 못해 교환을 취소했습니다: " + failed.getMessage());
+                    p.sendMessage(Component.text("지금은 의뢰를 처리할 수 없습니다. 운영진에게 알려 주세요.", NamedTextColor.RED));
+                    return;
+                }
+            }
             p.getInventory().setStorageContents(items);
-            if (!offer.limit.none())
-                game.supply.record(
-                        offer.result, game.match.team(p.getUniqueId()), p.getUniqueId(), System.currentTimeMillis());
             Set<String> active = accepted(p);
             if (active.remove(offer.result)) saveAccepted(p, active);
             p.sendMessage(Component.text("의뢰 완료 · ").append(display(offer.result)));

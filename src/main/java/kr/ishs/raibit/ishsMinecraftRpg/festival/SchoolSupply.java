@@ -153,7 +153,11 @@ public final class SchoolSupply {
         save();
     }
 
-    /** Forgets everything; the next round starts with nothing used. */
+    /**
+     * Forgets everything; the next round starts with nothing used. The counts are cleared before
+     * saving, so even if saving fails this round's counts are gone, and after a restart counts saved
+     * for an older round are dropped by {@link #follow}.
+     */
     public void reset(int nextRound) {
         clearCounts();
         round = nextRound;
@@ -200,15 +204,40 @@ public final class SchoolSupply {
         return new Check(null, 0, teamUsed, playerUsed);
     }
 
-    /** Counts one completion. Call only after {@link #check} allowed it. */
+    /**
+     * Counts one completion. Call only after {@link #check} allowed it, and before handing out the
+     * reward: the count is saved first and only then takes effect, so when saving fails this throws
+     * and nothing changes.
+     */
     public void record(String quest, String team, UUID player, long now) {
-        teamCount.computeIfAbsent(team, k -> new HashMap<>()).merge(quest, 1, Integer::sum);
-        teamLast.computeIfAbsent(team, k -> new HashMap<>()).put(quest, now);
-        playerCount.computeIfAbsent(player, k -> new HashMap<>()).merge(quest, 1, Integer::sum);
-        save();
+        var counts = deepCopy(teamCount);
+        var lasts = deepCopy(teamLast);
+        var players = deepCopy(playerCount);
+        counts.computeIfAbsent(team, k -> new HashMap<>()).merge(quest, 1, Integer::sum);
+        lasts.computeIfAbsent(team, k -> new HashMap<>()).put(quest, now);
+        players.computeIfAbsent(player, k -> new HashMap<>()).merge(quest, 1, Integer::sum);
+        write(round, startedAt, counts, lasts, players);
+        teamCount = counts;
+        teamLast = lasts;
+        playerCount = players;
+    }
+
+    private static <K, V> Map<K, Map<String, V>> deepCopy(Map<K, Map<String, V>> from) {
+        Map<K, Map<String, V>> out = new HashMap<>();
+        from.forEach((k, v) -> out.put(k, new HashMap<>(v)));
+        return out;
     }
 
     private void save() {
+        write(round, startedAt, teamCount, teamLast, playerCount);
+    }
+
+    private void write(
+            int round,
+            long startedAt,
+            Map<String, Map<String, Integer>> teamCount,
+            Map<String, Map<String, Long>> teamLast,
+            Map<UUID, Map<String, Integer>> playerCount) {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("round", round);
         if (startedAt > 0) yaml.set("started-at", startedAt);

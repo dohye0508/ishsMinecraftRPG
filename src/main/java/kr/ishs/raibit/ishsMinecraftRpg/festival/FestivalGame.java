@@ -53,6 +53,8 @@ public final class FestivalGame implements CommandExecutor, Listener {
     private volatile PacingModel.Report pacing;
     /** Why the pacing estimate could not be made, or null. */
     private volatile String pacingError;
+    /** Counts reloads, so an estimate of older settings never replaces a newer one. */
+    private int pacingGeneration;
     /** Seconds before the end at which everyone is warned. The last ten also get a title. */
     private static final int[] WARNINGS = {600, 300, 60, 30, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1};
     private static final Map<String, Color> FIREWORK =
@@ -116,6 +118,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
      * the console when a pacing target breaks. Planners see the full table with /축제 속도.
      */
     private void checkPacing(org.bukkit.configuration.ConfigurationSection config) {
+        int generation = ++pacingGeneration;
         pacing = null;
         pacingError = null;
         PacingModel model;
@@ -131,9 +134,12 @@ public final class FestivalGame implements CommandExecutor, Listener {
                         plugin,
                         () -> {
                             PacingModel.Report report = model.report();
-                            pacing = report;
-                            for (String problem : PacingModel.problems(report))
-                                plugin.getLogger().warning("[경기 속도] " + problem + "  (/축제 속도 로 전체 표 확인)");
+                            Bukkit.getScheduler().runTask(plugin, () -> {
+                                if (generation != pacingGeneration) return; // settings changed meanwhile
+                                pacing = report;
+                                for (String problem : PacingModel.problems(report))
+                                    plugin.getLogger().warning("[경기 속도] " + problem + "  (/축제 속도 로 전체 표 확인)");
+                            });
                         });
     }
 
@@ -148,12 +154,13 @@ public final class FestivalGame implements CommandExecutor, Listener {
             return;
         }
         sender.sendMessage(Component.text("━━ 경기 속도 예상 (가장 빠른 경우, festival-quests.yml 의 pacing 가정) ━━", NamedTextColor.GOLD));
-        sender.sendMessage(Component.text("동아리   첫 특수 아이템(보통/손발 맞는 팀) · 거점 정복 가능(손발 맞는/보통 팀)", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("동아리   첫 특수 아이템(보통/손발 맞는 팀) · 거점 정복 가능(손발 맞는/보통 팀, 운 최고)", NamedTextColor.GRAY));
         for (String team : r.firstSpecialTypical().keySet())
             sender.sendMessage(team + "  " + PacingModel.clock(r.firstSpecialTypical().get(team)) + " / "
                     + PacingModel.clock(r.firstSpecialCoordinated().get(team)) + " · "
                     + PacingModel.clock(r.conquestCoordinated().get(team)) + " / "
-                    + PacingModel.clock(r.conquestTypical().get(team)));
+                    + PacingModel.clock(r.conquestTypical().get(team)) + ", "
+                    + PacingModel.clock(r.conquestLucky().get(team)));
         r.legendCoordinated().forEach((id, t) -> sender.sendMessage(
                 "전설 " + id + "  최초 " + PacingModel.clock(t) + " · 특수 자원 " + r.legendResources().get(id) + "개"));
         List<String> problems = PacingModel.problems(r);
@@ -609,7 +616,12 @@ public final class FestivalGame implements CommandExecutor, Listener {
         recalls.clear();
         lastSecondsLeft = -1;
         match.reset();
-        supply.reset(match.round());
+        try {
+            supply.reset(match.round());
+        } catch (IllegalStateException e) {
+            // The counts are already cleared in memory, and a restart drops counts of an older round.
+            plugin.getLogger().warning("학교 의뢰 기록을 저장하지 못했습니다. 정리는 계속합니다: " + e.getMessage());
+        }
         int cleared = 0;
         for (Player p : Bukkit.getOnlinePlayers())
             if (match.takeWipe(p.getUniqueId())) {
