@@ -1,0 +1,20 @@
+conversations:
+  lab_assistant:
+    quester: "화학실 조교"
+    first: start
+    NPC_options:
+      start:
+        text: "&b[화학실 조교]&f 실험 보고서? 종이와 레드스톤을 가져오면 같이 써 주지. 결과 정리에는 시간이 걸리니 팀마다 차례를 기다려."
+        pointers: festival_ask,end_ok
+      q_end:
+        text: "&7[시스템]&f 대화가 종료되었습니다."
+      festival_offer:
+        text: "의뢰 목록에서 필요한 재료를 보고, 준비가 되면 학교 특수 자원을 받으세요."
+        actions: festival_lab_assistant
+    player_options:
+      festival_ask:
+        text: "[의뢰 보기]"
+        pointers: festival_offer
+      end_ok:
+        text: "[대화를 마친다]"
+        pointers: q_end

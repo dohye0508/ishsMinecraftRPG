@@ -5,7 +5,10 @@ conversations:
     NPC_options:
       start:
         text: "&e[교감선생님]&f 어서 오게! 전설 아이템이 궁금한가?"
-        pointers: festival_ask,school_ask,end_ok
+        pointers: stamp_ask,festival_ask,school_ask,end_ok
+      stamp_offer:
+        text: "&e[교감선생님]&f 교무실 결재 도장 말인가? 구리와 인주만 가져오면 찍어 주지. 다만 팀마다 차례를 지키게."
+        actions: festival_vice_principal
       school_info:
         text: "&e[교감선생님]&f 인천과학고등학교 입학을 환영한다네, 신입생! 이곳은 단순한 학교가 아니라 생존의 전장이지. 기존 동아리 소속은 그대로 이어지고, 처음 참가하면 거점이 살아 있는 동아리를 고를 수 있다네. 각오 단단히 하라고."
         pointers: festival_ask,end_ok
@@ -15,6 +18,9 @@ conversations:
         text: "&e[교감선생님]&f 전설은 한 사람에게서 나오지 않는다네. 이창봉 선생님과 학생회장, 박영교 선생님과 왕사감, 두 지혜 선생님을 찾아가 보게. 조각 둘을 모으면 지혜의 샘 사서가 합쳐 줄 걸세."
         pointers: school_ask,end_ok
     player_options:
+      stamp_ask:
+        text: "[결재 도장 받기]"
+        pointers: stamp_offer
       festival_ask:
         text: "[전설 아이템에 대해 묻는다]"
         pointers: festival_offer

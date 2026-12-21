@@ -5,10 +5,16 @@ conversations:
     NPC_options:
       start:
         text: "&6[인천과학고양이]&f 냐아옹~ (이 학교의 진짜 주인은 나다냥. 간식은 가져왔냥?)"
-        pointers: end_ok
+        pointers: paw_ask,end_ok
+      paw_offer:
+        text: "&6[인천과학고양이]&f 생선 두 마리면 발도장을 찍어 주겠다냥. (꾹)"
+        actions: festival_incheon_science_cat
       q_end:
         text: "&7[시스템]&f 대화가 종료되었습니다."
     player_options:
+      paw_ask:
+        text: "[생선을 내민다]"
+        pointers: paw_offer
       end_ok:
         text: "[쓰다듬고 지나간다]"
         pointers: q_end
