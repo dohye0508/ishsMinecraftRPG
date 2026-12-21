@@ -1,7 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.skill.club;
 
-import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.ClubContext;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.PassiveContext;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.PassiveSkillHandler;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillContext;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillEffects;
@@ -17,7 +17,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
@@ -33,10 +35,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * 사용법은 docs/SKILL_FRAMEWORK.md 참고. 이 동아리 담당자는 이 파일과 win.yml (그리고 자기 테스트)만 고친다.
  *
  * <ul>
- *   <li>충격파: 공용 type earthquake (yml 만으로 설정)</li>
- *   <li>win_cansat: 위로 발사 → 착지 때 범위 내려찍기 (이번 점프 낙하 피해 없음)</li>
- *   <li>win_momentum: 보는 방향으로 돌진, 길 근처 적에게 피해 + 강한 넉백</li>
- *   <li>win_inertia (패시브): 받는 넉백 감소</li>
+ *   <li>충격파 (기본기): 공용 type earthquake (yml 만으로 설정)</li>
+ *   <li>win_cansat (특수기): 위로 발사 → 착지 때 범위 내려찍기 + 거점 피해 (이번 점프 낙하 피해 없음)</li>
+ *   <li>win_momentum (궁극기): 보는 방향으로 돌진, 길 근처 적에게 피해 + 강한 넉백</li>
+ *   <li>win_inertia (패시브): 가만히 있거나 한 방향으로 곧게 움직이는 동안 받는 플레이어 피해 감소.
+ *       (PvP 넉백은 서버에서 꺼져 있어 넉백 감소는 의미가 없어 바꿨다)</li>
  * </ul>
  */
 public final class WinSkills {
@@ -47,6 +50,9 @@ public final class WinSkills {
     public static final String MOMENTUM = "win_momentum";
     public static final String INERTIA = "win_inertia";
 
+    /** 관성: 이 각도(도)보다 크게 방향을 틀면 "곧게 움직이지 않는" 것으로 본다 (yml 기본값과 같게) */
+    private static final double TURN_DEGREES = 25;
+
     /** 플레이어 몸 중심 높이 (발 기준, 블록) */
     private static final double BODY_CENTER = 0.9;
     /** 플레이어 몸 반폭 (벽과의 간격, 블록) */
@@ -55,8 +61,27 @@ public final class WinSkills {
     /** 캔위성 낙하 보호: 플레이어 UUID → 이번 발사 표시 (다시 발사하면 바뀌어, 이전 발사의 해제 예약이 새 보호를 풀지 않음) */
     private static final Map<UUID, Object> FALL_PROTECT = new ConcurrentHashMap<>();
 
-    /** 관성 패시브 (넉백 리스너가 이 핸들러가 적용 중인지 찾는다) */
-    private static final PassiveSkillHandler INERTIA_HANDLER = new PassiveSkillHandler() {};
+    /** 플레이어 → 움직임 기록 (관성 패시브가 "곧게 움직이는 중"인지 본다) */
+    private static final Map<UUID, Heading> HEADINGS = new ConcurrentHashMap<>();
+
+    /** 관성: 가만히 있거나 직선으로 움직이는 동안 받는 피해 x damage-multiplier */
+    private static final PassiveSkillHandler INERTIA_HANDLER = new PassiveSkillHandler() {
+        @Override
+        public double onDamageTaken(PassiveContext ctx, Player attacker, double damage, EntityDamageByEntityEvent e) {
+            SkillParams p = ctx.params();
+            Heading h = HEADINGS.get(ctx.player().getUniqueId());
+            long last = h == null ? Long.MIN_VALUE / 2 : h.lastTurnMillis;
+            if (!steady(last, System.currentTimeMillis(), Math.round(p.getDouble("steady-seconds", 1.0) * 1000))) return damage;
+            return damage * Math.max(0, p.getDouble("damage-multiplier", 0.8));
+        }
+    };
+
+    /** 마지막 수평 이동 방향과, 마지막으로 방향을 튼 시각 */
+    static final class Heading {
+        double dx, dz;
+        boolean known;
+        long lastTurnMillis = Long.MIN_VALUE / 2;
+    }
 
     /** 서버 시작 때 한 번 호출된다. type 이름은 "win_" 로 시작하게 등록한다. 서버 기능은 쓰지 말고 등록만 한다. */
     public static void register(SkillRegistry registry) {
@@ -64,7 +89,13 @@ public final class WinSkills {
         registry.active(MOMENTUM, WinSkills::momentum);
         registry.passive(INERTIA, INERTIA_HANDLER);
         registry.listener(new WinListener());
-        registry.cleanup(p -> FALL_PROTECT.remove(p.getUniqueId()), FALL_PROTECT::clear);
+        registry.cleanup(p -> {
+            FALL_PROTECT.remove(p.getUniqueId());
+            HEADINGS.remove(p.getUniqueId());
+        }, () -> {
+            FALL_PROTECT.clear();
+            HEADINGS.clear();
+        });
     }
 
     // ===== 순수 계산 (테스트용) =====
@@ -99,16 +130,32 @@ public final class WinSkills {
         return d.normalize().multiply(horizontal).setY(vertical);
     }
 
-    /** 관성 패시브가 적용 중이면 받는 넉백 배율 (여러 개면 곱), 아니면 1 */
-    static double knockbackMultiplier(Player p) {
-        SkillService service = SkillService.get();
-        if (service == null) return 1.0;
-        double m = 1.0;
-        for (SkillService.ActivePassive ap : service.passivesOf(p)) {
-            if (ap.handler != INERTIA_HANDLER) continue;
-            m *= Math.max(0, ap.ctx.params().getDouble("knockback-multiplier", 0.5));
-        }
-        return m;
+    /** 이 거리(블록)보다 짧은 한 번의 움직임은 "제자리"로 본다 (고개만 돌리기, 미세한 흔들림) */
+    static final double STILL_STEP = 0.03;
+
+    /**
+     * 수평 이동 방향이 (px, pz) 에서 (nx, nz) 로 바뀔 때 thresholdDegrees 보다 크게 틀었는지.
+     * 어느 쪽이든 제자리 이동이면 튼 것이 아니다.
+     */
+    public static boolean turned(double px, double pz, double nx, double nz, double thresholdDegrees) {
+        double a = Math.hypot(px, pz), b = Math.hypot(nx, nz);
+        if (a < STILL_STEP || b < STILL_STEP) return false;
+        double cos = (px * nx + pz * nz) / (a * b);
+        return cos < Math.cos(Math.toRadians(thresholdDegrees));
+    }
+
+    /** 마지막으로 방향을 튼 뒤 steadyMillis 이상 지났는지 (가만히 있어도 방향을 틀지 않은 것) */
+    public static boolean steady(long lastTurnMillis, long nowMillis, long steadyMillis) {
+        return nowMillis - lastTurnMillis >= steadyMillis;
+    }
+
+    /** 움직임 하나를 기록한다. 방향을 thresholdDegrees 보다 크게 틀면 그 시각을 남긴다 */
+    static void track(Heading h, double dx, double dz, double thresholdDegrees, long now) {
+        if (Math.hypot(dx, dz) < STILL_STEP) return; // 제자리: 직선 유지로 본다
+        if (h.known && turned(h.dx, h.dz, dx, dz, thresholdDegrees)) h.lastTurnMillis = now;
+        h.dx = dx;
+        h.dz = dz;
+        h.known = true;
     }
 
     // ===== 캔위성 발사 =====
@@ -162,7 +209,7 @@ public final class WinSkills {
         SkillParams p = ctx.params();
         Player caster = ctx.caster();
         Location center = caster.getLocation();
-        double damage = p.getDouble("damage-base", 12) + ctx.data().getStr() * p.getDouble("damage-per-str", 3);
+        double damage = ctx.scaled("damage");
         double horizontal = p.getDouble("knockback-horizontal", 1.2);
         double vertical = p.getDouble("knockback-vertical", 0.5);
         SkillEffects.sound(center, p.getConstant(Sound.class, "slam-sound", "ENTITY_GENERIC_EXPLODE"),
@@ -178,6 +225,7 @@ public final class WinSkills {
             ctx.send(t, "cansat-victim", "caster", caster.getName());
         }
         ctx.send("cansat-slam", "count", count);
+        ctx.damageBases(center);
     }
 
     // ===== 운동량 보존 =====
@@ -189,7 +237,7 @@ public final class WinSkills {
         int ticks = Math.max(1, p.getTicks("dash-seconds", 0.5));
         double step = Math.max(0, p.getDouble("distance", 10)) / ticks;
         double hitRadius = p.getDouble("hit-radius", 1.5);
-        double damage = p.getDouble("damage-base", 15) + ctx.data().getStr() * p.getDouble("damage-per-str", 3);
+        double damage = ctx.scaled("damage");
         double horizontal = p.getDouble("knockback-horizontal", 2.0);
         double vertical = p.getDouble("knockback-vertical", 0.6);
         double exitSpeed = p.getDouble("exit-speed", 0.3);
@@ -266,7 +314,7 @@ public final class WinSkills {
         ctx.status().push(victim, velocity);
     }
 
-    // ===== 리스너: 캔위성 낙하 보호, 관성 =====
+    // ===== 리스너: 캔위성 낙하 보호, 관성 움직임 기록 =====
 
     public static final class WinListener implements Listener {
 
@@ -279,13 +327,23 @@ public final class WinSkills {
             }
         }
 
-        /** 관성: 받는 넉백(근접, 투사체, 폭발 등)을 줄인다 */
-        @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-        public void onKnockback(EntityKnockbackEvent event) {
-            if (!(event.getEntity() instanceof Player p)) return;
-            double m = knockbackMultiplier(p);
-            if (m == 1.0) return;
-            event.setKnockback(event.getKnockback().multiply(m));
+        /** 관성: 수평 이동 방향을 기록한다 (방향을 크게 틀면 잠시 피해 감소가 꺼진다) */
+        @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+        public void onMove(PlayerMoveEvent event) {
+            if (!event.hasChangedPosition()) return;
+            Location from = event.getFrom(), to = event.getTo();
+            if (from.getWorld() != to.getWorld()) return;
+            double threshold = TURN_DEGREES;
+            SkillService service = SkillService.get();
+            if (service != null) {
+                var kit = service.kitOf(event.getPlayer());
+                var inertia = kit == null ? null : kit.passives.values().stream()
+                        .filter(d -> INERTIA.equalsIgnoreCase(d.type)).findFirst().orElse(null);
+                if (inertia == null) return; // 관성 패시브가 없는 사람은 기록하지 않는다
+                threshold = inertia.params.getDouble("turn-degrees", TURN_DEGREES);
+            }
+            Heading h = HEADINGS.computeIfAbsent(event.getPlayer().getUniqueId(), k -> new Heading());
+            track(h, to.getX() - from.getX(), to.getZ() - from.getZ(), threshold, System.currentTimeMillis());
         }
     }
 }

@@ -17,6 +17,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,9 +31,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * 사용법은 docs/SKILL_FRAMEWORK.md 참고. 이 동아리 담당자는 이 파일과 lottol.yml (그리고 자기 테스트)만 고친다.
  *
  * <pre>
- * lottol_photosynthesis  광합성: 나를 회복 + 재생 효과
- * lottol_vampirism       흡혈: 일정 시간 동안 플레이어에게 준 피해의 일부만큼 회복
- * lottol_mitosis         세포 분열: 나와 주변 같은 동아리원 회복 + 재생 효과
+ * lottol_photosynthesis  광합성 (기본기): 나를 회복 + 재생 효과
+ * lottol_vampirism       흡혈 (특수기): 주변 적의 생명력을 빨아 피해 + 회복 + 거점 피해, 그 뒤 일정 시간 동안 준 피해의 일부만큼 회복
+ * lottol_mitosis         세포 분열 (궁극기): 나와 주변 같은 동아리원 회복 + 재생 효과, 주변 적에게 독/나약함
  * lottol_regeneration    재생 (패시브): 일정 시간 피해를 받지 않으면 몇 초마다 최대 HP 의 일부 회복
  * </pre>
  */
@@ -69,8 +71,7 @@ public final class LottolSkills {
 
     private static boolean photosynthesis(SkillContext ctx) {
         SkillParams p = ctx.params();
-        double amount = p.getDouble("heal-base", 10) + ctx.data().getIntel() * p.getDouble("heal-per-intel", 3);
-        double healed = SkillEffects.healWithRegen(ctx, ctx.caster(), amount,
+        double healed = SkillEffects.healWithRegen(ctx, ctx.caster(), ctx.scaled("heal"),
                 p.getTicks("regen-seconds", 5), p.getInt("regen-level", 2));
         SkillEffects.particle(ctx.caster().getLocation().add(0, 1, 0),
                 p.getConstant(Particle.class, "particle", "HAPPY_VILLAGER"), p.getInt("particle-count", 20), 0.6);
@@ -89,6 +90,22 @@ public final class LottolSkills {
         int ticks = p.getTicks("duration-seconds", 6);
         double ratio = p.getDouble("lifesteal-ratio", 0.3);
         UUID id = ctx.caster().getUniqueId();
+        Player caster = ctx.caster();
+
+        // 시작할 때 주변 적에게서 생명력을 빨아온다 (피해 + hit-effects, 준 피해의 drain-heal-ratio 만큼 회복)
+        double damage = ctx.scaled("damage");
+        double drained = 0;
+        Particle drainParticle = p.getConstant(Particle.class, "drain-particle", "DAMAGE_INDICATOR");
+        for (Player t : ctx.hostilesInRadius(p.getDouble("drain-radius", 5))) {
+            double before = ctx.dealtTo(t);
+            if (!ctx.damage(t, damage)) continue;
+            drained += ctx.dealtTo(t) - before;
+            SkillEffects.particle(t.getLocation().add(0, 1, 0), drainParticle, 6, 0.3);
+        }
+        double back = ctx.heal(caster, lifesteal(drained, p.getDouble("drain-heal-ratio", 0.5)));
+        int bases = ctx.damageBases(caster.getLocation());
+        if (drained > 0 || bases > 0) ctx.send("vampirism-drain", "amount", (int) Math.round(back));
+
         Vampirism state = new Vampirism(System.currentTimeMillis() + ticks * 50L, ratio, ctx);
         VAMPIRES.put(id, state);
         SkillEffects.sound(ctx.caster().getLocation(), p.getConstant(Sound.class, "sound", "ENTITY_BAT_TAKEOFF"),
@@ -112,7 +129,7 @@ public final class LottolSkills {
 
     private static boolean mitosis(SkillContext ctx) {
         SkillParams p = ctx.params();
-        double amount = p.getDouble("heal-base", 20) + ctx.data().getIntel() * p.getDouble("heal-per-intel", 3);
+        double amount = ctx.scaled("heal");
         int regenTicks = p.getTicks("regen-seconds", 8);
         int regenLevel = p.getInt("regen-level", 2);
         Particle particle = p.getConstant(Particle.class, "particle", "HEART");
@@ -124,6 +141,18 @@ public final class LottolSkills {
             double healed = SkillEffects.healWithRegen(ctx, t, amount, regenTicks, regenLevel);
             SkillEffects.particle(t.getLocation().add(0, 1, 0), particle, particleCount, 0.5);
             if (!t.equals(caster)) ctx.send(t, "mitosis-received", "caster", caster.getName(), "amount", (int) Math.round(healed));
+        }
+        // 분열한 세포가 주변 적을 감싼다: enemy-effects (직접 피해는 없음)
+        int enemyTicks = Math.max(1, p.getTicks("enemy-effect-seconds", 5));
+        List<PotionEffect> debuffs = new ArrayList<>();
+        SkillParams list = p.sub("enemy-effects");
+        for (String key : list.keys()) {
+            PotionEffectType type = list.sub(key).getConstant(PotionEffectType.class, "type", "POISON");
+            if (type != null) debuffs.add(new PotionEffect(type, enemyTicks, Math.max(1, list.sub(key).getInt("level", 1)) - 1));
+        }
+        for (Player t : ctx.hostilesInRadius(p.getDouble("radius", 10))) {
+            for (PotionEffect pe : debuffs) t.addPotionEffect(pe);
+            ctx.send(t, "mitosis-victim", "caster", caster.getName());
         }
         SkillEffects.sound(caster.getLocation(), p.getConstant(Sound.class, "sound", "BLOCK_SLIME_BLOCK_BREAK"),
                 (float) p.getDouble("sound-volume", 1.0));

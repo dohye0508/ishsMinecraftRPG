@@ -49,10 +49,6 @@ public final class QuasarSkills {
         });
     }
 
-    /** 기본 피해량 + 지능 x 배율 */
-    public static double intelDamage(double base, double perIntel, int intel) {
-        return base + perIntel * intel;
-    }
 
     // ===== 별빛 저격 =====
 
@@ -61,7 +57,7 @@ public final class QuasarSkills {
         Player caster = ctx.caster();
         Player target = ctx.crosshairTargetOrNotify(p.getDouble("range", 30));
         if (target == null) return false;
-        double damage = intelDamage(p.getDouble("damage-base", 12), p.getDouble("damage-per-intel", 2.5), ctx.data().getIntel());
+        double damage = Math.min(ctx.scaled("damage"), ctx.remainingCap(target));
 
         Location from = ctx.eyeLocation().add(ctx.direction().multiply(0.5));
         Location to = target.getLocation().add(0, target.getHeight() / 2, 0);
@@ -144,7 +140,7 @@ public final class QuasarSkills {
         double slant = p.getDouble("fall-slant", 0.3);
         double trailSpacing = p.getDouble("trail-spacing", 0.5);
         double impactRadius = p.getDouble("impact-radius", 2);
-        double damage = intelDamage(p.getDouble("damage-base", 8), p.getDouble("damage-per-intel", 1.5), ctx.data().getIntel());
+        double damage = ctx.scaled("damage"); // 유성 하나마다 (한 사람이 받는 합계는 damage-cap 까지)
         Particle trail = p.getConstant(Particle.class, "trail-particle", "FLAME");
         Particle impact = p.getConstant(Particle.class, "impact-particle", "EXPLOSION");
         int impactCount = p.getInt("impact-particle-count", 3);
@@ -171,6 +167,7 @@ public final class QuasarSkills {
                     SkillEffects.sound(land, impactSound, volume);
                     if (!caster.isOnline()) return;
                     for (Player t : ctx.targets().hostilesInRadius(caster, land, impactRadius)) ctx.damage(t, damage);
+                    ctx.damageBases(land); // 거점은 한 번만 맞는다
                 }
             });
         });

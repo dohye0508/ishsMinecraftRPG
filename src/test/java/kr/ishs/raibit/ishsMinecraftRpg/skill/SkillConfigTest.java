@@ -11,9 +11,10 @@ import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class SkillConfigTest {
@@ -48,9 +49,13 @@ public class SkillConfigTest {
             "    lore: [\"&7한 줄\", \"&7두 줄\"]",
             "    material: BOOK",
             "    slot: 4",
-            "    unlock-level: 3",
+            "    tier: signature",
             "    mana: 25",
             "    cooldown: 2.5",
+            "    damage-cap: 40",
+            "    hit-effects:",
+            "      - {effect: slowness, seconds: 3, level: 2}",
+            "      - {effect: GLOWING, seconds: 1.5}",
             "    type: logic_proof",
             "    params:",
             "      damage: 12",
@@ -86,7 +91,10 @@ public class SkillConfigTest {
         assertEquals(List.of("&7한 줄", "&7두 줄"), proof.lore);
         assertEquals(Material.BOOK, proof.material);
         assertEquals(4, proof.slot);
-        assertEquals(3, proof.unlockLevel);
+        assertEquals(SkillTier.SIGNATURE, proof.tier);
+        assertEquals(40.0, proof.damageCap);
+        assertEquals(List.of(new HitEffect("SLOWNESS", 3, 2), new HitEffect("GLOWING", 1.5, 1)), proof.hitEffects);
+        assertFalse(f.staffKit);
         assertEquals(25.0, proof.mana);
         assertEquals(2.5, proof.cooldown);
         assertEquals("logic_proof", proof.type);
@@ -94,13 +102,14 @@ public class SkillConfigTest {
         assertEquals(20, proof.params.getInt("range", 0));
 
         SkillDef basic = f.skills.get("basic");
-        assertEquals(1, basic.unlockLevel, "unlock-level 기본값 1");
+        assertNull(basic.tier, "tier 가 없으면 언제나 쓸 수 있음");
+        assertEquals(0.0, basic.damageCap, "damage-cap 이 없으면 직접 피해 없음");
+        assertTrue(basic.hitEffects.isEmpty());
         assertEquals(0.0, basic.mana);
         assertEquals(0.0, basic.cooldown);
 
         PassiveDef sharp = f.passives.get("sharp");
         assertNotNull(sharp);
-        assertEquals(1, sharp.unlockLevel);
         assertEquals(0.8, sharp.params.getDouble("multiplier", 1.0));
 
         assertEquals("§a철수 적중!", f.message("hit", "target", "철수"));
@@ -122,13 +131,32 @@ public class SkillConfigTest {
 
         assertEquals(List.of("fixed"), new ArrayList<>(f.skills.keySet()));
         SkillDef fixed = f.skills.get("fixed");
-        assertEquals(1, fixed.unlockLevel);
+        assertNull(fixed.tier);
         assertEquals(0.0, fixed.mana);
         assertEquals(0.0, fixed.cooldown);
         assertTrue(f.passives.isEmpty());
         // 건너뛴 4개 + 고친 값 3개 + 패시브 1개
         assertEquals(8, warnings.size(), "경고: " + warnings);
         assertTrue(warnings.stream().allMatch(w -> w.startsWith("[skills/win.yml] ")), "경고는 파일 이름으로 시작: " + warnings);
+    }
+
+    @Test
+    void badTierHitEffectsAndOldUnlockLevelWarn() {
+        List<String> warnings = new ArrayList<>();
+        ClubSkillFile f = SkillConfig.parse("QUASAR", yaml(
+                "staff-kit: true",
+                "skills:",
+                "  a: { name: a, material: BOOK, slot: 6, type: x, tier: legendary, damage-cap: -3,",
+                "       hit-effects: [{effect: POISON}, {seconds: 2}, {effect: WITHER, seconds: 2, level: 0}, {effect: WITHER, seconds: 2}] }",
+                "passives:",
+                "  p: { name: p, type: y, unlock-level: 5 }"), capture(warnings));
+        SkillDef a = f.skills.get("a");
+        assertNull(a.tier, "모르는 tier");
+        assertEquals(0.0, a.damageCap);
+        assertEquals(List.of(new HitEffect("WITHER", 2, 1)), a.hitEffects, "형식이 맞는 효과만");
+        assertTrue(f.staffKit);
+        // tier 1, damage-cap 1, hit-effects 3, 패시브 unlock-level 1
+        assertEquals(6, warnings.size(), "경고: " + warnings);
     }
 
     @Test

@@ -29,7 +29,9 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerEditBookEvent;
+import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
@@ -126,7 +128,9 @@ public final class SkillListener implements Listener {
             service.refresh(p); // 설정이 바뀌어 없어진 스킬 등
             return;
         }
-        if (p.isSneaking()) {
+        ClubSkillFile kit = service.kitOf(p);
+        // 같은 칸 전환은 스태프 키트만 (축제 동아리는 칸마다 스킬 하나: 베드락에서도 쓰기 쉽게)
+        if (p.isSneaking() && kit != null && kit.staffKit) {
             SkillDef next = hotbar.cycle(p, slot);
             if (next != null) {
                 Messages.send(p, "skill.cycled", "skill", Messages.color(next.name));
@@ -259,6 +263,25 @@ public final class SkillListener implements Listener {
         service.cleanup(event.getEntity(), CleanupReason.DEATH);
     }
 
+    /** 관전이 되면(탈락 등) 시전 중인 스킬을 끝내고 아이템을 거둔다. 관전에서 돌아오면 다시 준다 */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onGameMode(PlayerGameModeChangeEvent event) {
+        Player p = event.getPlayer();
+        // 스킬이 건 임시 관전(RAIBIT)은 저장된 원래 상태가 먼저 기록되므로 여기서 끝내지 않는다
+        if (event.getNewGameMode() == org.bukkit.GameMode.SPECTATOR && !service.status().isTempGameMode(p)) {
+            service.cleanup(p, CleanupReason.SPECTATE);
+        }
+        Bukkit.getScheduler().runTask(service.plugin(), () -> {
+            if (p.isOnline()) service.refresh(p);
+        });
+    }
+
+    /** 다른 월드로 가면 시전 중인 스킬(예약 작업, 포탑, 조종)을 끝낸다 */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        service.cleanup(event.getPlayer(), CleanupReason.WORLD_CHANGE);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onRespawn(PlayerRespawnEvent event) {
         Player p = event.getPlayer();
@@ -305,6 +328,9 @@ public final class SkillListener implements Listener {
         if (attacker == null || attacker.equals(victim)) return;
         double before = event.getDamage();
         double after = service.applyDamageHooks(attacker, victim, before, event);
+        // 스킬 피해는 공격 패시브로 늘어나지 않는다 (한 번에 죽지 않게 정한 damage-cap 을 지키려고)
+        Double limit = service.skillDamageLimit(victim);
+        if (limit != null) after = Math.min(after, limit);
         if (after != before) event.setDamage(after);
     }
 

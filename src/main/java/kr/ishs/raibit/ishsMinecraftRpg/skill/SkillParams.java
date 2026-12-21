@@ -140,7 +140,21 @@ public final class SkillParams {
         return found;
     }
 
-    /** 하위 params (예: params.stage1 아래). 없으면 빈 params */
+    /** 이름으로 마인크래프트 상수 찾기 (없거나 틀리면 null, 경고 없음) */
+    public static <T> T constant(Class<T> type, String name) {
+        return name == null ? null : Constants.find(type, name);
+    }
+
+    /**
+     * 스탯 비례 수치: base + (스탯 x per-stat), 최대 max. 스탯 값은 호출한 쪽이 고른다 (params.&lt;key&gt;.stat).
+     * max 가 base 보다 작으면 base 를 쓴다.
+     */
+    public static double scaledValue(double base, double perStat, int stat, double max) {
+        double v = base + perStat * Math.max(0, stat);
+        return Math.max(0, Math.min(v, Math.max(base, max)));
+    }
+
+        /** 하위 params (예: params.stage1 아래). 없으면 빈 params */
     public SkillParams sub(String key) {
         ConfigurationSection s = section == null ? null : section.getConfigurationSection(key);
         return new SkillParams(s, where + "." + key, log);

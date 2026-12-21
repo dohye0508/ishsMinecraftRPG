@@ -22,10 +22,10 @@ public final class SkillDef {
     public final List<String> lore;
     /** 핫바 아이템 재료 */
     public final Material material;
-    /** 핫바 칸 (4~8). 같은 칸의 스킬은 Shift+우클릭으로 전환한다 */
+    /** 핫바 칸 (4~8). 같은 칸의 스킬은 스태프 키트에서만 Shift+우클릭으로 전환한다 */
     public final int slot;
-    /** 이 레벨부터 쓸 수 있다 */
-    public final int unlockLevel;
+    /** 등급 (경기 시간으로 해금). null 이면 언제나 쓸 수 있다 (스태프 키트) */
+    public final SkillTier tier;
     /** 소모 마나 */
     public final double mana;
     /** 쿨타임(초) */
@@ -34,9 +34,19 @@ public final class SkillDef {
     public final String type;
     /** 핸들러가 읽는 자유 형식 수치 */
     public final SkillParams params;
+    /** 한 번 쓸 때 한 사람에게 줄 수 있는 스킬 피해 합계. 0 이면 직접 피해 없음 (넘는 피해는 잘린다) */
+    public final double damageCap;
+    /** 피해가 들어간 상대에게 거는 해로운 효과 */
+    public final List<HitEffect> hitEffects;
 
     public SkillDef(String club, String id, String file, String name, List<String> lore, Material material, int slot,
-                    int unlockLevel, double mana, double cooldown, String type, SkillParams params) {
+                    SkillTier tier, double mana, double cooldown, String type, SkillParams params) {
+        this(club, id, file, name, lore, material, slot, tier, mana, cooldown, type, params, 0, List.of());
+    }
+
+    public SkillDef(String club, String id, String file, String name, List<String> lore, Material material, int slot,
+                    SkillTier tier, double mana, double cooldown, String type, SkillParams params,
+                    double damageCap, List<HitEffect> hitEffects) {
         this.club = club;
         this.id = id;
         this.file = file;
@@ -44,11 +54,13 @@ public final class SkillDef {
         this.lore = List.copyOf(lore);
         this.material = material;
         this.slot = slot;
-        this.unlockLevel = unlockLevel;
+        this.tier = tier;
         this.mana = mana;
         this.cooldown = cooldown;
         this.type = type;
         this.params = params;
+        this.damageCap = Math.max(0, damageCap);
+        this.hitEffects = List.copyOf(hitEffects);
     }
 
     /** "LOGIC:proof" 처럼 전체 서버에서 유일한 키 (쿨타임, 아이템 태그에 쓴다) */

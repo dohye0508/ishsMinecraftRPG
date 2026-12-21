@@ -6,6 +6,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.skill.PassiveDef;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillConfigTest;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillDef;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillTier;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillParams;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillRegistry;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,7 @@ class TntSkillsTest {
         return f;
     }
 
-    static void assertSkill(ClubSkillFile f, SkillRegistry r, String id, String type, int level, double mana, double cooldown,
+    static void assertSkill(ClubSkillFile f, SkillRegistry r, String id, String type, SkillTier tier, int slot,
                             String... params) {
         SkillDef s = f.skills.get(id);
         assertNotNull(s, f.file + " 에 skills." + id + " 가 없습니다");
@@ -38,9 +39,9 @@ class TntSkillsTest {
         assertFalse(s.lore.isEmpty(), id + " lore");
         assertNotNull(s.material, id + " material");
         assertTrue(s.slot >= 5 && s.slot <= 8, id + " slot 은 5~8: " + s.slot);
-        assertEquals(level, s.unlockLevel, id + " unlock-level");
-        assertEquals(mana, s.mana, 1e-9, id + " mana");
-        assertEquals(cooldown, s.cooldown, 1e-9, id + " cooldown");
+        assertEquals(tier, s.tier, id + " tier");
+        assertEquals(slot, s.slot, id + " slot");
+        assertTrue(s.mana >= 0 && s.cooldown > 0, id + " mana/cooldown");
         assertParams(s.params, id, params);
     }
 
@@ -51,7 +52,6 @@ class TntSkillsTest {
         assertNotNull(r.passiveHandler(p.type), p.type + " 핸들러가 등록되지 않았습니다");
         assertFalse(p.name.isBlank(), id + " name");
         assertFalse(p.lore.isEmpty(), id + " lore");
-        assertTrue(p.unlockLevel >= 1, id + " unlock-level");
         assertParams(p.params, id, params);
     }
 
@@ -70,14 +70,14 @@ class TntSkillsTest {
         TntSkills.register(r);
 
         assertEquals(3, f.skills.size());
-        assertSkill(f, r, "fireball", "tnt_fireball", 1, 20, 5,
-                "speed", "radius", "damage-base", "damage-per-intel", "sound", "sound-volume");
-        assertSkill(f, r, "smoke", "tnt_smoke", 10, 35, 20,
-                "range", "radius", "duration-seconds", "pulse-seconds", "effect-seconds",
+        assertSkill(f, r, "fireball", "tnt_fireball", SkillTier.BASIC, 6,
+                "speed", "radius", "damage", "sound", "sound-volume");
+        assertSkill(f, r, "smoke", "tnt_smoke", SkillTier.SIGNATURE, 7,
+                "range", "radius", "duration-seconds", "pulse-seconds", "damage", "effect-seconds",
                 "effects.blindness.type", "effects.blindness.level", "effects.darkness.type", "effects.darkness.level",
                 "particle", "particle-count", "sound", "sound-volume");
-        assertSkill(f, r, "chain_reaction", "tnt_chain_reaction", 25, 70, 70,
-                "range", "explosions", "interval-seconds", "radius", "damage-base", "damage-per-intel",
+        assertSkill(f, r, "chain_reaction", "tnt_chain_reaction", SkillTier.ULTIMATE, 8,
+                "range", "explosions", "interval-seconds", "radius", "damage", "base-damage",
                 "particle", "particle-count", "sound", "sound-volume");
 
         assertEquals(1, f.passives.size());

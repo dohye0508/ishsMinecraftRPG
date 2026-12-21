@@ -2,6 +2,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.skill;
 
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.status.Status;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 /**
  * 스킬 대상 찾기. 스킬은 플레이어에게만 적용된다 (몹은 대상이 아니다).
@@ -33,6 +35,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>안전 구역(인증 대기소 포함) 안에 있지 않다</li>
  *   <li>대상 지정 불가(UNTARGETABLE) 상태가 아니다</li>
  *   <li>시전자와 같은 동아리가 아니다 (아군 피해 없음). gameplay.yml 의 rules.pvp.require-club 이 켜져 있으면 동아리가 있어야 한다</li>
+ *   <li>축제 월드(학교 맵, 야생)에서는 축제 PvP 규칙도 지킨다: 둘 다 진행 중인 경기의 참가자(탈락 안 함)이고,
+ *       누구도 학교 안에 있지 않고, 다른 동아리여야 한다 ({@link FestivalGame#canHarm})</li>
  * </ul>
  */
 public final class SkillTargets {
@@ -41,9 +45,15 @@ public final class SkillTargets {
     public static final String IMMUNE_PERMISSION = "ishsrpg.skill.immune";
 
     private final StatusService status;
+    private Supplier<FestivalGame> festival = () -> null;
 
     public SkillTargets(StatusService status) {
         this.status = status;
+    }
+
+    /** 축제 규칙을 함께 확인한다 (플러그인이 켜질 때 SkillService 가 연결) */
+    void setFestival(Supplier<FestivalGame> festival) {
+        this.festival = festival == null ? () -> null : festival;
     }
 
     /** OP 이거나 면역 권한이 있는지 */
@@ -120,7 +130,10 @@ public final class SkillTargets {
         PlayerData dt = PlayerManager.getInstance().getPlayerData(target.getUniqueId());
         if (dt == null) return false;
         if (GameplayConfig.pvpRequireClub && !dt.hasClub()) return false;
-        return !sameClub(caster, target);
+        if (sameClub(caster, target)) return false;
+        // 축제 PvP 보호: 학교 안, 경기 밖(대기/끝남), 탈락한 사람, 비참가자에게는 스킬도 통하지 않는다
+        FestivalGame f = festival.get();
+        return f == null || !f.field(target.getWorld()) || f.canHarm(caster, target);
     }
 
     /** target 이 caster 의 아군(같은 동아리, 관전 모드 아님, 살아 있음)인지. 본인은 포함하지 않는다 */

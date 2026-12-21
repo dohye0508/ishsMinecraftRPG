@@ -5,6 +5,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.skill.ClubSkillFile;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillConfigTest;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillRegistry;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillTier;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -29,20 +30,21 @@ class LottolSkillsTest {
         LottolSkills.register(r);
 
         assertEquals(3, f.skills.size());
-        assertSkill(f, r, "photosynthesis", "lottol_photosynthesis", 1, 25, 8,
-                "heal-base", "heal-per-intel", "regen-seconds", "regen-level", "particle", "particle-count", "sound", "sound-volume");
-        assertSkill(f, r, "vampirism", "lottol_vampirism", 10, 35, 20,
+        assertSkill(f, r, "photosynthesis", "lottol_photosynthesis", SkillTier.BASIC, 6,
+                "heal", "regen-seconds", "regen-level", "particle", "particle-count", "sound", "sound-volume");
+        assertSkill(f, r, "vampirism", "lottol_vampirism", SkillTier.SIGNATURE, 7,
+                "drain-radius", "damage", "drain-heal-ratio", "drain-particle", "base-damage",
                 "duration-seconds", "lifesteal-ratio", "sound", "sound-volume");
-        assertSkill(f, r, "mitosis", "lottol_mitosis", 25, 70, 70,
-                "radius", "heal-base", "heal-per-intel", "regen-seconds", "regen-level", "particle", "particle-count",
-                "sound", "sound-volume");
+        assertSkill(f, r, "mitosis", "lottol_mitosis", SkillTier.ULTIMATE, 8,
+                "radius", "heal", "regen-seconds", "regen-level", "enemy-effect-seconds", "enemy-effects.poison.type",
+                "particle", "particle-count", "sound", "sound-volume");
 
         assertEquals(1, f.passives.size());
         assertPassive(f, r, "regeneration", "lottol_regeneration",
                 "idle-seconds", "interval-seconds", "heal-percent", "particle", "particle-count");
 
         assertMessages(f, "photosynthesis-healed", "vampirism-start", "vampirism-heal", "vampirism-end",
-                "mitosis-cast", "mitosis-received");
+                "mitosis-cast", "mitosis-received", "vampirism-drain", "mitosis-victim");
         assertEquals(1, r.listeners().size());
     }
 

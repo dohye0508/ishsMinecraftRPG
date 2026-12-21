@@ -97,6 +97,35 @@ public abstract class ClubContext {
         return service.damage(player, target, amount);
     }
 
+    /**
+     * params.&lt;key&gt; 의 스탯 비례 수치 (피해량, 회복량):
+     * <pre>
+     * damage:
+     *   base: 18        기본값
+     *   per-stat: 0.5   스탯 1당 추가
+     *   stat: intel     str | dex | intel | hp | wis (시전자 스탯)
+     *   max: 24         스탯이 높아도 이 값을 넘지 않음
+     * </pre>
+     */
+    public double scaled(String key) {
+        SkillParams s = params().sub(key);
+        double base = s.getDouble("base", 0);
+        return SkillParams.scaledValue(base, s.getDouble("per-stat", 0), statValue(s.getString("stat", "str")),
+                s.getDouble("max", base));
+    }
+
+    /** 스탯 이름 → 이 플레이어의 스탯 값 (모르는 이름이면 0) */
+    public int statValue(String stat) {
+        return switch (stat == null ? "" : stat.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "str" -> data.getStr();
+            case "dex" -> data.getDex();
+            case "intel", "int" -> data.getIntel();
+            case "hp" -> data.getHpStat();
+            case "wis" -> data.getWis();
+            default -> 0;
+        };
+    }
+
     /** target 의 커스텀 HP 를 amount 만큼 회복. 실제 회복량을 돌려준다 */
     public double heal(Player target, double amount) {
         return service.heal(target, amount);

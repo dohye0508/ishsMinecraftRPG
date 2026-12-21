@@ -283,7 +283,8 @@ skill:
   no-mana: "&c마나가 부족합니다. &7(필요 {mana}, 현재 {current})"
   silenced: "&c침묵 상태라 스킬을 쓸 수 없습니다."
   frozen: "&b몸이 얼어붙어 스킬을 쓸 수 없습니다."
-  locked-level: "&c{skill}&c 스킬은 Lv.{level} 부터 쓸 수 있습니다."
+  locked-time: "&c{skill}&c 은(는) 경기 시작 {minutes}분 뒤에 풀립니다. &7(남은 시간 {time})"
+  locked-no-round: "&c{skill}&c 은(는) 경기가 시작되고 {minutes}분이 지나야 쓸 수 있습니다."
   wrong-club: "&c{club}&c 동아리원만 쓸 수 있는 스킬입니다."
   in-safe-zone: "&e안전 구역에서는 스킬을 쓸 수 없습니다."
   no-target: "&7조준한 곳(사거리 {range}블록)에 대상이 없습니다."
@@ -293,10 +294,30 @@ skill:
   # 핫바 스킬 아이템 설명 아래에 붙는 줄
   item-mana: "&b마나 &f{mana}"
   item-cooldown: "&e쿨타임 &f{seconds}초"
-  item-level: "&7해금 Lv.{level}"
-  item-locked: "&c🔒 아직 잠겨 있습니다 (Lv.{level} 에 해금)"
+  item-unlock-start: "&7해금: 처음부터"
+  item-unlock: "&7해금: 경기 시작 {minutes}분 뒤"
+  item-locked: "&c🔒 아직 잠겨 있습니다 (경기 시작 {minutes}분 뒤 해금)"
+  item-locked-name: "&8🔒 {skill}"
   item-use: "&a우클릭&7: 사용"
   item-cycle: "&aShift+우클릭&7: 같은 칸의 다음 스킬 ({index}/{count})"
+  # 경기 시간으로 새 등급이 풀릴 때 (제목, 부제목, 채팅). {tier} 등급 이름(config.yml skills.tiers 의 label)
+  unlock-title: "{tier} &f해금!"
+  unlock-subtitle: "{skill} &7(경기 {minutes}분)"
+  unlocked: "&a[스킬] {tier} {skill}&a 을(를) 쓸 수 있습니다! &7(핫바 {slot}번 칸)"
+  # 궁극기를 쓰면 주변 사람의 액션바에 뜨는 경고 (config.yml skills.ultimate-warning-radius 안)
+  ultimate-warning: "&c⚠ &f{caster}&c 의 궁극기 {skill}&c!"
+  # /스태프스킬
+  staff-usage: "&e/스태프스킬 <지급|회수|확인> [플레이어] &7- 스태프 스킬 키트(RAIBIT)를 주거나 거둡니다"
+  staff-no-permission: "&c스태프 권한(ishsrpg.skill.staff)이 필요합니다."
+  staff-not-found: "&c접속 중인 플레이어 {player} 을(를) 찾을 수 없습니다."
+  staff-no-kit: "&cskills/ 폴더에 staff-kit: true 인 스킬 파일이 없습니다."
+  staff-target-no-permission: "&c{player} 에게 스태프 권한(ishsrpg.skill.staff)이 없어 줄 수 없습니다."
+  staff-given: "&a{player} 에게 스태프 스킬 키트를 줬습니다."
+  staff-taken: "&e{player} 의 스태프 스킬 키트를 거뒀습니다."
+  staff-received: "&a스태프 스킬 키트를 받았습니다. 동아리 스킬 대신 RAIBIT 스킬을 씁니다. &7(Shift+우클릭으로 같은 칸 전환)"
+  staff-removed: "&e스태프 스킬 키트가 회수되었습니다."
+  staff-status-on: "&a{player}: 스태프 스킬 키트 사용 중"
+  staff-status-off: "&7{player}: 스태프 스킬 키트 없음"
 
 
 # ---- 다른 플러그인(PlaceholderAPI, BetonQuest 등)에 넘겨 주는 값 ----

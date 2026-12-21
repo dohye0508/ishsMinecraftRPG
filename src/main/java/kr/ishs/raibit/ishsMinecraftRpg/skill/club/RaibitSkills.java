@@ -412,9 +412,8 @@ public final class RaibitSkills {
             return false;
         }
         Player mate = mates.get(0);
-        PlayerData vd = PlayerManager.getInstance().getPlayerData(v.getUniqueId());
-        ClubSkillFile vf = vd == null || !vd.hasClub() ? null : SkillConfig.club(vd.getClub());
-        SkillDef skill = vf == null ? null : RaibitMath.firstUnlocked(vf.skills.values(), vd.getLevel());
+        ClubSkillFile vf = ctx.service().kitOf(v);
+        SkillDef skill = vf == null ? null : RaibitMath.firstUnlocked(vf.skills.values(), ctx.service()::isUnlocked);
         if (skill == null) {
             ctx.send("backdoor-no-skill", "target", v.getName());
             return false;

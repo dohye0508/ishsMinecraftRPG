@@ -128,10 +128,11 @@ public final class RaibitListener implements Listener {
         if (!(event.getDamager() instanceof Player attacker) || !(event.getEntity() instanceof Player victim)) return;
         EntityDamageEvent.DamageCause cause = event.getCause();
         if (cause != EntityDamageEvent.DamageCause.ENTITY_ATTACK && cause != EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK) return;
-        PlayerData pd = PlayerManager.getInstance().getPlayerData(attacker.getUniqueId());
-        if (pd == null || !clubId.equals(pd.getClub())) return;
-        ClubSkillFile file = SkillConfig.club(clubId);
-        if (file == null) return;
+        SkillService service = SkillService.get();
+        if (service == null) return;
+        // 스태프 키트(RAIBIT 파일)를 쓰는 사람만 백도어를 심는다
+        ClubSkillFile file = service.kitOf(attacker);
+        if (file == null || !clubId.equals(file.club)) return;
         SkillDef def = null;
         for (SkillDef d : file.skills.values()) {
             if (backdoorType.equalsIgnoreCase(d.type)) {
@@ -139,9 +140,7 @@ public final class RaibitListener implements Listener {
                 break;
             }
         }
-        if (def == null || pd.getLevel() < def.unlockLevel) return;
-        SkillService service = SkillService.get();
-        if (service == null || !service.targets().isHostileTarget(attacker, victim)) return;
+        if (def == null || !service.targets().isHostileTarget(attacker, victim)) return;
 
         double seconds = def.params.getDouble("mark-seconds", 60);
         RaibitState.BACKDOORS.put(attacker.getUniqueId(),

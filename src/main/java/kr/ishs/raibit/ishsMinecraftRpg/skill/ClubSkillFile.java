@@ -26,6 +26,11 @@ public final class ClubSkillFile {
     public final Map<String, SkillDef> skills;
     /** 패시브 ID → 정의 (파일에 적은 순서) */
     public final Map<String, PassiveDef> passives;
+    /**
+     * 스태프 키트인지 (파일 맨 위 staff-kit: true). 스태프 키트는 그 동아리원에게 주지 않고, /스태프스킬 로 받은
+     * 스태프에게 동아리와 상관없이 준다. 등급(해금 시간) 없이 모두 쓸 수 있고 같은 칸 전환을 허용한다.
+     */
+    public final boolean staffKit;
 
     private final ConfigurationSection messages; // null 이면 문구 없음
     private final Logger log;
@@ -33,6 +38,12 @@ public final class ClubSkillFile {
 
     ClubSkillFile(String club, String file, Map<String, SkillDef> skills, Map<String, PassiveDef> passives,
                   ConfigurationSection messages, Logger log) {
+        this(club, file, skills, passives, messages, log, false);
+    }
+
+    ClubSkillFile(String club, String file, Map<String, SkillDef> skills, Map<String, PassiveDef> passives,
+                  ConfigurationSection messages, Logger log, boolean staffKit) {
+        this.staffKit = staffKit;
         this.club = club;
         this.file = file;
         this.skills = Collections.unmodifiableMap(new LinkedHashMap<>(skills));

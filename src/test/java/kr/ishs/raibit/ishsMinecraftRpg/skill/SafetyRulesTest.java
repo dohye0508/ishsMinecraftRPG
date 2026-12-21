@@ -62,7 +62,8 @@ class SafetyRulesTest {
         List<String> warnings = new ArrayList<>();
         MapConfig.load(TestSupport.plugin("config.yml"), SkillConfigTest.capture(warnings));
         assertTrue(warnings.isEmpty(), "" + warnings);
-        assertFalse(MapConfig.safeZones.isEmpty(), "config.yml 에 기본 안전 구역이 있습니다");
+        // 곰솔제: 스킬은 어디서나 쓸 수 있다. 따로 정한 안전 구역은 없고 학교 보호는 축제 PvP 규칙이 맡는다
+        assertTrue(MapConfig.safeZones.isEmpty(), "config.yml 에 기본 안전 구역이 없어야 합니다");
         assertEquals(30.0, MapConfig.controlImmunitySeconds);
         assertEquals(4, MapConfig.controlMaxDrop);
 
@@ -70,8 +71,6 @@ class SafetyRulesTest {
         assertTrue(MapConfig.isSafeZone("world", MapConfig.authX + 3, 100, MapConfig.authZ - 3));
         // 맵 경계 밖 아무 곳
         assertFalse(MapConfig.isSafeZone("world", 100000, 0, 100000));
-        SafeZone first = MapConfig.safeZones.get(0);
-        assertTrue(MapConfig.isSafeZone("world", first.minX, first.minY, first.minZ));
     }
 
     // ===== 지형 안전 =====

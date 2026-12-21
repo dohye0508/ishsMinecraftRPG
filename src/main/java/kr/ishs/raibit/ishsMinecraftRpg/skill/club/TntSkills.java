@@ -54,8 +54,7 @@ public final class TntSkills {
 
     private static boolean fireball(SkillContext ctx) {
         SkillParams p = ctx.params();
-        double damage = p.getDouble("damage-base", 10) + ctx.data().getIntel() * p.getDouble("damage-per-intel", 2);
-        SkillEffects.launchFireball(ctx, p.getDouble("speed", 1.2), damage, p.getDouble("radius", 2.5));
+        SkillEffects.launchFireball(ctx, p.getDouble("speed", 1.2), ctx.scaled("damage"), p.getDouble("radius", 2.5));
         SkillEffects.sound(ctx.caster().getLocation(), p.getConstant(Sound.class, "sound", "ENTITY_BLAZE_SHOOT"),
                 (float) p.getDouble("sound-volume", 1.0));
         return true;
@@ -88,6 +87,7 @@ public final class TntSkills {
             if (type != null) list.add(new PotionEffect(type, effectTicks, Math.max(1, e.getInt("level", 1)) - 1));
         }
 
+        double damage = ctx.scaled("damage"); // 연막 안에 있는 동안 펄스마다 (한 번 쓴 연막의 합계는 damage-cap 까지)
         SkillEffects.sound(center, p.getConstant(Sound.class, "sound", "BLOCK_FIRE_EXTINGUISH"), (float) p.getDouble("sound-volume", 1.0));
         ctx.send("smoke-cast");
         ctx.repeat(0L, interval, pulses, i -> {
@@ -96,6 +96,7 @@ public final class TntSkills {
             SkillEffects.particle(center, particle, particleCount, radius / 2);
             for (Player t : ctx.targets().hostilesInRadius(caster, center, radius)) {
                 for (PotionEffect pe : list) t.addPotionEffect(pe);
+                if (damage > 0) ctx.damage(t, damage);
             }
         });
         return true;
@@ -113,7 +114,7 @@ public final class TntSkills {
             return false;
         }
         double radius = p.getDouble("radius", 4);
-        double damage = p.getDouble("damage-base", 14) + ctx.data().getIntel() * p.getDouble("damage-per-intel", 2.5);
+        double damage = ctx.scaled("damage"); // 폭발마다 (한 사람이 받는 합계는 damage-cap 까지)
         int explosions = Math.max(1, p.getInt("explosions", 3));
         long interval = Math.max(1L, p.getTicks("interval-seconds", 0.5));
         Particle particle = p.getConstant(Particle.class, "particle", "EXPLOSION_EMITTER");
@@ -127,6 +128,7 @@ public final class TntSkills {
             if (!caster.isOnline() || caster.getWorld() != center.getWorld()) return;
             // 폭발 효과만 내고 실제 폭발은 만들지 않는다 (블록 피해 없음, 플레이어에게만 피해)
             SkillEffects.areaBurst(ctx, center, radius, damage, particle, particleCount, radius / 4, sound, volume);
+            ctx.damageBases(center); // 거점은 한 번만 맞는다
         });
         return true;
     }

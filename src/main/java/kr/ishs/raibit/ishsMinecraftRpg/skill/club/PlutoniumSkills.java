@@ -80,10 +80,6 @@ public final class PlutoniumSkills {
         });
     }
 
-    /** 기본 피해량 + 힘 x 배율 */
-    public static double strDamage(double base, double perStr, int str) {
-        return base + perStr * str;
-    }
 
     // ===== 중갑 모드 =====
 
@@ -134,7 +130,7 @@ public final class PlutoniumSkills {
         int lifeTicks = p.getTicks("duration-seconds", 15);
         long interval = Math.max(1L, p.getTicks("shot-interval-seconds", 1));
         int shots = (int) (lifeTicks / interval);
-        double damage = strDamage(p.getDouble("damage-base", 6), p.getDouble("damage-per-str", 1.5), ctx.data().getStr());
+        double damage = ctx.scaled("damage"); // 한 발마다 (한 포탑이 한 사람에게 주는 합계는 damage-cap 까지)
         Particle beam = p.getConstant(Particle.class, "beam-particle", "ELECTRIC_SPARK");
         double spacing = p.getDouble("beam-spacing", 0.3);
         Sound shotSound = p.getConstant(Sound.class, "shot-sound", "BLOCK_DISPENSER_LAUNCH");
@@ -228,7 +224,8 @@ public final class PlutoniumSkills {
                 ctx.send("reactor-fizzle");
                 return;
             }
-            double damage = strDamage(p.getDouble("damage-base", 25), p.getDouble("damage-per-str", 4), ctx.data().getStr());
+            double damage = ctx.scaled("damage");
+            ctx.damageBases(caster.getLocation());
             // areaBurst 는 정당한 대상(적 플레이어)에게만 피해를 준다: 시전자, 아군, 몹, 블록은 피해 없음
             List<Player> hit = SkillEffects.areaBurst(ctx, caster.getLocation(), radius, damage,
                     p.getConstant(Particle.class, "explosion-particle", "EXPLOSION_EMITTER"),

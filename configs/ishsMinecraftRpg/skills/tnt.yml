@@ -2,118 +2,102 @@
 #  TNT (화학) 동아리 스킬 (기획팀이 직접 수정하는 파일)
 # ============================================================
 #  - TNT 동아리원만 이 파일의 스킬을 쓸 수 있습니다. 다른 동아리 스킬은 skills/ 폴더의 다른 파일에 있습니다.
+#  - 스킬은 등급(tier)마다 하나씩, 핫바 7·8·9번 칸(slot 6, 7, 8)에 있습니다. 칸 하나에 스킬 하나입니다 (Shift 전환 없음).
+#    경기가 시작되고 시간이 지나면 차례로 풀립니다: 기본기 0분, 특수기 10분, 궁극기 20분 (config.yml 의 skills.tiers).
+#    경기가 없을 때(대기, 끝남)는 기본기만 쓸 수 있습니다. 잠긴 스킬은 자물쇠가 달린 채 핫바에 보입니다.
 #  - 값을 고친 뒤 게임에서 OP가  /설정리로드  를 입력하면 적용됩니다.
-#  - 스킬은 동아리에 가입하면 핫바(화면 아래 9칸)에 자동으로 생기는 "스킬 아이템"으로 씁니다.
-#      우클릭: 스킬 사용      Shift+우클릭: 같은 칸에 있는 다음 스킬로 바꾸기
-#    스킬 아이템은 버리거나 옮기거나 상자에 넣을 수 없고, 죽어도 떨어지지 않습니다.
-#  - 스킬은 플레이어에게만 효과가 있습니다. (몹에게는 효과 없음)
-#    같은 동아리원, OP, 안전 구역(config.yml 의 skills.safe-zones, 인증 대기소) 안의 사람에게는 공격/방해 스킬이 통하지 않고,
-#    안전 구역 안에서는 아무도 스킬을 쓸 수 없습니다.
+#  - 스킬 아이템을 들고 우클릭하면 씁니다. 스킬 아이템은 버리거나 옮기거나 상자에 넣을 수 없고, 죽어도 떨어지지 않습니다.
+#  - 스킬은 플레이어에게만 효과가 있습니다. (몹, 블록에는 효과 없음)
+#    같은 동아리원, OP, 안전 구역 안의 사람에게는 공격/방해 스킬이 통하지 않습니다.
+#    학교 맵과 야생에서는 축제 PvP 규칙도 그대로입니다: 학교 안, 경기 밖(대기/끝남), 탈락한 사람, 경기 비참가자에게는 통하지 않습니다.
+#    관전 중이거나 탈락한 사람은 스킬 아이템이 없습니다. 부활하면 다시 생깁니다.
 #
 #  [액티브 스킬 skills]  직접 써서 발동하는 스킬. 항목 하나가 스킬 하나입니다.
 #    (키)          스킬 ID. 영어 소문자와 _ 권장. 이 파일 안에서 겹치면 안 됩니다.
-#                  [주의] ID 를 바꾸면 플레이어가 고른 스킬 선택과 쿨타임이 초기화됩니다.
+#                  [주의] ID 를 바꾸면 그 스킬의 쿨타임이 초기화됩니다.
 #    name          스킬 이름 (아이템 이름으로 보입니다. 색상 코드 & 사용 가능)
-#    lore          스킬 설명 (아이템 설명, 여러 줄). 마나/쿨타임/해금 레벨 줄은 자동으로 붙습니다.
+#    lore          스킬 설명 (아이템 설명, 여러 줄). 등급/마나/쿨타임/해금 줄은 자동으로 붙습니다. 숫자를 바꾸면 설명도 맞춰 주세요.
 #    material      스킬 아이템 모양 (마인크래프트 영어 이름, 대문자. 예: BLAZE_ROD, ENDER_PEARL)
 #                  [참고] 진주 던지기, 사과 먹기 같은 원래 기능은 막히고 스킬만 발동합니다.
 #    slot          핫바 칸 번호 4~8 (왼쪽부터 0번. 숫자키로는 5~9번 칸). 0~3번 칸은 무기/음식용으로 비워 둡니다.
-#                  여러 스킬이 같은 칸을 쓸 수 있고, Shift+우클릭으로 바꿔 가며 씁니다. (해금 레벨이 낮은 순서)
 #                  칸에 원래 있던 일반 아이템은 빈 칸으로 옮겨지고, 빈 칸이 없으면 발밑에 떨어집니다.
-#    unlock-level  이 레벨부터 핫바에 나타나고 쓸 수 있습니다. (1 이상)
-#    mana          한 번 쓸 때 드는 마나 (0 이상)
+#    tier          등급: basic(기본기) / signature(특수기) / ultimate(궁극기). 풀리는 시각은 config.yml 의 skills.tiers.
+#                  등급이 높을수록 피해, 쿨타임, 마나, 범위가 커지고 쓸 때 효과음도 커집니다. 궁극기는 주변에 경고가 뜹니다.
+#    mana          한 번 쓸 때 드는 마나 (0 이상). 최대 마나가 가장 적은 사람(60)도 쓸 수 있게 60 이하로 둡니다.
 #    cooldown      다시 쓸 수 있을 때까지 기다리는 시간(초). 스킬마다 따로 셉니다. (소수 가능, 예: 2.5)
-#    type          스킬 동작 이름. 코드에 연결되어 있으며 TNT 담당 개발자가 알려 줍니다. (tnt_ 로 시작)
-#                  코드 없이 쓸 수 있는 공용 동작도 있습니다:
-#                    fireball    화염구 발사 (블록은 부서지지 않음)
-#                                  params: speed 날아가는 속도, radius 폭발 범위(블록),
-#                                          damage-base 피해량 + (지능 x damage-per-intel)
-#                    earthquake  주변을 여러 번 내려쳐 피해를 주고 위로 띄움
-#                                  params: radius 범위, pulses 횟수, interval-ticks 간격(20틱 = 1초),
-#                                          damage-base 피해량 + (힘 x damage-per-str), launch-height 띄우는 세기,
-#                                          sound 효과음 이름(대문자), sound-volume 크기
-#                    area_burst  주변에 한 번 폭발 피해
-#                                  params: radius 범위, damage-base 피해량 + (지능 x damage-per-intel),
-#                                          particle 파티클 이름, particle-count 개수, particle-spread 퍼짐,
-#                                          sound 효과음 이름, sound-volume 크기
-#                    heal        내 체력 회복 + 재생 효과
-#                                  params: heal-base 회복량 + (지능 x heal-per-intel),
-#                                          regen-seconds 재생 효과 시간(초, 0 이면 없음), regen-level 재생 단계
-#    params        type 이 읽는 수치 (피해량, 범위, 지속시간 등). 어떤 값을 쓰는지는 type 마다 다르며,
-#                  아래 각 스킬의 params 옆 주석에 적어 둡니다. 값을 빼먹으면 기본값을 쓰고 서버 콘솔에 경고가 나옵니다.
+#    damage-cap    이 스킬을 한 번 쓸 때 한 사람에게 줄 수 있는 피해 합계. 여러 번 맞히는 스킬(충격파, 유성우, 포탑 등)도
+#                  합계가 이 값을 넘지 않습니다. 0 이거나 없으면 직접 피해가 없는 스킬입니다.
+#                  [킬 속도 규칙] 스킬 하나로 체력이 가득 찬 사람을 죽일 수 없게 합니다. 평균 체력(약 205)의
+#                  기본기 10~15% (21~30), 특수기 그 사이 (31~71), 궁극기 35~40% (72~82). 자세한 계산은 docs/SKILL_LIST.md.
+#                  테스트(SkillBalanceTest)가 이 규칙을 확인합니다. 공격 패시브(치명타 등)는 스킬 피해를 늘리지 않습니다.
+#    hit-effects   피해가 들어간 상대에게 함께 거는 해로운 효과 목록. 한 번 쓴 스킬은 한 사람에게 한 번만 겁니다.
+#                    - {effect: SLOWNESS, seconds: 3, level: 1}
+#                  effect 는 포션 효과 영어 이름 (SLOWNESS 구속, WEAKNESS 나약함, BLINDNESS 실명, POISON 독, WITHER 시듦,
+#                  MINING_FATIGUE 채굴 피로, GLOWING 발광, NAUSEA 멀미, HUNGER 허기, DARKNESS 어둠), level 1 = I
+#    type          스킬 동작 이름. 코드에 연결되어 있으며 담당 개발자가 알려 줍니다.
+#                  코드 없이 쓸 수 있는 공용 동작도 있습니다 (자세한 것은 docs/SKILL_FRAMEWORK.md):
+#                    fireball 화염구, earthquake 주변 연속 타격, area_burst 주변 폭발, heal 회복
+#    params        type 이 읽는 수치 (피해량, 범위, 지속시간 등). 아래 각 스킬의 params 옆 주석에 뜻을 적어 둡니다.
+#                  값을 빼먹으면 기본값을 쓰고 서버 콘솔에 경고가 나옵니다.
+#                  피해량/회복량은 스탯 비례 공식입니다:
+#                    damage: {base: 22, per-stat: 0.3, stat: intel, max: 26}
+#                    → 22 + (시전자 지능 x 0.3), 최대 26.  stat 은 str(근력) dex(민첩) intel(지능) hp(체력) wis(정신력)
+#                  base-damage: {amount: 3, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
+#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 5, 한 사람 1분 최대 10, 방어 태세 적용).
 #
-#  [패시브 passives]  항상 켜져 있는 효과. 항목 하나가 패시브 하나입니다.
-#    (키)          패시브 ID
-#    name, lore    이름, 설명
-#    unlock-level  이 레벨부터 적용 (생략하면 1)
-#    type          패시브 동작 이름 (TNT 담당 개발자가 알려 줌)
-#    params        type 이 읽는 수치
+#  [패시브 passives]  항상 켜져 있는 효과. 항목 하나가 패시브 하나입니다. (name, lore, type, params)
 #
-#  [문구 messages]  이 동아리 스킬이 플레이어에게 보여 주는 문구. 키 이름은 담당 개발자가 정합니다.
+#  [문구 messages]  이 스킬들이 플레이어에게 보여 주는 문구. 키 이름은 담당 개발자가 정합니다.
 #    색상은 & + 글자, {이름} 은 게임이 값을 채우는 자리입니다. (messages.yml 과 같은 규칙)
-#    여러 동아리에 공통인 문구(쿨타임, 마나 부족 등)는 messages.yml 의 skill 항목에 있습니다.
-#
-#  예시 (맨 앞의 # 을 지우면 동작합니다. 들여쓰기는 스페이스 2칸씩)
-#    skills:
-#      fire_test:
-#        name: "&c시험용 화염구"
-#        lore:
-#          - "&7앞으로 화염구를 날립니다."
-#        material: BLAZE_ROD
-#        slot: 4
-#        unlock-level: 1
-#        mana: 20
-#        cooldown: 5
-#        type: fireball
-#        params:
-#          speed: 1.2
-#          radius: 2.5
-#          damage-base: 10
-#          damage-per-intel: 1
-#  TNT 전용 type (이 파일에서 쓰는 동작, 수치는 각 스킬 params 옆 주석 참고)
-#    tnt_fireball        화염구 발사 (블록 파괴/불 번짐 없음, 맞은 곳 주변의 적 플레이어에게 피해)
-#    tnt_smoke           조준한 블록에 연막을 깔고, 연막 안의 적 플레이어에게 포션 효과를 계속 다시 걸어 줌
-#    tnt_chain_reaction  조준한 플레이어(없으면 블록) 위치에서 여러 번 폭발 (블록 피해 없음)
-#    tnt_reagent         (패시브) 내가 받는 이로운 포션 효과(신속, 힘, 재생 등)의 지속시간을 늘림
+#    여러 동아리에 공통인 문구(쿨타임, 마나 부족, 해금 안내 등)는 messages.yml 의 skill 항목에 있습니다.
 # ============================================================
 
 skills:
+  # ---------- 화염구 (기본기) ----------
   fireball:
     name: "&c화염구"
     lore:
       - "&7바라보는 방향으로 화염구를 던집니다."
-      - "&7맞은 곳 주변의 적 플레이어에게 피해를 줍니다."
-      - "&8(블록은 부서지지 않고 불도 번지지 않습니다)"
+      - "&7맞은 곳 2.5블록 안의 적에게 피해 22 + 지능 x 0.3 (최대 26)"
+      - "&7독 I (3초)  &8(블록은 부서지지 않고 불도 번지지 않습니다)"
     material: BLAZE_POWDER
-    slot: 5
-    unlock-level: 1
-    mana: 20
-    cooldown: 5
+    slot: 6
+    tier: basic
+    mana: 15
+    cooldown: 6
+    damage-cap: 26
+    hit-effects:
+      - {effect: POISON, seconds: 3, level: 1}
     type: tnt_fireball
     params:
       speed: 1.2                 # 화염구가 날아가는 속도 (틱마다 블록 수)
       radius: 2.5                # 맞은 곳에서 피해가 들어가는 범위 (블록)
-      damage-base: 10            # 기본 피해량
-      damage-per-intel: 2        # 지능 1당 더해지는 피해량 (피해 = damage-base + 지능 x 이 값)
+      damage: {base: 22, per-stat: 0.3, stat: intel, max: 26}   # 피해
       sound: ENTITY_BLAZE_SHOOT  # 던질 때 효과음 이름 (영어 대문자)
       sound-volume: 1.0          # 효과음 크기
 
+  # ---------- 유독 연막탄 (특수기) ----------
   smoke:
-    name: "&7연막탄"
+    name: "&7유독 연막탄"
     lore:
-      - "&7조준한 블록에 연막을 터뜨립니다."
-      - "&7연막 안의 적 플레이어는 앞이 보이지 않게 됩니다."
+      - "&7조준한 블록(20블록)에 반경 4블록 연막을 6초 동안 터뜨립니다."
+      - "&7연막 안의 적은 실명 + 어둠, 0.5초마다 피해 4 (최대 48)"
+      - "&7처음 맞으면 나약함 I (4초)"
     material: GUNPOWDER
-    slot: 6
-    unlock-level: 10
-    mana: 35
-    cooldown: 20
+    slot: 7
+    tier: signature
+    mana: 30
+    cooldown: 22
+    damage-cap: 48
+    hit-effects:
+      - {effect: WEAKNESS, seconds: 4, level: 1}
     type: tnt_smoke
     params:
       range: 20                  # 조준 사거리 (블록). 이 안에 블록이 없으면 쓰이지 않음 (마나/쿨타임 소모 없음)
       radius: 4                  # 연막 반지름 (블록)
       duration-seconds: 6        # 연막이 남아 있는 시간 (초)
-      pulse-seconds: 0.5         # 연막 안의 적에게 효과를 다시 거는 간격 (초)
+      pulse-seconds: 0.5         # 연막 안의 적에게 효과와 피해를 다시 주는 간격 (초)
+      damage: {base: 4, max: 4}  # 간격마다 주는 피해 (한 번 쓴 연막이 한 사람에게 주는 합계는 damage-cap 까지)
       effect-seconds: 4          # 한 번 걸 때 효과 지속시간 (초). 연막 안에 있으면 계속 새로 걸림
       effects:                   # 거는 포션 효과 목록. 항목 이름은 자유, type 은 포션 효과 영어 이름, level 은 단계 (1 = I)
         blindness:
@@ -127,25 +111,30 @@ skills:
       sound: BLOCK_FIRE_EXTINGUISH  # 터질 때 효과음
       sound-volume: 1.0          # 효과음 크기
 
+  # ---------- 연쇄 반응 (궁극기) ----------
   chain_reaction:
     name: "&4연쇄 반응"
     lore:
-      - "&7조준한 플레이어(없으면 블록) 위치에서"
-      - "&7폭발이 여러 번 연달아 일어납니다."
-      - "&8(블록은 부서지지 않습니다)"
+      - "&7조준한 플레이어(없으면 블록, 25블록) 위치에서"
+      - "&7폭발이 0.5초 간격으로 3번 일어납니다 (반경 4블록)."
+      - "&7폭발마다 24 + 지능 x 0.2 (최대 26), 한 사람에게 최대 78, 시듦 I (4초)"
+      - "&7적 거점 5블록 안이면 거점 피해 3  &8(블록은 부서지지 않습니다)"
     material: TNT
-    slot: 7
-    unlock-level: 25
-    mana: 70
-    cooldown: 70
+    slot: 8
+    tier: ultimate
+    mana: 50
+    cooldown: 60
+    damage-cap: 78
+    hit-effects:
+      - {effect: WITHER, seconds: 4, level: 1}
     type: tnt_chain_reaction
     params:
       range: 25                  # 조준 사거리 (블록). 플레이어를 먼저 찾고, 없으면 처음 닿는 블록
       explosions: 3              # 폭발 횟수
       interval-seconds: 0.5      # 폭발 사이 간격 (초)
       radius: 4                  # 폭발 한 번의 범위 (블록)
-      damage-base: 14            # 폭발 한 번의 기본 피해량
-      damage-per-intel: 2.5      # 지능 1당 더해지는 피해량 (폭발마다 따로 들어감)
+      damage: {base: 24, per-stat: 0.2, stat: intel, max: 26}   # 폭발 한 번의 피해
+      base-damage: {amount: 3, radius: 5}                        # 폭발 지점 5블록 안의 적 거점에 피해 3 (한 번만)
       particle: EXPLOSION_EMITTER  # 폭발 파티클 이름
       particle-count: 1          # 폭발마다 파티클 개수
       sound: ENTITY_GENERIC_EXPLODE  # 폭발 효과음
@@ -157,7 +146,6 @@ passives:
     lore:
       - "&7내가 받는 이로운 포션 효과(신속, 힘, 재생 등)가"
       - "&7더 오래 지속됩니다."
-    unlock-level: 1
     type: tnt_reagent
     params:
       duration-multiplier: 1.5   # 지속시간 배율 (1.5 = 50% 더 길게, 1.0 = 그대로). 해로운/중립 효과에는 적용 안 됨

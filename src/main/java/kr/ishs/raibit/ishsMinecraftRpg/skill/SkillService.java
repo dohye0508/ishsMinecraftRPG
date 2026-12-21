@@ -4,12 +4,19 @@ import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.status.Status;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.status.StatusService;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
@@ -28,10 +35,14 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * 스킬 프레임워크의 중심. 스킬 파일 읽기, 시전 확인(동아리/레벨/안전 구역/침묵/빙결/쿨타임/마나),
- * 패시브 훅 호출, 핫바 아이템, 정리(cleanup)를 맡는다. 어디서든 {@link #get()} 으로 받을 수 있다.
+ * 스킬 프레임워크의 중심. 스킬 파일 읽기, 키트(동아리 스킬 또는 스태프 키트) 고르기,
+ * 시전 확인(키트/경기 시간 해금/안전 구역/침묵/빙결/쿨타임/마나), 패시브 훅 호출, 핫바 아이템, 정리(cleanup)를 맡는다.
+ * 어디서든 {@link #get()} 으로 받을 수 있다.
  */
 public final class SkillService {
+
+    /** 스태프 키트를 받을 수 있는 권한 (plugin.yml 기본값: OP). /스태프스킬 도 이 권한이 필요하다 */
+    public static final String STAFF_PERMISSION = "ishsrpg.skill.staff";
 
     private static SkillService instance;
 
@@ -47,6 +58,12 @@ public final class SkillService {
     private final List<BukkitTask> tickers = new ArrayList<>();
     /** 스킬 문구를 액션바에 띄운 플레이어 → 평소 HP/MP 액션바를 다시 보여 줄 시각(밀리초) */
     private final Map<UUID, Long> actionBarHeldUntil = new ConcurrentHashMap<>();
+    /** 스태프 키트를 받은 플레이어 표시 (플레이어 데이터에 저장) */
+    private final NamespacedKey staffKitKey;
+    /** 마지막으로 본 해금 단계 (풀린 등급 수). -1 이면 아직 모름 */
+    private int lastStage = -1;
+    /** 지금 주고 있는 스킬 피해: 피해자 → 그 피해의 상한 (공격 패시브가 스킬 피해를 늘리지 못하게) */
+    private final Map<UUID, Double> skillDamageInFlight = new ConcurrentHashMap<>();
 
     public SkillService(IshsMinecraftRpg plugin, SkillRegistry registry) {
         this.plugin = plugin;
@@ -57,6 +74,8 @@ public final class SkillService {
         this.status.setTargets(targets);
         this.tasks = new SkillTasks(plugin);
         this.hotbar = new SkillHotbar(plugin);
+        this.staffKitKey = new NamespacedKey(plugin, "staff_skill_kit");
+        this.targets.setFestival(plugin::festival);
         instance = this;
     }
 
@@ -85,6 +104,7 @@ public final class SkillService {
     public void start() {
         tickers.add(Bukkit.getScheduler().runTaskTimer(plugin, status::tick, 1L, 1L));
         tickers.add(Bukkit.getScheduler().runTaskTimer(plugin, this::tickPassives, 20L, 20L));
+        tickers.add(Bukkit.getScheduler().runTaskTimer(plugin, this::tickUnlocks, 20L, 20L));
     }
 
     /**
@@ -117,6 +137,8 @@ public final class SkillService {
             files.add(file);
         }
         SkillConfig.set(files);
+        SkillTiers.load(plugin.getConfig().getConfigurationSection("skills"), log);
+        lastStage = -1;
         refreshAll();
     }
 
@@ -139,6 +161,112 @@ public final class SkillService {
         }
     }
 
+    // ===== 키트 / 자격 / 해금 =====
+
+    private FestivalGame festival() {
+        return plugin.festival();
+    }
+
+    /** p 가 스태프 키트를 켜 두었고 스태프 권한이 있는지 */
+    public boolean hasStaffKit(Player p) {
+        return p.hasPermission(STAFF_PERMISSION)
+                && p.getPersistentDataContainer().has(staffKitKey, PersistentDataType.BYTE);
+    }
+
+    /** 스태프 키트 켜기/끄기 (플레이어 데이터에 저장되어 다시 접속해도 남는다). 핫바를 바로 다시 맞춘다 */
+    public void setStaffKit(Player p, boolean on) {
+        if (on) p.getPersistentDataContainer().set(staffKitKey, PersistentDataType.BYTE, (byte) 1);
+        else p.getPersistentDataContainer().remove(staffKitKey);
+        cleanup(p, CleanupReason.KIT_CHANGE);
+        refresh(p);
+    }
+
+    /**
+     * p 가 쓰는 스킬 키트. 스태프 키트를 켠 스태프는 동아리와 상관없이 스태프 키트, 아니면 자기 동아리 파일.
+     * 스태프 키트 파일(staff-kit: true)은 그 동아리원에게 주지 않는다. 없으면 null.
+     */
+    public ClubSkillFile kitOf(Player p) {
+        if (hasStaffKit(p)) {
+            ClubSkillFile staff = SkillConfig.staffKit();
+            if (staff != null) return staff;
+        }
+        PlayerData pd = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
+        if (pd == null || !pd.hasClub()) return null;
+        ClubSkillFile file = SkillConfig.club(pd.getClub());
+        return file == null || file.staffKit ? null : file;
+    }
+
+    /**
+     * 지금 스킬 아이템을 가지고 쓸 수 있는 상태인지: 인증을 마쳤고, 살아 있고, 관전 모드가 아니고(스킬이 건 임시
+     * 관전은 예외), 이번 경기에서 탈락하지 않았다.
+     */
+    public boolean eligible(Player p) {
+        if (!p.isOnline() || !plugin.getAuthManager().isAuthenticated(p)) return false;
+        if (p.getGameMode() == GameMode.SPECTATOR && !status.isTempGameMode(p)) return false;
+        FestivalGame f = festival();
+        return f == null || !f.match.eliminated(p.getUniqueId());
+    }
+
+    /** 경기 시작 뒤 지난 시간(밀리초). 경기가 없거나 끝났으면 0 → 해금 시각 0분인 기본기만 쓸 수 있다 */
+    public long roundElapsedMillis() {
+        FestivalGame f = festival();
+        return f == null ? 0 : f.roundElapsedMillis();
+    }
+
+    /** 경기 시간으로 이 스킬이 풀렸는지 (등급 없는 스태프 키트 스킬은 언제나) */
+    public boolean isUnlocked(SkillDef def) {
+        return SkillTiers.unlocked(def.tier, roundElapsedMillis());
+    }
+
+    /** 1초마다: 해금 단계가 바뀌면 핫바를 다시 맞추고, 새로 풀린 등급을 알린다 */
+    private void tickUnlocks() {
+        long elapsed = roundElapsedMillis();
+        int stage = SkillTiers.stage(elapsed);
+        if (stage == lastStage) return;
+        int before = lastStage;
+        lastStage = stage;
+        refreshAll();
+        if (before < 0 || stage <= before || elapsed <= 0) return;
+        for (SkillTier tier : SkillTier.values()) {
+            long at = SkillTiers.unlockMillis(tier);
+            // 이번에 새로 풀린 등급만 (0분 등급은 경기 시작 안내로 충분하다)
+            if (at <= 0 || !SkillTiers.unlocked(tier, elapsed) || SkillTiers.stage(at) <= before) continue;
+            announceUnlock(tier);
+        }
+    }
+
+    private void announceUnlock(SkillTier tier) {
+        SkillTiers.Settings set = SkillTiers.of(tier);
+        Sound sound = SkillParams.constant(Sound.class, set.unlockSound());
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            ClubSkillFile kit = kitOf(p);
+            if (kit == null || kit.staffKit || !eligible(p)) continue;
+            SkillDef unlocked = null;
+            for (SkillDef d : kit.skills.values()) if (d.tier == tier) unlocked = d;
+            if (unlocked == null) continue;
+            p.showTitle(net.kyori.adventure.title.Title.title(
+                    legacy(Messages.get("skill.unlock-title", "tier", Messages.color(set.label()))),
+                    legacy(Messages.get("skill.unlock-subtitle", "skill", Messages.color(unlocked.name),
+                            "minutes", set.unlockMinutes())),
+                    net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(300),
+                            java.time.Duration.ofMillis(2500), java.time.Duration.ofMillis(500))));
+            Messages.send(p, "skill.unlocked", "tier", Messages.color(set.label()), "skill", Messages.color(unlocked.name),
+                    "slot", unlocked.slot + 1);
+            if (sound != null) p.playSound(p.getLocation(), sound, 1f, 1f);
+        }
+    }
+
+    private static net.kyori.adventure.text.Component legacy(String text) {
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(text);
+    }
+
+    /** /축제 초기화: 모든 일시 상태(포탑, 조종, 임시 게임모드 등)와 모든 사람의 쿨타임을 지운다 */
+    public void resetForNewRound() {
+        cleanupAll(CleanupReason.RESET);
+        cooldowns.clearEveryone();
+        lastStage = -1;
+    }
+
     // ===== 시전 =====
 
     /** 손에 든 스킬 아이템으로 쓰는 일반 시전. 모든 확인을 거친다. @return 발동했으면 true */
@@ -152,9 +280,8 @@ public final class SkillService {
      * 마나를 쓰지 않고 쿨타임도 시작하지 않는다. @return 발동했으면 true
      */
     public boolean forceCast(Player owner, String skillId, Vector facing) {
-        PlayerData pd = PlayerManager.getInstance().getPlayerData(owner.getUniqueId());
-        if (pd == null || !pd.hasClub()) return false;
-        SkillDef def = SkillConfig.skill(pd.getClub(), skillId);
+        ClubSkillFile kit = kitOf(owner);
+        SkillDef def = kit == null ? null : kit.skills.get(skillId);
         return def != null && cast(owner, def, true, facing);
     }
 
@@ -170,14 +297,25 @@ public final class SkillService {
         if (file == null) return false;
         String name = Messages.color(def.name);
 
+        if (!eligible(p)) {
+            if (!forced) refresh(p); // 관전, 탈락, 인증 전: 아이템을 거둔다
+            return false;
+        }
         if (!forced) {
-            if (!def.club.equals(pd.getClub())) {
+            ClubSkillFile kit = kitOf(p);
+            if (kit == null || !kit.club.equals(def.club)) {
                 ClubConfig.Club c = ClubConfig.get(def.club);
                 Messages.send(p, "skill.wrong-club", "club", c == null ? def.club : c.displayName());
+                refresh(p);
                 return false;
             }
-            if (pd.getLevel() < def.unlockLevel) {
-                Messages.send(p, "skill.locked-level", "skill", name, "level", def.unlockLevel);
+            long elapsed = roundElapsedMillis();
+            if (!SkillTiers.unlocked(def.tier, elapsed)) {
+                FestivalGame f = festival();
+                boolean running = f != null && f.match.running();
+                Messages.send(p, running ? "skill.locked-time" : "skill.locked-no-round", "skill", name,
+                        "minutes", SkillTiers.of(def.tier).unlockMinutes(),
+                        "time", SkillTiers.clock(SkillTiers.millisLeft(def.tier, elapsed)));
                 return false;
             }
         }
@@ -221,8 +359,25 @@ public final class SkillService {
         if (ok && !forced) {
             pd.setCurrentMp(pd.getCurrentMp() - def.mana);
             cooldowns.start(p.getUniqueId(), def.key(), effectiveCooldown(p, def));
+            tierFlourish(p, def);
         }
         return ok;
+    }
+
+    /** 등급마다 다른 시전 효과음. 궁극기는 주변 사람에게 경고도 띄운다 (config.yml 의 skills.tiers) */
+    private void tierFlourish(Player p, SkillDef def) {
+        if (def.tier == null) return;
+        SkillTiers.Settings set = SkillTiers.of(def.tier);
+        Sound sound = SkillParams.constant(Sound.class, set.castSound());
+        Location at = p.getLocation();
+        if (sound != null && at.getWorld() != null) at.getWorld().playSound(at, sound, set.castVolume(), set.castPitch());
+        double radius = SkillTiers.ultimateWarningRadius();
+        if (def.tier != SkillTier.ULTIMATE || radius <= 0 || at.getWorld() == null) return;
+        String text = Messages.get("skill.ultimate-warning", "caster", p.getName(), "skill", Messages.color(def.name));
+        for (Player q : at.getWorld().getPlayers()) {
+            if (q.equals(p) || q.getLocation().distanceSquared(at) > radius * radius) continue;
+            actionBar(q, text);
+        }
     }
 
     /** 패시브 배율을 적용한 쿨타임(초) */
@@ -270,13 +425,47 @@ public final class SkillService {
 
     // ===== 피해 / 회복 =====
 
-    /** caster 가 target 에게 스킬 피해. 정당한 대상이 아니거나 무적이면 false */
+    /**
+     * caster 가 target 에게 스킬 피해. 정당한 대상이 아니거나 무적이면 false.
+     * 공격 쪽 패시브(치명타, 플루의 날 등)는 스킬 피해를 늘리지 못한다 (줄이는 패시브는 적용된다).
+     */
     public boolean damage(Player caster, Player target, double amount) {
         if (amount <= 0 || !targets.isHostileTarget(caster, target)) return false;
         if (status.has(target, Status.INVULNERABLE)) return false;
         target.setNoDamageTicks(0);
-        target.damage(amount, caster);
+        UUID id = target.getUniqueId();
+        Double outer = skillDamageInFlight.put(id, amount);
+        try {
+            target.damage(amount, caster);
+        } finally {
+            if (outer == null) skillDamageInFlight.remove(id);
+            else skillDamageInFlight.put(id, outer);
+        }
         return true;
+    }
+
+    /** 지금 victim 이 받는 피해가 스킬 피해라면 그 상한, 아니면 null (SkillListener 가 쓴다) */
+    Double skillDamageLimit(Player victim) {
+        return skillDamageInFlight.get(victim.getUniqueId());
+    }
+
+    /** 지금 victim 이 받는 피해가 스킬 피해인지 (근접/화살에만 붙는 효과가 확인한다) */
+    public boolean isSkillDamage(Player victim) {
+        return skillDamageInFlight.containsKey(victim.getUniqueId());
+    }
+
+    /** 스킬 피해가 들어간 상대에게 hit-effects 를 건다 (같은 효과가 더 세거나 길면 그대로 둔다) */
+    public void applyHitEffects(Player target, SkillDef def) {
+        for (HitEffect e : def.hitEffects) {
+            PotionEffectType type = SkillParams.constant(PotionEffectType.class, e.effect());
+            if (type == null) {
+                if (warnedHooks.add("effect#" + def.key() + "#" + e.effect()))
+                    log.warning("[skills/" + def.file + "] skills." + def.id + ".hit-effects: 포션 효과 '" + e.effect() + "' 을(를) 찾을 수 없습니다.");
+                continue;
+            }
+            target.addPotionEffect(new org.bukkit.potion.PotionEffect(type,
+                    Math.max(1, (int) Math.round(e.seconds() * 20)), Math.max(0, e.level() - 1)));
+        }
     }
 
     /** 커스텀 HP 회복. 실제 회복량 */
@@ -305,15 +494,14 @@ public final class SkillService {
         }
     }
 
-    /** p 에게 적용되는 패시브들 (동아리 소속 + unlock-level 이상 + 코드가 등록된 것) */
+    /** p 에게 적용되는 패시브들 (지금 쓰는 키트의 패시브 중 코드가 등록된 것. 관전/탈락/인증 전이면 없음) */
     public List<ActivePassive> passivesOf(Player p) {
         List<ActivePassive> out = new ArrayList<>();
         PlayerData pd = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
-        if (pd == null || !pd.hasClub()) return out;
-        ClubSkillFile file = SkillConfig.club(pd.getClub());
+        if (pd == null || !eligible(p)) return out;
+        ClubSkillFile file = kitOf(p);
         if (file == null) return out;
         for (PassiveDef def : file.passives.values()) {
-            if (pd.getLevel() < def.unlockLevel) continue;
             PassiveSkillHandler h = registry.passiveHandler(def.type);
             if (h != null) out.add(new ActivePassive(def, h, new PassiveContext(this, p, pd, file, def)));
         }

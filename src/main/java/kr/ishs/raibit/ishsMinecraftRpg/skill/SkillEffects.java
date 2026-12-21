@@ -28,12 +28,14 @@ public final class SkillEffects {
     private static NamespacedKey fireballOwner;
     private static NamespacedKey fireballDamage;
     private static NamespacedKey fireballRadius;
+    private static NamespacedKey fireballSkill;
 
     /** 플러그인이 켜질 때 한 번 */
     public static void init(Plugin plugin) {
         fireballOwner = new NamespacedKey(plugin, "skill_fireball_owner");
         fireballDamage = new NamespacedKey(plugin, "skill_fireball_damage");
         fireballRadius = new NamespacedKey(plugin, "skill_fireball_radius");
+        fireballSkill = new NamespacedKey(plugin, "skill_fireball_skill");
     }
 
     // ===== 효과음 / 파티클 =====
@@ -120,6 +122,7 @@ public final class SkillEffects {
             pdc.set(fireballOwner, PersistentDataType.STRING, caster.getUniqueId().toString());
             pdc.set(fireballDamage, PersistentDataType.DOUBLE, damage);
             pdc.set(fireballRadius, PersistentDataType.DOUBLE, radius);
+            pdc.set(fireballSkill, PersistentDataType.STRING, ctx.skill().key());
         });
         ctx.track(fb);
         // 너무 멀리 날아가면 사라지게 한다 (10초)
@@ -141,6 +144,7 @@ public final class SkillEffects {
         String owner = pdc.get(fireballOwner, PersistentDataType.STRING);
         Double damage = pdc.get(fireballDamage, PersistentDataType.DOUBLE);
         Double radius = pdc.get(fireballRadius, PersistentDataType.DOUBLE);
+        SkillDef def = SkillConfig.skill(pdc.get(fireballSkill, PersistentDataType.STRING));
         Location at = fb.getLocation();
         fb.remove();
         particle(at, Particle.EXPLOSION, 1, 0);
@@ -153,6 +157,10 @@ public final class SkillEffects {
             return;
         }
         if (caster == null) return;
-        for (Player t : service.targets().hostilesInRadius(caster, at, radius)) service.damage(caster, t, damage);
+        // 화염구는 한 사람을 한 번만 맞힌다. damage-cap 과 hit-effects 를 따른다
+        double give = def != null && def.damageCap > 0 ? Math.min(damage, def.damageCap) : damage;
+        for (Player t : service.targets().hostilesInRadius(caster, at, radius)) {
+            if (service.damage(caster, t, give) && def != null) service.applyHitEffects(t, def);
+        }
     }
 }

@@ -58,7 +58,7 @@ final class QuasarPlutoniumTestSupport {
             assertFalse(s.lore.isEmpty(), where + " lore 가 비어 있습니다");
             assertNotNull(s.material, where + " material");
             assertTrue(s.slot >= 5 && s.slot <= 8, where + " slot 은 5~8 이어야 합니다: " + s.slot);
-            assertTrue(s.unlockLevel >= 1, where + " unlock-level");
+            assertNotNull(s.tier, where + " tier");
             assertTrue(s.mana > 0, where + " mana");
             assertTrue(s.cooldown > 0, where + " cooldown");
             assertNotNull(r.activeHandler(s.type), where + " type '" + s.type + "' 이 등록되어 있지 않습니다");
@@ -75,7 +75,6 @@ final class QuasarPlutoniumTestSupport {
             String where = f.file + " passives." + pd.id;
             assertFalse(pd.name == null || pd.name.isBlank(), where + " name 이 비어 있습니다");
             assertFalse(pd.lore.isEmpty(), where + " lore 가 비어 있습니다");
-            assertTrue(pd.unlockLevel >= 1, where + " unlock-level");
             assertNotNull(r.passiveHandler(pd.type), where + " type '" + pd.type + "' 이 등록되어 있지 않습니다");
             checkParams(where, pd.params, expected.get(pd.id));
         }

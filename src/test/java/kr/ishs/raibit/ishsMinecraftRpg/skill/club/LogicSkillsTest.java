@@ -6,6 +6,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.skill.PassiveDef;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillConfigTest;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillDef;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillTier;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillParams;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillRegistry;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,8 @@ class LogicSkillsTest {
     /** 스킬 ID → 코드가 읽는 params 키 */
     private static final Map<String, List<String>> SKILL_PARAMS = Map.of(
             "logino_roulette", List.of("window-seconds", "outcomes", "sound", "sound-volume"),
-            "formation_break", List.of("radius", "seconds", "effects", "particle", "particle-count", "sound", "sound-volume"),
+            "formation_break", List.of("radius", "damage", "base-damage", "particle", "particle-count", "ring-particle",
+                    "ring-particle-count", "sound", "sound-volume"),
             "reductio", List.of("seconds", "reflect-ratio", "sound", "sound-volume", "particle", "particle-count"));
 
     private static final Map<String, List<String>> PASSIVE_PARAMS = Map.of(
@@ -56,7 +58,8 @@ class LogicSkillsTest {
             assertFalse(s.name.isBlank(), s.id);
             assertFalse(s.lore.isEmpty(), s.id);
             assertTrue(s.slot >= 5 && s.slot <= 8, s.id + " slot " + s.slot);
-            assertTrue(s.unlockLevel >= 1 && s.mana >= 0 && s.cooldown > 0, s.id);
+            assertNotNull(s.tier, s.id + " tier");
+            assertTrue(s.mana >= 0 && s.cooldown > 0, s.id);
             for (String key : SKILL_PARAMS.get(s.id)) assertTrue(s.params.has(key), s.id + " params." + key);
         }
         assertEquals(PASSIVE_PARAMS.keySet(), f.passives.keySet());
@@ -72,19 +75,26 @@ class LogicSkillsTest {
     void specValuesMatchDesign() {
         ClubSkillFile f = load(new ArrayList<>());
         SkillDef roulette = f.skills.get("logino_roulette");
-        assertEquals(1, roulette.unlockLevel);
-        assertEquals(20, roulette.mana);
-        assertEquals(8, roulette.cooldown);
+        assertEquals(SkillTier.BASIC, roulette.tier);
+        assertEquals(6, roulette.slot);
         assertEquals(200, roulette.params.getTicks("window-seconds", 0));
         SkillDef formation = f.skills.get("formation_break");
-        assertEquals(10, formation.unlockLevel);
-        assertEquals(35, formation.mana);
-        assertEquals(18, formation.cooldown);
+        assertEquals(SkillTier.SIGNATURE, formation.tier);
+        assertEquals(7, formation.slot);
+        assertFalse(formation.hitEffects.isEmpty(), "진형 파괴는 약화 효과를 건다");
+        assertTrue(formation.params.has("base-damage"), "진형 파괴는 거점 피해 스킬");
         SkillDef reductio = f.skills.get("reductio");
-        assertEquals(25, reductio.unlockLevel);
-        assertEquals(60, reductio.mana);
-        assertEquals(60, reductio.cooldown);
+        assertEquals(SkillTier.ULTIMATE, reductio.tier);
+        assertEquals(8, reductio.slot);
         assertEquals(1.0, reductio.params.getDouble("reflect-ratio", 0));
+    }
+
+    @Test
+    void rouletteBonusIsCappedButZeroStillZeroes() {
+        assertEquals(21, LogicSkills.boosted(7, 3, 26), 1e-9);
+        assertEquals(20 + 26, LogicSkills.boosted(20, 3, 26), 1e-9, "늘어나는 양은 최대 26");
+        assertEquals(0, LogicSkills.boosted(20, 0, 26), 1e-9);
+        assertEquals(60, LogicSkills.boosted(20, 3, 0), 1e-9, "cap 0 이면 제한 없음");
     }
 
     @Test

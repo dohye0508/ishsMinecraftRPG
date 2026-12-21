@@ -18,8 +18,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,9 +31,9 @@ import java.util.concurrent.ThreadLocalRandom;
  * 사용법은 docs/SKILL_FRAMEWORK.md 참고. 이 동아리 담당자는 이 파일과 logic.yml (그리고 자기 테스트)만 고친다.
  *
  * <ul>
- *   <li>logic_roulette: 다음 한 방(플레이어 대상)에 가중치 랜덤 배율</li>
- *   <li>logic_formation_break: 주변 적에게 포션 약화 효과</li>
- *   <li>logic_reductio: 일정 시간 플레이어 피해 무효 + 반사</li>
+ *   <li>logic_roulette (기본기): 다음 근접/화살 한 방(플레이어 대상)에 가중치 랜덤 배율. 늘어나는 피해는 damage-cap 까지</li>
+ *   <li>logic_formation_break (특수기): 주변 적에게 피해 + 약화 효과(hit-effects) + 거점 피해</li>
+ *   <li>logic_reductio (궁극기): 일정 시간 플레이어 피해 무효 + 반사 (반사 피해는 공격자마다 damage-cap 까지)</li>
  *   <li>logic_probability (패시브): 지능 비례 치명타</li>
  * </ul>
  */
@@ -95,6 +93,15 @@ public final class LogicSkills {
     }
 
     /**
+     * 룰렛 배율을 적용한 피해. 배율로 늘어나는 양은 bonusCap 까지 (0 이하면 제한 없음). 줄어드는 배율(x0)은 그대로.
+     */
+    public static double boosted(double damage, double multiplier, double bonusCap) {
+        double out = damage * Math.max(0, multiplier);
+        if (bonusCap > 0) out = Math.min(out, damage + bonusCap);
+        return out;
+    }
+
+    /**
      * 가중치 랜덤 뽑기. roll 은 [0, 1) 의 난수. 비중이 0 이하인 결과는 뽑히지 않는다.
      * 뽑을 결과가 없으면 null.
      */
@@ -150,31 +157,28 @@ public final class LogicSkills {
         SkillParams p = ctx.params();
         double radius = p.getDouble("radius", 6);
         List<Player> targets = ctx.hostilesInRadius(radius);
-        if (targets.isEmpty()) {
+        // 적 거점 근처라면 사람이 없어도 거점을 때린다
+        int bases = ctx.damageBases(ctx.caster().getLocation());
+        if (targets.isEmpty() && bases == 0) {
             ctx.send("formation-no-target", "radius", SkillService.format(radius));
             return false; // 마나/쿨타임 소모 안 함
         }
-        int ticks = Math.max(1, p.getTicks("seconds", 5));
-        List<PotionEffect> effects = new ArrayList<>();
-        SkillParams list = p.sub("effects");
-        for (String id : list.keys()) {
-            SkillParams e = list.sub(id);
-            PotionEffectType type = e.getConstant(PotionEffectType.class, "effect", "SLOWNESS");
-            if (type == null) continue;
-            int level = Math.max(1, e.getInt("level", 1));
-            effects.add(new PotionEffect(type, ticks, level - 1));
-        }
+        double damage = ctx.scaled("damage");
         Particle particle = p.getConstant(Particle.class, "particle", "CRIT");
         int particleCount = p.getInt("particle-count", 20);
         SkillEffects.sound(ctx.caster().getLocation(), p.getConstant(Sound.class, "sound", "ENTITY_IRON_GOLEM_HURT"),
                 (float) p.getDouble("sound-volume", 1.0));
 
+        SkillEffects.particle(ctx.caster().getLocation().add(0, 0.2, 0),
+                p.getConstant(Particle.class, "ring-particle", "SWEEP_ATTACK"), p.getInt("ring-particle-count", 12), radius / 2);
+        int count = 0;
         for (Player t : targets) {
-            for (PotionEffect effect : effects) t.addPotionEffect(effect);
+            if (!ctx.damage(t, damage)) continue; // 피해와 함께 hit-effects(구속, 나약함 등)가 걸린다
+            count++;
             SkillEffects.particle(t.getLocation().add(0, 2.1, 0), particle, particleCount, 0.4);
             ctx.send(t, "formation-victim", "caster", ctx.caster().getName());
         }
-        ctx.send("formation-cast", "count", targets.size());
+        ctx.send("formation-cast", "count", count);
         return true;
     }
 
@@ -239,11 +243,12 @@ public final class LogicSkills {
                 double damage = event.getDamage();
                 event.setCancelled(true);
                 if (reflecting) return; // 반사된 피해를 다시 반사하지 않는다
-                double back = damage * reductio.ratio();
-                boolean dealt;
+                // 한 공격자에게 되돌려 주는 피해 합계는 귀류법 한 번에 damage-cap 까지
+                double back = Math.min(damage * reductio.ratio(), reductio.ctx().remainingCap(attacker));
+                boolean dealt = false;
                 reflecting = true;
                 try {
-                    dealt = service.damage(victim, attacker, back);
+                    if (back > 0) dealt = reductio.ctx().damage(attacker, back);
                 } finally {
                     reflecting = false;
                 }
@@ -255,8 +260,8 @@ public final class LogicSkills {
                 return;
             }
 
-            // LOGINO 룰렛: 공격자의 다음 한 방에 배율
-            if (reflecting) return;
+            // LOGINO 룰렛: 공격자의 다음 근접/화살 한 방에 배율 (스킬 피해에는 쓰지 않는다)
+            if (reflecting || service.isSkillDamage(victim)) return;
             PendingRoulette pending = ROULETTE_PENDING.get(attacker.getUniqueId());
             if (pending == null) return;
             if (System.currentTimeMillis() > pending.expiresAt()) {
@@ -265,8 +270,9 @@ public final class LogicSkills {
             }
             if (!service.targets().isHostileTarget(attacker, victim)) return; // 면역/안전 구역 대상에게는 쓰지 않고 남긴다
             if (!ROULETTE_PENDING.remove(attacker.getUniqueId(), pending)) return;
-            double damage = event.getDamage() * Math.max(0, pending.outcome().multiplier());
+            double damage = boosted(event.getDamage(), pending.outcome().multiplier(), pending.ctx().skill().damageCap);
             event.setDamage(damage);
+            if (pending.outcome().multiplier() > 1) service.applyHitEffects(victim, pending.ctx().skill());
             pending.ctx().send(attacker, "roulette-hit", "target", victim.getName(),
                     "result", Messages.color(pending.outcome().label()), "damage", SkillService.format(damage));
         }

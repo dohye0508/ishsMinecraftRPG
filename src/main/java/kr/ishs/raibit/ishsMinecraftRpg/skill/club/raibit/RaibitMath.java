@@ -82,10 +82,10 @@ public final class RaibitMath {
         return r >= current ? r + 1 : r;
     }
 
-    /** 백도어: level 에서 쓸 수 있는 첫 번째 액티브 스킬 (파일에 적힌 순서). 없으면 null */
-    public static SkillDef firstUnlocked(Collection<SkillDef> skills, int level) {
+    /** 백도어: 지금 쓸 수 있는(경기 시간으로 풀린) 첫 번째 액티브 스킬 (파일에 적힌 순서). 없으면 null */
+    public static SkillDef firstUnlocked(Collection<SkillDef> skills, java.util.function.Predicate<SkillDef> unlocked) {
         for (SkillDef s : skills) {
-            if (s.unlockLevel <= level) return s;
+            if (unlocked.test(s)) return s;
         }
         return null;
     }

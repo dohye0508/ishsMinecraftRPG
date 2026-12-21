@@ -109,15 +109,27 @@ class ConfigIntegrityTest {
         put("skill.heal", "amount");
         put("skill.cooldown", "skill", "seconds");
         put("skill.no-mana", "mana", "current");
-        put("skill.locked-level", "skill", "level");
+        put("skill.locked-time", "skill", "minutes", "time");
+        put("skill.locked-no-round", "skill", "minutes", "time");
+        put("skill.unlock-title", "tier");
+        put("skill.unlock-subtitle", "skill", "minutes");
+        put("skill.unlocked", "tier", "skill", "slot");
+        put("skill.ultimate-warning", "caster", "skill");
+        put("skill.staff-not-found", "player");
+        put("skill.staff-target-no-permission", "player");
+        put("skill.staff-given", "player");
+        put("skill.staff-taken", "player");
+        put("skill.staff-status-on", "player");
+        put("skill.staff-status-off", "player");
         put("skill.wrong-club", "club");
         put("skill.no-target", "range");
         put("skill.cycled", "skill");
         put("skill.not-implemented", "skill");
         put("skill.item-mana", "mana");
         put("skill.item-cooldown", "seconds");
-        put("skill.item-level", "level");
-        put("skill.item-locked", "level");
+        put("skill.item-unlock", "minutes");
+        put("skill.item-locked", "minutes");
+        put("skill.item-locked-name", "skill");
         put("skill.item-cycle", "index", "count");
         put("auth.list-ok", "player", "info");
         put("auth.list-fail", "player");
@@ -401,7 +413,7 @@ class ConfigIntegrityTest {
 
     @Test
     void skillFilesUseOnlyKnownSections() {
-        Set<String> allowed = Set.of("skills", "passives", "messages");
+        Set<String> allowed = Set.of("staff-kit", "skills", "passives", "messages");
         for (String club : TestSupport.plugin("clubs.yml").getConfigurationSection("clubs").getKeys(false)) {
             YamlConfiguration yml = TestSupport.plugin(SkillConfig.pathFor(club));
             for (String key : yml.getKeys(false)) {

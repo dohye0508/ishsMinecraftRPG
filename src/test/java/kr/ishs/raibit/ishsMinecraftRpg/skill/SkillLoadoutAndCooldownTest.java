@@ -18,29 +18,35 @@ class SkillLoadoutAndCooldownTest {
     private static ClubSkillFile file() {
         return SkillConfig.parse("RAIBIT", SkillConfigTest.yaml(
                 "skills:",
-                "  late:  { name: late,  material: BOOK, slot: 4, unlock-level: 10, type: t }",
-                "  first: { name: first, material: BOOK, slot: 4, unlock-level: 1,  type: t }",
-                "  mid:   { name: mid,   material: BOOK, slot: 4, unlock-level: 5,  type: t }",
-                "  other: { name: other, material: BOOK, slot: 7, unlock-level: 1,  type: t }",
-                "  tie:   { name: tie,   material: BOOK, slot: 7, unlock-level: 1,  type: t }"), null);
+                "  late:  { name: late,  material: BOOK, slot: 4, tier: ultimate,  type: t }",
+                "  first: { name: first, material: BOOK, slot: 4, tier: basic,     type: t }",
+                "  mid:   { name: mid,   material: BOOK, slot: 4, tier: signature, type: t }",
+                "  other: { name: other, material: BOOK, slot: 7, tier: basic,     type: t }",
+                "  tie:   { name: tie,   material: BOOK, slot: 7, tier: basic,     type: t }"), null);
+    }
+
+    /** 경기 시작 뒤 minutes 분일 때 풀린 스킬 (기본 해금 시각 0, 10, 20분) */
+    private static java.util.function.Predicate<SkillDef> at(int minutes) {
+        return s -> SkillTiers.unlocked(s.tier, minutes * 60_000L);
     }
 
     @Test
-    void groupsBySlotSortedByUnlockLevelThenFileOrder() {
-        Map<Integer, List<SkillDef>> g = SkillLoadout.group(file().skills.values(), 5, false);
+    void groupsBySlotSortedByTierThenFileOrder() {
+        SkillTiers.load(null, null);
+        Map<Integer, List<SkillDef>> g = SkillLoadout.group(file().skills.values(), at(12), false);
         assertEquals(List.of(4, 7), List.copyOf(g.keySet()));
-        assertEquals(List.of("first", "mid"), g.get(4).stream().map(s -> s.id).toList(), "Lv.10 스킬은 아직 없음");
-        assertEquals(List.of("other", "tie"), g.get(7).stream().map(s -> s.id).toList(), "같은 레벨이면 파일 순서");
+        assertEquals(List.of("first", "mid"), g.get(4).stream().map(s -> s.id).toList(), "궁극기는 아직 없음");
+        assertEquals(List.of("other", "tie"), g.get(7).stream().map(s -> s.id).toList(), "같은 등급이면 파일 순서");
 
-        Map<Integer, List<SkillDef>> all = SkillLoadout.group(file().skills.values(), 1, true);
+        Map<Integer, List<SkillDef>> all = SkillLoadout.group(file().skills.values(), at(0), true);
         assertEquals(List.of("first", "mid", "late"), all.get(4).stream().map(s -> s.id).toList(), "잠긴 스킬도 보여 주기");
 
-        assertTrue(SkillLoadout.group(file().skills.values(), 0, false).isEmpty(), "레벨 0 이면 아무것도 없음");
+        assertTrue(SkillLoadout.group(file().skills.values(), s -> false, false).isEmpty(), "풀린 게 없으면 아무것도 없음");
     }
 
     @Test
     void cyclingWrapsAround() {
-        List<SkillDef> slot4 = SkillLoadout.group(file().skills.values(), 99, false).get(4);
+        List<SkillDef> slot4 = SkillLoadout.group(file().skills.values(), s -> true, false).get(4);
         assertEquals("mid", SkillLoadout.next(slot4, "RAIBIT:first").id);
         assertEquals("late", SkillLoadout.next(slot4, "RAIBIT:mid").id);
         assertEquals("first", SkillLoadout.next(slot4, "RAIBIT:late").id);

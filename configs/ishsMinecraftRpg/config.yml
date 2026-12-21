@@ -117,12 +117,14 @@ skills:
   #   world    월드 이름 (생략하면 모든 월드에 적용)
   #   corner1  꼭짓점 1 의 x, y, z
   #   corner2  꼭짓점 2 의 x, y, z
-  # 구역을 더 만들려면 "- name:" 부터 한 덩어리를 복사해 아래에 붙이고 좌표를 바꾸세요.
-  # 안전 구역을 하나도 쓰지 않으려면  safe-zones: []  로 적습니다.
-  safe-zones:
-    - name: "최초 스폰 주변"
-      corner1: { x: 295, y: -64, z: 146 }
-      corner2: { x: 315, y: -40, z: 166 }
+  # 구역을 만들려면 아래 예시처럼 적습니다. (맨 앞의 # 을 지우고 safe-zones: [] 를 safe-zones: 로 바꾸세요)
+  #   safe-zones:
+  #     - name: "최초 스폰 주변"
+  #       corner1: { x: 295, y: -64, z: 146 }
+  #       corner2: { x: 315, y: -40, z: 166 }
+  # 곰솔제 동안에는 스킬을 어디서나 쓸 수 있게 따로 안전 구역을 두지 않습니다.
+  # 학교 안(festival.yml 의 school-area), 경기 밖, 탈락한 사람에게는 축제 PvP 규칙 때문에 어차피 공격/방해 스킬이 통하지 않습니다.
+  safe-zones: []
 
   # 조종(다른 사람의 몸을 움직이게 하는) 효과가 끝난 뒤, 같은 사람이 다시 조종당하지 않는 시간(초)
   control-immunity-seconds: 30
@@ -131,9 +133,43 @@ skills:
   # 이보다 높은 곳에서 떨어지게 되는 방향, 용암/불/공허 쪽으로는 움직이지 않고 그 자리에서 멈춥니다.
   control-max-drop: 4
 
-  # true: 레벨이 모자라 아직 못 쓰는 스킬도 핫바에 잠긴 상태로 보여 줍니다.
-  # false: 해금 레벨(unlock-level)에 도달한 스킬만 핫바에 나타납니다.
-  show-locked-skills: false
+  # true: 경기 시간이 모자라 아직 못 쓰는 스킬도 핫바에 자물쇠를 달고 보여 줍니다. (무엇이 언제 풀리는지 보이게)
+  # false: 풀린 스킬만 핫바에 나타납니다.
+  show-locked-skills: true
+
+  # 스킬 등급. 축제 동아리는 등급마다 스킬이 하나씩 있습니다 (skills/<동아리>.yml 의 tier).
+  #   unlock-minutes  경기 시작 뒤 이 시간(분)이 지나면 풀립니다. 기본기 ≤ 특수기 ≤ 궁극기 순서여야 합니다.
+  #                   경기가 없을 때(대기, 끝남)는 0분으로 봅니다 → 0분 등급(기본기)만 쓸 수 있습니다.
+  #                   시간은 경기 시작부터 셉니다. /축제 시간 <분> 은 끝나는 시각만 바꾸므로 해금 시각은 그대로입니다.
+  #                   서버를 껐다 켜도 경기 시작 시각이 저장되어 있어 이어서 셉니다 (꺼져 있던 시간도 지난 것으로 봅니다).
+  #   label           아이템 설명 맨 위와 해금 안내에 보이는 등급 이름 (& 색상)
+  #   cast-sound      쓸 때 시전자 자리에서 나는 효과음 (영어 대문자 이름). cast-volume 크기, cast-pitch 높낮이
+  #   unlock-sound    풀릴 때 그 동아리원에게 들리는 효과음
+  tiers:
+    basic:
+      label: "&7기본기"
+      unlock-minutes: 0
+      cast-sound: ENTITY_EXPERIENCE_ORB_PICKUP
+      cast-volume: 0.5
+      cast-pitch: 1.6
+      unlock-sound: ENTITY_PLAYER_LEVELUP
+    signature:
+      label: "&b특수기"
+      unlock-minutes: 10
+      cast-sound: BLOCK_BEACON_POWER_SELECT
+      cast-volume: 0.8
+      cast-pitch: 1.4
+      unlock-sound: ENTITY_PLAYER_LEVELUP
+    ultimate:
+      label: "&6&l궁극기"
+      unlock-minutes: 20
+      cast-sound: ENTITY_ENDER_DRAGON_GROWL
+      cast-volume: 0.6
+      cast-pitch: 1.2
+      unlock-sound: UI_TOAST_CHALLENGE_COMPLETE
+
+  # 궁극기를 쓰면 이 거리(블록) 안의 다른 플레이어 화면 아래에 경고가 뜹니다. 0 이면 경고 없음
+  ultimate-warning-radius: 24
 
   # 스킬 안내(치명타, 흡혈 회복, 관리자 시야의 대상 정보, 카운트다운 등)를 화면 아래 액션바에 띄운 뒤
   # 평소의 HP/MP 액션바로 돌아가기까지 기다리는 시간(초)입니다. 0 이면 HP/MP 액션바가 바로 덮어씁니다.

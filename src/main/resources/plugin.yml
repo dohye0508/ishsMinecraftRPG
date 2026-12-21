@@ -74,9 +74,16 @@ commands:
     usage: /설정리로드
     aliases: [rpgreload]
 
+  스태프스킬:
+    description: 스태프 스킬 키트(RAIBIT)를 동아리와 상관없이 스태프에게 주거나 거둡니다 (스태프 권한 필요)
+    usage: /스태프스킬 <지급|회수|확인> [플레이어]
+
 permissions:
   ishsrpg.festival.admin:
     description: 곰솔제 경기 시작 및 건축용 리허설 설치
+    default: op
+  ishsrpg.skill.staff:
+    description: 스태프 스킬 키트를 받고 /스태프스킬 을 쓸 수 있습니다 (동아리와 상관없이 RAIBIT 스킬 9개 전부, 해금 시간 없음)
     default: op
   ishsrpg.skill.immune:
     description: 다른 플레이어의 공격/방해 스킬 대상이 되지 않습니다 (조종, 침묵, 빙결, 해킹 화면, 스킬 피해 모두)

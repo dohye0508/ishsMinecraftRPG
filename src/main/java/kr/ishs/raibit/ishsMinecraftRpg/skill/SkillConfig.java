@@ -17,10 +17,11 @@ import java.util.logging.Logger;
  * 동아리별 스킬 파일(skills/&lt;동아리 소문자&gt;.yml)을 읽어 보관한다. 서버 없이도 읽기(parse)를 테스트할 수 있다.
  *
  * <pre>
+ * staff-kit: true            (스태프 키트일 때만)
  * skills:
- *   &lt;id&gt;: { name, lore, material, slot(4~8), unlock-level, mana, cooldown, type, params: {...} }
+ *   &lt;id&gt;: { name, lore, material, slot(4~8), tier, mana, cooldown, damage-cap, hit-effects: [...], type, params: {...} }
  * passives:
- *   &lt;id&gt;: { name, lore, unlock-level(생략 시 1), type, params: {...} }
+ *   &lt;id&gt;: { name, lore, type, params: {...} }
  * messages:
  *   &lt;key&gt;: "문구"
  * </pre>
@@ -88,18 +89,15 @@ public final class SkillConfig {
                     warn(log, where + "type 이 비어 있어 건너뜁니다.");
                     continue;
                 }
-                int unlock = s.getInt("unlock-level", 1);
-                if (unlock < 1) {
-                    warn(log, where + "unlock-level 은 1 이상이어야 합니다. 1 로 씁니다.");
-                    unlock = 1;
-                }
+                if (s.contains("unlock-level")) warn(log, where + "unlock-level 은 더 이상 쓰지 않습니다. 패시브는 늘 켜져 있습니다. 지워 주세요.");
                 passives.put(id, new PassiveDef(club, id, file, s.getString("name", id), s.getStringList("lore"),
-                        unlock, type, new SkillParams(s.getConfigurationSection("params"),
+                        type, new SkillParams(s.getConfigurationSection("params"),
                         tag + "passives." + id + ".params", log)));
             }
         }
 
-        return new ClubSkillFile(club, file, skills, passives, c.getConfigurationSection("messages"), log);
+        boolean staffKit = c.getBoolean("staff-kit", false);
+        return new ClubSkillFile(club, file, skills, passives, c.getConfigurationSection("messages"), log, staffKit);
     }
 
     private static SkillDef parseSkill(String club, String id, String file, ConfigurationSection s,
@@ -121,10 +119,29 @@ public final class SkillConfig {
             return null;
         }
         if (!s.contains("name")) warn(log, where + "name 이 없어 스킬 ID 를 이름으로 씁니다.");
-        int unlock = s.getInt("unlock-level", 1);
-        if (unlock < 1) {
-            warn(log, where + "unlock-level 은 1 이상이어야 합니다. 1 로 씁니다.");
-            unlock = 1;
+        if (s.contains("unlock-level")) warn(log, where + "unlock-level 은 더 이상 쓰지 않습니다. 경기 시간으로 해금하는 tier 를 쓰세요.");
+        SkillTier tier = null;
+        if (s.contains("tier")) {
+            tier = SkillTier.parse(s.getString("tier"));
+            if (tier == null) warn(log, where + "tier '" + s.getString("tier") + "' 을(를) 모릅니다. (basic, signature, ultimate) 등급 없이 씁니다.");
+        }
+        double damageCap = s.getDouble("damage-cap", 0.0);
+        if (damageCap < 0) {
+            warn(log, where + "damage-cap 은 0 이상이어야 합니다. 0 으로 씁니다.");
+            damageCap = 0;
+        }
+        List<HitEffect> hitEffects = new ArrayList<>();
+        for (Map<?, ?> m : s.getMapList("hit-effects")) {
+            Object effect = m.get("effect");
+            Object seconds = m.get("seconds");
+            Object level = m.get("level");
+            if (!(effect instanceof String name) || name.isBlank() || !(seconds instanceof Number sec) || sec.doubleValue() <= 0
+                    || (level != null && (!(level instanceof Number lv) || lv.intValue() < 1))) {
+                warn(log, where + "hit-effects 의 " + m + " 항목은 {effect: 이름, seconds: 초, level: 단계} 형식이어야 합니다. 건너뜁니다.");
+                continue;
+            }
+            hitEffects.add(new HitEffect(name.trim().toUpperCase(java.util.Locale.ROOT), sec.doubleValue(),
+                    level == null ? 1 : ((Number) level).intValue()));
         }
         double mana = s.getDouble("mana", 0.0);
         if (mana < 0) {
@@ -137,8 +154,9 @@ public final class SkillConfig {
             cooldown = 0;
         }
         return new SkillDef(club, id, file, s.getString("name", id), s.getStringList("lore"), material, slot,
-                unlock, mana, cooldown, type,
-                new SkillParams(s.getConfigurationSection("params"), tag + "skills." + id + ".params", log));
+                tier, mana, cooldown, type,
+                new SkillParams(s.getConfigurationSection("params"), tag + "skills." + id + ".params", log),
+                damageCap, hitEffects);
     }
 
     private static void warn(Logger log, String msg) {
@@ -176,6 +194,12 @@ public final class SkillConfig {
     public static synchronized SkillDef skill(String clubId, String skillId) {
         ClubSkillFile f = club(clubId);
         return f == null ? null : f.skills.get(skillId);
+    }
+
+    /** 스태프 키트 파일 (staff-kit: true 인 첫 파일, 없으면 null) */
+    public static synchronized ClubSkillFile staffKit() {
+        for (ClubSkillFile f : FILES.values()) if (f.staffKit) return f;
+        return null;
     }
 
     /** 전체 액티브 스킬 수 */

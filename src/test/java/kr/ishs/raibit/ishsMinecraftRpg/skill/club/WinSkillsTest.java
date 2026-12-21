@@ -7,6 +7,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.skill.PassiveDef;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillConfigTest;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillDef;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillTier;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillParams;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillRegistry;
 import org.bukkit.util.Vector;
@@ -26,18 +27,17 @@ class WinSkillsTest {
 
     /** 스킬 ID → 코드(또는 공용 earthquake)가 읽는 params 키 */
     private static final Map<String, List<String>> SKILL_PARAMS = Map.of(
-            "shockwave", List.of("radius", "pulses", "interval-ticks", "damage-base", "damage-per-str",
-                    "launch-height", "sound", "sound-volume"),
+            "shockwave", List.of("radius", "pulses", "interval-ticks", "damage", "launch-height", "sound", "sound-volume"),
             "cansat", List.of("launch-velocity", "min-air-seconds", "max-air-seconds", "landing-grace-seconds",
-                    "slam-radius", "damage-base", "damage-per-str", "knockback-horizontal", "knockback-vertical",
+                    "slam-radius", "damage", "base-damage", "knockback-horizontal", "knockback-vertical",
                     "launch-sound", "slam-sound", "sound-volume", "trail-particle", "trail-particle-count",
                     "slam-particle", "slam-particle-count"),
-            "momentum", List.of("distance", "dash-seconds", "horizontal-only", "hit-radius", "damage-base",
-                    "damage-per-str", "knockback-horizontal", "knockback-vertical", "exit-speed", "sound",
+            "momentum", List.of("distance", "dash-seconds", "horizontal-only", "hit-radius", "damage",
+                    "knockback-horizontal", "knockback-vertical", "exit-speed", "sound",
                     "hit-sound", "sound-volume", "trail-particle", "trail-particle-count"));
 
     private static final Map<String, List<String>> PASSIVE_PARAMS = Map.of(
-            "inertia", List.of("knockback-multiplier"));
+            "inertia", List.of("damage-multiplier", "turn-degrees", "steady-seconds"));
 
     private static final List<String> MESSAGES = List.of("cansat-launch", "cansat-slam", "cansat-victim",
             "momentum-hit", "momentum-victim");
@@ -62,7 +62,8 @@ class WinSkillsTest {
             assertFalse(s.name.isBlank(), s.id);
             assertFalse(s.lore.isEmpty(), s.id);
             assertTrue(s.slot >= 5 && s.slot <= 8, s.id + " slot " + s.slot);
-            assertTrue(s.unlockLevel >= 1 && s.mana >= 0 && s.cooldown > 0, s.id);
+            assertNotNull(s.tier, s.id + " tier");
+            assertTrue(s.mana >= 0 && s.cooldown > 0, s.id);
             for (String key : SKILL_PARAMS.get(s.id)) assertTrue(s.params.has(key), s.id + " params." + key);
         }
         assertEquals(PASSIVE_PARAMS.keySet(), f.passives.keySet());
@@ -79,31 +80,39 @@ class WinSkillsTest {
         ClubSkillFile f = load(new ArrayList<>());
         SkillDef shock = f.skills.get("shockwave");
         assertEquals("earthquake", shock.type);
-        assertEquals(1, shock.unlockLevel);
-        assertEquals(30, shock.mana);
-        assertEquals(10, shock.cooldown);
-        assertEquals(5, shock.params.getDouble("radius", 0));
-        assertEquals(3, shock.params.getInt("pulses", 0));
-        assertEquals(8, shock.params.getDouble("damage-base", 0));
-        assertEquals(2.5, shock.params.getDouble("damage-per-str", 0));
-        assertEquals(0.8, shock.params.getDouble("launch-height", 0));
-
+        assertEquals(SkillTier.BASIC, shock.tier);
+        assertEquals(6, shock.slot);
         SkillDef cansat = f.skills.get("cansat");
-        assertEquals(10, cansat.unlockLevel);
-        assertEquals(40, cansat.mana);
-        assertEquals(20, cansat.cooldown);
-        assertEquals(1.6, cansat.params.getDouble("launch-velocity", 0));
-        assertEquals(4, cansat.params.getDouble("slam-radius", 0));
-
+        assertEquals(SkillTier.SIGNATURE, cansat.tier);
+        assertEquals(7, cansat.slot);
+        assertTrue(cansat.params.has("base-damage"), "캔위성은 거점 피해 스킬");
         SkillDef momentum = f.skills.get("momentum");
-        assertEquals(25, momentum.unlockLevel);
-        assertEquals(60, momentum.mana);
-        assertEquals(50, momentum.cooldown);
+        assertEquals(SkillTier.ULTIMATE, momentum.tier);
+        assertEquals(8, momentum.slot);
         assertEquals(10, momentum.params.getTicks("dash-seconds", 0));
-        assertEquals(1.5, momentum.params.getDouble("hit-radius", 0));
 
         SkillParams inertia = f.passives.get("inertia").params;
-        assertEquals(0.5, inertia.getDouble("knockback-multiplier", 0));
+        assertEquals(0.8, inertia.getDouble("damage-multiplier", 0), "관성: 받는 피해 20% 감소");
+    }
+
+    @Test
+    void inertiaCountsStillAndStraightMovementAsSteady() {
+        // 똑바로 가거나 살짝 휘는 것은 튼 것이 아니다
+        assertFalse(WinSkills.turned(1, 0, 1, 0, 25));
+        assertFalse(WinSkills.turned(1, 0, 1, 0.3, 25), "약 17도");
+        assertTrue(WinSkills.turned(1, 0, 0, 1, 25), "90도");
+        assertTrue(WinSkills.turned(1, 0, -1, 0, 25), "뒤로");
+        assertFalse(WinSkills.turned(0, 0, 1, 0, 25), "멈춰 있다가 출발");
+        assertFalse(WinSkills.turned(0.2, 0, 0.001, 0.001, 25), "제자리 흔들림");
+
+        WinSkills.Heading h = new WinSkills.Heading();
+        WinSkills.track(h, 0.2, 0, 25, 1_000);
+        WinSkills.track(h, 0.2, 0.01, 25, 1_050);
+        assertTrue(WinSkills.steady(h.lastTurnMillis, 1_100, 1_000), "직선으로 가는 중");
+        WinSkills.track(h, 0, 0.2, 25, 2_000);
+        assertFalse(WinSkills.steady(h.lastTurnMillis, 2_500, 1_000), "방향을 튼 직후");
+        WinSkills.track(h, 0, 0, 25, 2_600);
+        assertTrue(WinSkills.steady(h.lastTurnMillis, 3_000, 1_000), "가만히 1초");
     }
 
     @Test

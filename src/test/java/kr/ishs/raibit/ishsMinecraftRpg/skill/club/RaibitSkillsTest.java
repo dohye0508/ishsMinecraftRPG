@@ -84,20 +84,22 @@ class RaibitSkillsTest {
             assertFalse(s.name == null || s.name.isBlank() || s.name.equals(s.id), where + ".name");
             assertFalse(s.lore.isEmpty(), where + ".lore");
             assertNotNull(s.material, where + ".material");
-            assertTrue(s.unlockLevel >= 1, where + ".unlock-level");
+            assertNull(s.tier, where + ".tier (스태프 키트는 해금 시간 없음)");
             assertTrue(s.mana > 0, where + ".mana");
             assertTrue(s.cooldown > 0, where + ".cooldown");
         }
     }
 
     @Test
-    void sharedSlotsUnlockInDesignedOrder() {
+    void isStaffKitAndSharedSlotsKeepFileOrder() {
         ClubSkillFile f = load(new ArrayList<>());
-        // 같은 칸에서는 해금 레벨이 낮은 스킬이 먼저
-        assertTrue(f.skills.get("tp").unlockLevel < f.skills.get("kick").unlockLevel);
-        assertTrue(f.skills.get("freeze").unlockLevel < f.skills.get("input_hack").unlockLevel);
-        assertTrue(f.skills.get("remote_control").unlockLevel < f.skills.get("backdoor").unlockLevel);
-        assertTrue(f.skills.get("admin_mode").unlockLevel < f.skills.get("botnet").unlockLevel);
+        assertTrue(f.staffKit, "raibit.yml 은 스태프 키트 (staff-kit: true)");
+        // 같은 칸에서는 파일에 적은 순서로 전환한다 (등급이 없으므로)
+        var slots = kr.ishs.raibit.ishsMinecraftRpg.skill.SkillLoadout.group(f.skills.values(), s -> true, false);
+        assertEquals(List.of("tp", "kick"), slots.get(4).stream().map(s -> s.id).toList());
+        assertEquals(List.of("freeze", "input_hack"), slots.get(5).stream().map(s -> s.id).toList());
+        assertEquals(List.of("remote_control", "backdoor"), slots.get(7).stream().map(s -> s.id).toList());
+        assertEquals(List.of("admin_mode", "botnet"), slots.get(8).stream().map(s -> s.id).toList());
     }
 
     @Test
@@ -258,16 +260,19 @@ class RaibitSkillsTest {
     }
 
     @Test
-    void firstUnlockedFollowsFileOrderAndLevel() {
-        SkillDef a = def("a", 5);
-        SkillDef b = def("b", 1);
-        assertEquals("b", RaibitMath.firstUnlocked(List.of(a, b), 1).id);
-        assertEquals("a", RaibitMath.firstUnlocked(List.of(a, b), 5).id);
-        assertNull(RaibitMath.firstUnlocked(List.of(a), 1));
+    void firstUnlockedFollowsFileOrderAndRoundTime() {
+        kr.ishs.raibit.ishsMinecraftRpg.skill.SkillTiers.load(null, null);
+        SkillDef a = def("a", kr.ishs.raibit.ishsMinecraftRpg.skill.SkillTier.SIGNATURE);
+        SkillDef b = def("b", kr.ishs.raibit.ishsMinecraftRpg.skill.SkillTier.BASIC);
+        java.util.function.Predicate<SkillDef> start = d -> kr.ishs.raibit.ishsMinecraftRpg.skill.SkillTiers.unlocked(d.tier, 0);
+        java.util.function.Predicate<SkillDef> later = d -> kr.ishs.raibit.ishsMinecraftRpg.skill.SkillTiers.unlocked(d.tier, 11 * 60_000L);
+        assertEquals("b", RaibitMath.firstUnlocked(List.of(a, b), start).id, "경기 시작 직후에는 기본기");
+        assertEquals("a", RaibitMath.firstUnlocked(List.of(a, b), later).id, "10분 뒤에는 파일 순서대로 특수기");
+        assertNull(RaibitMath.firstUnlocked(List.of(a), start));
     }
 
-    private static SkillDef def(String id, int level) {
-        return new SkillDef("LOGIC", id, "logic.yml", id, List.of(), Material.BOOK, 4, level, 0, 0, "x",
+    private static SkillDef def(String id, kr.ishs.raibit.ishsMinecraftRpg.skill.SkillTier tier) {
+        return new SkillDef("LOGIC", id, "logic.yml", id, List.of(), Material.BOOK, 4, tier, 0, 0, "x",
                 SkillParams.empty("t", null));
     }
 

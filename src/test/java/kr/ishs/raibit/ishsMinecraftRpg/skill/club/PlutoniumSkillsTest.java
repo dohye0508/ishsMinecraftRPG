@@ -26,10 +26,10 @@ class PlutoniumSkillsTest {
     static {
         SKILLS.put("heavy_armor", Set.of("seconds", "resistance-level", "slowness-level", "sound", "sound-volume",
                 "particle", "particle-count", "particle-spread"));
-        SKILLS.put("turret", Set.of("duration-seconds", "shot-interval-seconds", "range", "damage-base", "damage-per-str",
+        SKILLS.put("turret", Set.of("duration-seconds", "shot-interval-seconds", "range", "damage",
                 "block", "muzzle-height", "label-height", "beam-particle", "beam-spacing", "place-sound", "shot-sound",
                 "sound-volume"));
-        SKILLS.put("reactor", Set.of("countdown-seconds", "radius", "damage-base", "damage-per-str", "warn-radius",
+        SKILLS.put("reactor", Set.of("countdown-seconds", "radius", "damage", "base-damage", "warn-radius",
                 "countdown-particle", "ring-points", "countdown-sound", "sound-volume", "explosion-particle",
                 "explosion-particle-count", "explosion-particle-spread", "explosion-sound", "explosion-sound-volume"));
         PASSIVES.put("plu_day", Set.of("month", "day", "damage-multiplier", "speed-level", "speed-refresh-seconds"));
@@ -64,8 +64,9 @@ class PlutoniumSkillsTest {
 
     @Test
     void damageFormula() {
-        assertEquals(6 + 1.5 * 10, PlutoniumSkills.strDamage(6, 1.5, 10), 1e-9);
-        assertEquals(25 + 4 * 3, PlutoniumSkills.strDamage(25, 4, 3), 1e-9);
+        // 스탯 비례 피해는 max 를 넘지 않는다
+        assertEquals(6 + 1.5 * 2, kr.ishs.raibit.ishsMinecraftRpg.skill.SkillParams.scaledValue(6, 1.5, 2, 20), 1e-9);
+        assertEquals(20, kr.ishs.raibit.ishsMinecraftRpg.skill.SkillParams.scaledValue(6, 1.5, 100, 20), 1e-9);
     }
 
     @Test

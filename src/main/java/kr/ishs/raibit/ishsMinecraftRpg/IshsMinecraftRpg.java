@@ -145,6 +145,9 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getCommand("동아리점수").setExecutor(new ClubScoreCommand());
         getCommand("스탯조정").setExecutor(new PlayerAdjustCommand(this));
         getCommand("설정리로드").setExecutor(new ReloadCommand(this, mapBorderListener));
+        kr.ishs.raibit.ishsMinecraftRpg.skill.StaffSkillCommand staffSkills = new kr.ishs.raibit.ishsMinecraftRpg.skill.StaffSkillCommand(skillService);
+        getCommand("스태프스킬").setExecutor(staffSkills);
+        getCommand("스태프스킬").setTabCompleter(staffSkills);
 
         // PlaceholderAPI가 설치되어 있다면 연동
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {

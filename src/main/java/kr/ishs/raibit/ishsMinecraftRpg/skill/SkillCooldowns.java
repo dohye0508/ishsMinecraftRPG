@@ -67,6 +67,12 @@ public final class SkillCooldowns {
         readyAt.remove(player);
     }
 
+    /** 모든 사람(접속하지 않은 사람 포함)의 쿨타임과 쿨타임 끄기를 지운다 (새 경기) */
+    public void clearEveryone() {
+        readyAt.clear();
+        disabled.clear();
+    }
+
     /** 남은 쿨타임을 millis 만큼 줄인다 (음수면 늘린다) */
     public void reduce(UUID player, String skillKey, long millis) {
         Map<String, Long> m = readyAt.get(player);

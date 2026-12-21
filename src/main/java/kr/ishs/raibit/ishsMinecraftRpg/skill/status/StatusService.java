@@ -253,9 +253,11 @@ public final class StatusService {
         for (ControlSession s : new ArrayList<>(controls.values())) {
             if (s.controller().getUniqueId().equals(id)) endControl(s.victim());
         }
-        EnumMap<Status, Long> m = until.remove(id);
-        if (m != null && m.containsKey(Status.HACKED_SCREEN) && p.isOnline()) p.resetTitle();
-        restoreGameMode(p, reason != CleanupReason.DEATH);
+        if (reason != CleanupReason.WORLD_CHANGE) {
+            EnumMap<Status, Long> m = until.remove(id);
+            if (m != null && m.containsKey(Status.HACKED_SCREEN) && p.isOnline()) p.resetTitle();
+        }
+        restoreGameMode(p, reason.teleportsBack());
         if (reason == CleanupReason.QUIT) controlImmuneUntil.remove(id);
     }
 

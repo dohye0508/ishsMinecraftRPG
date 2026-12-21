@@ -24,12 +24,12 @@ class QuasarSkillsTest {
     private static final Map<String, Set<String>> PASSIVES = new LinkedHashMap<>();
 
     static {
-        SKILLS.put("starlight", Set.of("range", "damage-base", "damage-per-intel", "particle", "particle-spacing",
+        SKILLS.put("starlight", Set.of("range", "damage", "particle", "particle-spacing",
                 "sound", "hit-sound", "sound-volume"));
         SKILLS.put("warp", Set.of("distance", "min-distance", "max-drop", "step", "particle", "particle-count",
                 "particle-spread", "sound", "sound-volume"));
         SKILLS.put("meteor", Set.of("range", "area-radius", "count", "duration-seconds", "fall-seconds", "fall-height",
-                "fall-slant", "impact-radius", "damage-base", "damage-per-intel", "trail-particle", "trail-spacing",
+                "fall-slant", "impact-radius", "damage", "base-damage", "trail-particle", "trail-spacing",
                 "impact-particle", "impact-particle-count", "impact-particle-spread", "start-sound", "impact-sound",
                 "sound-volume"));
         PASSIVES.put("lens", Set.of("min-distance", "max-distance", "particle", "points", "particle-count",
@@ -58,8 +58,9 @@ class QuasarSkillsTest {
 
     @Test
     void damageFormula() {
-        assertEquals(12 + 2.5 * 10, QuasarSkills.intelDamage(12, 2.5, 10), 1e-9);
-        assertEquals(8, QuasarSkills.intelDamage(8, 1.5, 0), 1e-9);
+        // 스탯 비례 피해는 max 를 넘지 않는다
+        assertEquals(6 + 1.5 * 2, kr.ishs.raibit.ishsMinecraftRpg.skill.SkillParams.scaledValue(6, 1.5, 2, 20), 1e-9);
+        assertEquals(20, kr.ishs.raibit.ishsMinecraftRpg.skill.SkillParams.scaledValue(6, 1.5, 100, 20), 1e-9);
     }
 
     @Test

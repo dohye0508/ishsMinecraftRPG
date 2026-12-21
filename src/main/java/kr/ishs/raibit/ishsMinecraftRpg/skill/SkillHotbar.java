@@ -68,13 +68,14 @@ public final class SkillHotbar {
         return item.getItemMeta().getPersistentDataContainer().get(skillKey, PersistentDataType.STRING);
     }
 
-    /** 플레이어의 칸별 스킬 목록 (동아리/레벨 기준) */
+    /** 플레이어의 칸별 스킬 목록 (키트와 경기 시간 해금 기준). 관전/탈락/인증 전이면 비어 있다 */
     public Map<Integer, List<SkillDef>> loadout(Player p) {
+        SkillService service = SkillService.get();
         PlayerData pd = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
-        if (pd == null || !pd.hasClub()) return Collections.emptyMap();
-        ClubSkillFile file = SkillConfig.club(pd.getClub());
+        if (service == null || pd == null || !service.eligible(p)) return Collections.emptyMap();
+        ClubSkillFile file = service.kitOf(p);
         if (file == null) return Collections.emptyMap();
-        return SkillLoadout.group(file.skills.values(), pd.getLevel(), MapConfig.showLockedSkills);
+        return SkillLoadout.group(file.skills.values(), service::isUnlocked, MapConfig.showLockedSkills);
     }
 
     /**
@@ -110,7 +111,7 @@ public final class SkillHotbar {
                 displace(p, cur);
             }
             SkillDef selected = SkillLoadout.selectedOrFirst(g, curKey);
-            inv.setItem(slot, build(selected, g, pd.getLevel()));
+            inv.setItem(slot, build(selected, g));
         }
     }
 
@@ -118,9 +119,8 @@ public final class SkillHotbar {
     public SkillDef cycle(Player p, int slot) {
         List<SkillDef> g = loadout(p).get(slot);
         if (g == null || g.size() < 2) return null;
-        PlayerData pd = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
         SkillDef next = SkillLoadout.next(g, skillKeyOf(p.getInventory().getItem(slot)));
-        p.getInventory().setItem(slot, build(next, g, pd == null ? 1 : pd.getLevel()));
+        p.getInventory().setItem(slot, build(next, g));
         return next;
     }
 
@@ -140,25 +140,37 @@ public final class SkillHotbar {
         p.getWorld().dropItemNaturally(p.getLocation(), item);
     }
 
-    /** 스킬 아이템 만들기. 설명 아래에 마나/쿨타임/해금 레벨과 사용법을 붙인다 (문구는 messages.yml 의 skill.item-*) */
+    /**
+     * 스킬 아이템 만들기. 설명 아래에 등급/마나/쿨타임/해금 시각과 사용법을 붙인다 (문구는 messages.yml 의 skill.item-*).
+     * 잠긴 스킬은 이름 앞에 자물쇠가 붙고, 궁극기는 반짝인다.
+     */
     @SuppressWarnings("deprecation")
-    ItemStack build(SkillDef def, List<SkillDef> group, int level) {
+    ItemStack build(SkillDef def, List<SkillDef> group) {
+        SkillService service = SkillService.get();
+        boolean unlocked = service == null || service.isUnlocked(def);
         ItemStack item = new ItemStack(def.material, 1);
         ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName(Messages.color(def.name));
+        meta.setDisplayName(unlocked ? Messages.color(def.name)
+                : Messages.get("skill.item-locked-name", "skill", org.bukkit.ChatColor.stripColor(Messages.color(def.name))));
         List<String> lore = new ArrayList<>();
+        if (def.tier != null) lore.add(Messages.color(SkillTiers.of(def.tier).label()));
         for (String line : def.lore) lore.add(Messages.color(line));
         if (!lore.isEmpty()) lore.add("");
         lore.add(Messages.get("skill.item-mana", "mana", SkillService.format(def.mana)));
         lore.add(Messages.get("skill.item-cooldown", "seconds", SkillService.format(def.cooldown)));
-        lore.add(Messages.get("skill.item-level", "level", def.unlockLevel));
-        if (level < def.unlockLevel) lore.add(Messages.get("skill.item-locked", "level", def.unlockLevel));
+        if (def.tier != null) {
+            int minutes = SkillTiers.of(def.tier).unlockMinutes();
+            lore.add(minutes <= 0 ? Messages.get("skill.item-unlock-start")
+                    : Messages.get("skill.item-unlock", "minutes", minutes));
+            if (!unlocked) lore.add(Messages.get("skill.item-locked", "minutes", minutes));
+        }
         lore.add(Messages.get("skill.item-use"));
         if (group.size() > 1) {
             lore.add(Messages.get("skill.item-cycle", "index", group.indexOf(def) + 1, "count", group.size()));
         }
         meta.setLore(lore);
         meta.setUnbreakable(true);
+        if (def.tier == SkillTier.ULTIMATE && unlocked) meta.setEnchantmentGlintOverride(true);
         meta.addItemFlags(ItemFlag.values());
         meta.setMaxStackSize(1);
         meta.getPersistentDataContainer().set(skillKey, PersistentDataType.STRING, def.key());
