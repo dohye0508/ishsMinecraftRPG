@@ -1,0 +1,21 @@
+# 테스트/축제 서버에 설치할 서버 프로그램과 플러그인 (버전 고정)
+# setup.sh / setup.ps1 이 이 목록을 읽어 내려받고 SHA-256 으로 확인합니다.
+# 형식: 파일이름|내려받을 주소|SHA-256
+#  - 버전을 바꿀 때는 주소와 SHA-256 을 함께 바꾸세요. (sha256sum 파일 / Get-FileHash 파일)
+#  - paper.jar 는 서버 폴더에, 나머지는 plugins/ 에 들어갑니다.
+#  - Citizens 는 자동으로 받을 수 없어 server/manual-plugins/ 에 직접 넣습니다. (server/README.md)
+#
+# Paper 1.21.11 build 132 (Java 21 이상. EduGeyser 때문에 Java 25 로 실행)
+paper.jar|https://fill-data.papermc.io/v1/objects/5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba/paper-1.21.11-132.jar|5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba
+# EduGeyser v2.28.0-edu: 베드락 + 교육용 에디션 -> 자바 번역 (Java 25 필요, 자바 26.3 클라이언트로 접속)
+EduGeyser-Spigot.jar|https://github.com/EduGeyser/EduGeyser/releases/download/v2.28.0-edu/EduGeyser-Spigot.jar|a3aaa610eb15bda94865450fba65b1c8692a7dac44a8a28c328eabf6c21a7bb8
+# EduFloodgate v2.2.5-edu.13: 자바 계정 없이 베드락/교육용 플레이어 입장 (EduGeyser v2.26 이상과 짝)
+EduFloodgate-Spigot.jar|https://github.com/EduGeyser/EduFloodgate/releases/download/v2.2.5-edu.13/edufloodgate-spigot.jar|ba035b59f5bd824c06cb6eb819b0875fe4ef06e7275fae3609514e2e5f194a85
+# ViaVersion 5.12.3: EduGeyser(자바 26.3)가 1.21.11 서버에 들어올 수 있게 함
+ViaVersion.jar|https://cdn.modrinth.com/data/P1OZGk5p/versions/MBRBVfoZ/ViaVersion-5.12.3.jar|8dec6b62c7ec4f355e59175fc8eaeb825719ae8d308723617097dcaab7073531
+# PlaceholderAPI 2.12.3
+PlaceholderAPI.jar|https://cdn.modrinth.com/data/lKEzGugV/versions/pIvQcXW8/PlaceholderAPI-2.12.3.jar|fde03259f5af6938f3c33eeb4d814000a1adabf1d2304ce14970be81f609a437
+# BetonQuest 3.2.0 (퀘스트/대화. 축제 퀘스트가 3.2 문법을 씀)
+BetonQuest.jar|https://cdn.modrinth.com/data/uVhukxY9/versions/Sfp4oOVr/BetonQuest-3.2.0.jar|70a43c05a4a6d627fd0bc9908e07a6551a26a36671360416410f1d96bdd363b0
+# MythicMobs 5.14.0 (무료판)
+MythicMobs.jar|https://cdn.modrinth.com/data/NLuc7Jjh/versions/ionz4v5c/MythicMobs-5.14.0.jar|664ae11591ed8d78638a711eeb95af18ecd776d032c8da6eb24888704f9efefc

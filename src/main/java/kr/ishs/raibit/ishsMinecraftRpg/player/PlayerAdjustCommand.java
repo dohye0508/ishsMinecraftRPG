@@ -1,5 +1,6 @@
 package kr.ishs.raibit.ishsMinecraftRpg.player;
 
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
@@ -38,7 +39,7 @@ public class PlayerAdjustCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        Player target = Bukkit.getPlayerExact(args[0]);
+        Player target = BedrockSupport.findOnline(args[0]);
         PlayerData data = target == null ? null : PlayerManager.getInstance().getPlayerData(target);
         if (target == null || data == null) {
             Messages.send(sender, "admin.player-not-found", "player", args[0]);
@@ -150,7 +151,7 @@ public class PlayerAdjustCommand implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (!sender.isOp()) return out;
         if (args.length == 1) {
-            for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(p.getName());
+            out.addAll(BedrockSupport.completeOnline(args[0]));
         } else if (args.length == 2) {
             List<String> all = new ArrayList<>(PlayerAdjust.fieldNames());
             all.addAll(List.of("정보", "동아리", "초기화"));
