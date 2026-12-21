@@ -9,6 +9,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcConfig;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.title.Title;
 
 import org.bukkit.*;
 import org.bukkit.command.*;
@@ -19,25 +20,32 @@ import org.bukkit.event.*;
 import org.bukkit.event.inventory.*;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.time.Duration;
 import java.util.*;
 
 /** School NPCs open these repeatable delivery quests from their BetonQuest conversations. */
 public final class SchoolQuests implements CommandExecutor, Listener {
-    /** {@code limit} says how often a team or player may complete it in one round. */
+    /**
+     * {@code limit} says how often a team or player may complete it in one round. {@code secret}
+     * offers stay hidden until the player learns the library secret.
+     */
     record Offer(
             String station,
             String team,
             String result,
             String story,
             Map<String, Integer> cost,
-            SchoolSupply.Limit limit) {}
+            SchoolSupply.Limit limit,
+            boolean secret) {}
 
     private record Menu(String station, List<Offer> offers) {}
 
     private final FestivalGame game;
     private final NamespacedKey acceptedQuests;
+    private final NamespacedKey librarySecret;
     private final Map<UUID, Menu> open = new HashMap<>();
     private List<Offer> offers = List.of();
     /** School special resources, each with the NPC station that makes it. */
@@ -48,6 +56,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     SchoolQuests(FestivalGame game) {
         this.game = game;
         acceptedQuests = new NamespacedKey(game.plugin, "school_quest_offers");
+        librarySecret = new NamespacedKey(game.plugin, "library_secret");
     }
 
     public void load(FileConfiguration config, Set<String> itemIds, Set<String> stationIds) {
@@ -87,7 +96,19 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 cost.put(id, n);
             }
             if (cost.isEmpty()) throw new IllegalArgumentException("의뢰 재료 누락 " + result);
-            next.add(new Offer(station, team, result, s.getString("story", ""), cost, SchoolSupply.Limit.read(s, result)));
+            Object secret = s.get("secret", false);
+            if (!(secret instanceof Boolean))
+                throw new IllegalArgumentException("의뢰의 secret 은 true 또는 false 여야 합니다: " + result);
+            next.add(new Offer(station, team, result, s.getString("story", ""), cost,
+                    SchoolSupply.Limit.read(s, result), (Boolean) secret));
+        }
+        Set<String> secretResults = new HashSet<>();
+        for (Offer offer : next) if (offer.secret) secretResults.add(offer.result);
+        for (Offer offer : next) {
+            // The menu lists every ingredient by name, so a public recipe would give a secret away.
+            if (!offer.secret && !Collections.disjoint(offer.cost.keySet(), secretResults))
+                throw new IllegalArgumentException(
+                        "비밀 의뢰의 보상을 재료로 쓰는 의뢰도 secret: true 여야 합니다: " + offer.result);
         }
         for (String team : FestivalMatch.TEAMS) {
             Map<String, Integer> slots = new HashMap<>();
@@ -140,6 +161,77 @@ public final class SchoolQuests implements CommandExecutor, Listener {
 
     Collection<String> specialIds() {
         return special.keySet();
+    }
+
+    /**
+     * Offers {@code station} shows a member of {@code team}: shared offers and that team's own, with
+     * {@code secret} ones only for players who know the library secret.
+     */
+    static List<Offer> visible(
+            List<Offer> offers, String station, String team, boolean knowsSecret) {
+        return offers.stream()
+                .filter(
+                        o ->
+                                o.station.equals(station)
+                                        && (o.team.isEmpty() || o.team.equals(team))
+                                        && (knowsSecret || !o.secret))
+                .toList();
+    }
+
+    /** Everyone knows the secret when festival.yml has no {@code library-secret}. */
+    boolean knowsSecret(Player p) {
+        return game.settings().librarySecret == null
+                || learnedIn(p.getPersistentDataContainer(), librarySecret, game.match.round());
+    }
+
+    /** The secret is remembered with the round it was learned in, so a new round starts without it. */
+    static boolean learnedIn(PersistentDataContainer data, NamespacedKey key, int round) {
+        return data.has(key, PersistentDataType.INTEGER)
+                && Objects.equals(data.get(key, PersistentDataType.INTEGER), round);
+    }
+
+    /**
+     * Tells the library secret to a match player holding the unlock item in the main hand. The first
+     * time it takes one item when configured and remembers the player. Returns false, so the lectern
+     * opens as usual, without a secret, outside a match or with any other item.
+     */
+    boolean readSecret(Player p) {
+        FestivalSettings.LibrarySecret secret = game.settings().librarySecret;
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        if (secret == null || !game.playing(p) || !secret.item().equals(ingredientId(hand)))
+            return false;
+        var data = p.getPersistentDataContainer();
+        boolean first = !learnedIn(data, librarySecret, game.match.round());
+        if (first) {
+            if (secret.consume()) {
+                hand.setAmount(hand.getAmount() - 1);
+                p.getInventory().setItemInMainHand(hand.getAmount() <= 0 ? null : hand);
+            }
+            data.set(librarySecret, PersistentDataType.INTEGER, game.match.round());
+        }
+        var legacy = LegacyComponentSerializer.legacySection();
+        if (!secret.title().isBlank() || !secret.subtitle().isBlank())
+            p.showTitle(
+                    Title.title(
+                            legacy.deserialize(Messages.color(secret.title())),
+                            legacy.deserialize(Messages.color(secret.subtitle())),
+                            Title.Times.times(
+                                    Duration.ofMillis(300), Duration.ofSeconds(4), Duration.ofMillis(800))));
+        p.playSound(
+                p.getLocation(),
+                first ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ITEM_BOOK_PAGE_TURN,
+                1f,
+                1f);
+        for (String line : secret.reveal()) p.sendMessage(Messages.color(line));
+        return true;
+    }
+
+    /** Lets a rehearsal player find the secret again. Returns whether they knew it. */
+    public boolean forgetSecret(Player p) {
+        var data = p.getPersistentDataContainer();
+        boolean knew = learnedIn(data, librarySecret, game.match.round());
+        data.remove(librarySecret);
+        return knew;
     }
 
     private boolean nearby(Player p, String station) {
@@ -261,8 +353,10 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         if (active.isEmpty() || !game.playing(p)) return false;
         Map<String, Integer> stock = countIngredients(p);
         boolean shown = false;
+        boolean knowsSecret = knowsSecret(p);
         for (Offer offer : offers) {
             if (!active.contains(offer.result)
+                    || (offer.secret && !knowsSecret)
                     || !(offer.team.isEmpty()
                             || offer.team.equals(game.match.team(p.getUniqueId())))) continue;
             p.sendMessage(display(offer.result).append(Component.text(" · ")).append(stationName(offer.station)));
@@ -336,13 +430,17 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             return;
         }
         String team = game.match.team(p.getUniqueId());
-        List<Offer> choices =
-                offers.stream()
-                        .filter(
-                                o ->
-                                        o.station.equals(station)
-                                                && (o.team.isEmpty() || o.team.equals(team)))
-                        .toList();
+        List<Offer> choices = visible(offers, station, team, knowsSecret(p));
+        if (choices.isEmpty() && !visible(offers, station, team, true).isEmpty()) {
+            // Every offer here is secret: the NPC brushes the player off instead of an empty menu.
+            var npc = NpcConfig.all().get(station);
+            p.sendMessage(
+                    Messages.apply(
+                            game.settings().librarySecret.locked(),
+                            "npc",
+                            npc == null ? station : Messages.color(npc.name)));
+            return;
+        }
         Inventory inv =
                 PluginGui.create(
                         PluginGui.Type.FESTIVAL_QUEST,
@@ -414,6 +512,10 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         if (slot < 0 || slot >= menu.offers.size() || !(e.isLeftClick() || e.isRightClick()))
             return;
         Offer offer = menu.offers.get(slot);
+        if (offer.secret && !knowsSecret(p)) {
+            p.closeInventory();
+            return;
+        }
         SchoolSupply.Check limit = check(p, offer);
         ItemStack[] items = p.getInventory().getStorageContents();
         for (int i = 0; i < items.length; i++) if (items[i] != null) items[i] = items[i].clone();

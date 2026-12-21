@@ -2,9 +2,10 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
-import kr.ishs.raibit.ishsMinecraftRpg.player.ClubScoreManager;
 import kr.ishs.raibit.ishsMinecraftRpg.player.ClubGUI;
+import kr.ishs.raibit.ishsMinecraftRpg.player.ClubScoreManager;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
@@ -107,6 +108,13 @@ public final class FestivalGame implements CommandExecutor, Listener {
         for (Material material : next.repairCost.keySet())
             if (!material.isItem() || material.isAir())
                 throw new IllegalArgumentException("repair.cost 에는 가방에 넣을 수 있는 아이템만 쓸 수 있습니다: " + material);
+        if (next.librarySecret != null) {
+            String key = next.librarySecret.item();
+            Material material = Material.getMaterial(key);
+            if (material == null ? !itemIds.contains(key) : !material.isItem() || material.isAir())
+                throw new IllegalArgumentException(
+                        "library-secret.item 은 손에 들 수 있는 일반 아이템이나 items.yml 의 아이템 ID여야 합니다: " + key);
+        }
         Set<String> missing = new TreeSet<>(next.weapons.keySet());
         missing.addAll(next.legendary);
         missing.removeAll(itemIds);
@@ -776,6 +784,14 @@ public final class FestivalGame implements CommandExecutor, Listener {
                     showPacing(sender);
                     return true;
                 }
+                case "비밀초기화" -> {
+                    Player target = args.length == 2 ? BedrockSupport.findOnline(args[1]) : null;
+                    if (target == null) sender.sendMessage("/축제 비밀초기화 <접속 중인 플레이어>");
+                    else if (quests.forgetSecret(target))
+                        sender.sendMessage(target.getName() + "님의 지혜의 샘 비밀 기록을 지웠습니다.");
+                    else sender.sendMessage(target.getName() + "님은 아직 지혜의 샘 비밀을 모릅니다.");
+                    return true;
+                }
                 default -> {}
             }
             if ((op.equals("설치") || op.equals("시작")) && match.phase() != FestivalMatch.Phase.WAITING) {
@@ -810,6 +826,9 @@ public final class FestivalGame implements CommandExecutor, Listener {
                         plugin.getLogger().warning("학교 의뢰 기록을 저장하지 못했습니다. 경기는 그대로 시작합니다: " + e.getMessage());
                     }
                     lastSecondsLeft = -1;
+                    // A book from an older setting could name the hidden legend.
+                    if (!FestivalArena.refreshLibrary(mainWorld(), settings, hintBook))
+                        sender.sendMessage("지혜의 샘 독서대가 없거나 다른 책이 꽂혀 있어 단서 책을 넣지 못했습니다. 독서대를 확인하세요.");
                     SkillService skills = SkillService.get();
                     if (skills != null) skills.refreshAll();
                     Bukkit.broadcastMessage(
@@ -817,7 +836,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
                                     + (endsAt > 0 ? " 경기 시간은 " + settings.timeLimitMinutes + "분입니다." : ""));
                     siege.refresh();
                 }
-            } else sender.sendMessage("/축제 상태 · 설치 · 시작 · 시간 <분> · 종료 · 초기화 · 속도");
+            } else sender.sendMessage("/축제 상태 · 설치 · 시작 · 시간 <분> · 종료 · 초기화 · 속도 · 비밀초기화 <플레이어>");
             return true;
         }
         if (sender instanceof Player p) recall(p, cmd.getName().equals("거점"));
