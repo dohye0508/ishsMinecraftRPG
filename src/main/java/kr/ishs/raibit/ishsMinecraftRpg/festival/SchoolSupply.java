@@ -1,6 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.IOException;
@@ -31,17 +32,23 @@ public final class SchoolSupply {
             return equals(NONE);
         }
 
-        /** Reads {@code quests.<id>.limit}; a missing section has no limit. */
+        /**
+         * Reads {@code quests.<id>.limit}; a missing section or field has no limit. Only the server's
+         * own file counts, so deleting a limit there removes it instead of bringing the bundled one back.
+         */
         static Limit read(ConfigurationSection quest, String id) {
-            if (!quest.contains("limit")) return NONE;
+            if (!quest.contains("limit", true)) return NONE;
             if (!quest.isConfigurationSection("limit"))
                 throw new IllegalArgumentException(
                         "quests." + id + ".limit 는 {per-team: 3, team-cooldown-seconds: 120} 처럼 적습니다");
-            ConfigurationSection s = quest.getConfigurationSection("limit");
-            for (String key : s.getKeys(false))
+            ConfigurationSection written = quest.getConfigurationSection("limit");
+            ConfigurationSection s = new MemoryConfiguration();
+            for (String key : written.getKeys(false)) {
                 if (!KEYS.contains(key))
                     throw new IllegalArgumentException(
                             "quests." + id + ".limit." + key + " 는 알 수 없는 항목입니다 (가능: " + new TreeSet<>(KEYS) + ")");
+                s.set(key, written.get(key));
+            }
             String at = "quests." + id + ".limit.";
             return new Limit(
                     SiegeAbility.whole(s, "opens-at-minute", 0, 24 * 60, at),

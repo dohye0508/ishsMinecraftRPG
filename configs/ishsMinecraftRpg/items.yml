@@ -383,7 +383,7 @@ items:
     name: "&a연못의 파편"
     lore: ["박영교 선생님의 연못에서 건진 박영참도의 파편."]
   hose_shard:
-    material: LEAD
+    material: NAUTILUS_SHELL
     name: "&a전설의 호스 파편"
     lore: ["왕사감의 전설의 호스에서 떨어진 박영참도의 파편."]
   ahn_wisdom:
@@ -418,7 +418,7 @@ items:
   festival_barley:
     material: POTION
     name: "&a전해성의 보리차"
-    lore: ["밀과 유리병을 제출하고 재생 효과가 있는 보리차를 받으세요."]
+    lore: ["밀 씨앗과 유리병을 제출하고 재생 효과가 있는 보리차를 받으세요."]
     effects:
       - trigger: RIGHT_CLICK
         consume: true

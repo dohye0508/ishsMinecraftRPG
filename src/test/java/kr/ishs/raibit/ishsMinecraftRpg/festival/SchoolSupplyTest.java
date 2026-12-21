@@ -173,4 +173,19 @@ class SchoolSupplyTest {
         assertEquals(0, later.teamUsed("LOGIC", "school_ramen"), "/축제 시작 은 새 경기를 0에서 센다");
         assertEquals(START + 62 * MIN, later.startedAt());
     }
+
+    @Test
+    void aLimitDeletedFromTheServerFileDoesNotComeBackFromTheBundledDefaults() {
+        YamlConfiguration bundled = new YamlConfiguration(), server = new YamlConfiguration();
+        for (String quest : List.of("gone", "partly"))
+            bundled.createSection("quests." + quest + ".limit", Map.of("opens-at-minute", 12, "per-team", 1));
+        server.set("quests.gone.npc", "teacher");
+        server.set("quests.partly.limit.opens-at-minute", 12);
+        server.setDefaults(bundled);
+        var quests = server.getConfigurationSection("quests");
+        assertTrue(SchoolSupply.Limit.read(quests.getConfigurationSection("gone"), "gone").none());
+        var partly = SchoolSupply.Limit.read(quests.getConfigurationSection("partly"), "partly");
+        assertEquals(12, partly.opensAtMinute());
+        assertEquals(0, partly.perTeam(), "지운 항목만 제한이 없어진다");
+    }
 }

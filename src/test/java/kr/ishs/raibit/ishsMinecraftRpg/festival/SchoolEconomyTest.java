@@ -115,6 +115,25 @@ class SchoolEconomyTest {
     }
 
     @Test
+    void aLostLegendPieceCanBeMadeAgainInTheSameRound() {
+        Map<String, SchoolQuests.Offer> offers = offers(quests());
+        ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
+        for (String legend : TestSupport.plugin("festival.yml").getStringList("legendary"))
+            for (String piece : offers.get(legend).cost().keySet()) {
+                int perTeam = offers.get(piece).limit().perTeam();
+                assertTrue(perTeam == 0 || perTeam > 1, piece + " 를 잃어버리면 그 경기에서 " + legend + " 을 만들 수 없다");
+                assertNotEquals("LEAD", items.getString(piece + ".material"), piece + " 는 동물을 우클릭하면 없어진다");
+            }
+    }
+
+    @Test
+    void questsDoNotNeedCropsThatTakeMostOfARoundToGrow() {
+        Set<String> slow = Set.of("WHEAT", "CARROT", "POTATO", "BEETROOT", "NETHER_WART", "HAY_BLOCK", "BREAD");
+        offers(quests()).forEach((id, o) ->
+                assertTrue(Collections.disjoint(o.cost().keySet(), slow), id + " 는 야생에서 바로 얻는 재료를 쓴다: " + o.cost()));
+    }
+
+    @Test
     void specialResourceItemsCannotBeUsedUpByAccident() {
         ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
         Set<String> risky = Set.of("POTION", "GLASS_BOTTLE", "BUCKET", "MILK_BUCKET", "WATER_BUCKET", "ENDER_PEARL",

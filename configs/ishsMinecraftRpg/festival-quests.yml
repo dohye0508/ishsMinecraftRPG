@@ -26,8 +26,8 @@ quests:
   # ============================================================
   school_ramen:
     npc: ramen_senior
-    story: "야자실 냄비로 교실 라면을 몰래 끓여 줄게. 밀과 그릇, 불 지필 석탄만 가져와. 냄비가 식으려면 시간이 좀 걸려."
-    cost: {WHEAT: 8, BOWL: 1, COAL: 4}
+    story: "야자실 냄비로 교실 라면을 몰래 끓여 줄게. 면을 뽑을 밀 씨앗과 그릇, 불 지필 석탄만 가져와. 냄비가 식으려면 시간이 좀 걸려."
+    cost: {WHEAT_SEEDS: 8, BOWL: 1, COAL: 4}
     limit: {team-cooldown-seconds: 240, per-team: 8}
   pond_sample:
     npc: pond_keeper
@@ -56,8 +56,8 @@ quests:
     limit: {team-cooldown-seconds: 240, per-team: 8, per-player: 2}
   school_milk:
     npc: cafeteria_cook
-    story: "급식실 일을 도와주면 남은 급식 우유를 챙겨 줄게. 밀, 화덕에 넣을 석탄, 냄비 손잡이를 고칠 철이 필요해."
-    cost: {WHEAT: 4, COAL: 4, IRON_INGOT: 2}
+    story: "급식실 일을 도와주면 남은 급식 우유를 챙겨 줄게. 밀 씨앗, 화덕에 넣을 석탄, 냄비 손잡이를 고칠 철이 필요해."
+    cost: {WHEAT_SEEDS: 4, COAL: 4, IRON_INGOT: 2}
     limit: {team-cooldown-seconds: 240, per-team: 8}
 
   # ============================================================
@@ -121,8 +121,8 @@ quests:
   logic_pi:
     npc: logic_dealer
     team: LOGIC
-    story: "원주율 대회 파이를 굽자. 급식 우유와 원주율이 적힌 도서관 책장, 밀과 설탕을 가져와."
-    cost: {school_milk: 1, library_page: 1, WHEAT: 8, SUGAR: 4}
+    story: "원주율 대회 파이를 굽자. 급식 우유와 원주율이 적힌 도서관 책장, 밀 씨앗과 설탕을 가져와."
+    cost: {school_milk: 1, library_page: 1, WHEAT_SEEDS: 8, SUGAR: 4}
     limit: {team-cooldown-seconds: 300}
   lottol_award:
     npc: lottol_teacher
@@ -138,39 +138,40 @@ quests:
     limit: {team-cooldown-seconds: 120}
 
   # ============================================================
-  #  전설 조각 (특수 자원 여러 개 + 희귀 광물). 경기 12분부터, 팀마다 조각 하나씩.
+  #  전설 조각 (특수 자원 여러 개 + 희귀 광물). 경기 12분부터, 팀마다 조각을 두 번까지.
+  #  (두 번째는 조각을 잃어버리거나, 가진 사람이 나가 버렸을 때를 위한 것입니다. 재료는 똑같이 다시 듭니다)
   #  조합(사서)은 경기 20분부터, 팀마다 전설마다 한 번.
   # ============================================================
   changbong_club_piece:
     npc: lee_changbong
     story: "교실에서 라면을 끓여 이창봉 선생님을 유인하세요. 라면 두 그릇과 급식 우유, 입막음용 다이아몬드가 필요합니다."
     cost: {school_ramen: 2, school_milk: 1, DIAMOND: 2}
-    limit: {opens-at-minute: 12, per-team: 1}
+    limit: {opens-at-minute: 12, per-team: 2}
   bongchang_spear_piece:
     npc: kim_gyuwon
     story: "삼주체회의에서 학생회장 김규원을 도와주세요. 회의록에 쓸 도서관 책장 두 장, 교무실 결재 도장, 창을 벼릴 철과 다이아몬드가 필요합니다."
     cost: {library_page: 2, office_stamp: 1, IRON_INGOT: 8, DIAMOND: 1}
-    limit: {opens-at-minute: 12, per-team: 1}
+    limit: {opens-at-minute: 12, per-team: 2}
   pond_shard:
     npc: park_yeonggyo
     story: "연못에 들어가 저 물을 떠 오세요. 연못 물 표본 두 병과 수질 실험 보고서, 청금석과 다이아몬드가 필요합니다."
     cost: {pond_sample: 2, lab_report: 1, LAPIS_LAZULI: 12, DIAMOND: 1}
-    limit: {opens-at-minute: 12, per-team: 1}
+    limit: {opens-at-minute: 12, per-team: 2}
   hose_shard:
     npc: park_yeonggwon
     story: "왕사감에게 걸린 야식(라면과 급식 우유)과 벌점 결재 도장을 들고 가 전설의 호스를 수리하세요. 가죽과 금, 다이아몬드도 필요합니다."
     cost: {school_ramen: 1, school_milk: 1, office_stamp: 1, LEATHER: 4, GOLD_INGOT: 4, DIAMOND: 1}
-    limit: {opens-at-minute: 12, per-team: 1}
+    limit: {opens-at-minute: 12, per-team: 2}
   ahn_wisdom:
     npc: ahn_jihye
     story: "연구실에서 사라진 사과를 돌려주고 조사 기록을 받으세요."
     cost: {lab_report: 2, cat_pawprint: 1, APPLE: 4, EMERALD: 2}
-    limit: {opens-at-minute: 12, per-team: 1}
+    limit: {opens-at-minute: 12, per-team: 2}
   park_wisdom:
     npc: park_jihye
     story: "파묘당한 옛 사진을 복원할 종이와 염료, 다이아몬드를 가져오세요."
     cost: {library_page: 2, office_stamp: 1, BLACK_DYE: 4, DIAMOND: 2}
-    limit: {opens-at-minute: 12, per-team: 1}
+    limit: {opens-at-minute: 12, per-team: 2}
   legend_changbong:
     npc: festival_librarian
     story: "두 이야기를 사서에게 건네 전설의 창봉으로 합칩니다."
@@ -196,8 +197,8 @@ quests:
     cost: {SUGAR: 2, GLASS_BOTTLE: 1}
   festival_barley:
     npc: principal
-    story: "밀과 유리병을 제출하고 재생 효과가 있는 보리차를 받으세요."
-    cost: {WHEAT: 3, GLASS_BOTTLE: 1}
+    story: "밀 씨앗과 유리병을 제출하고 재생 효과가 있는 보리차를 받으세요."
+    cost: {WHEAT_SEEDS: 3, GLASS_BOTTLE: 1}
   festival_strike:
     npc: principal
     story: "볼링공을 깎을 조약돌과 철을 가져오세요."
@@ -251,7 +252,7 @@ pacing:
     LEATHER: 40
     INK_SAC: 40
     BLACK_DYE: 40
-    WHEAT: 12
+    WHEAT_SEEDS: 6      # 풀을 캐면 가끔 나옵니다. 다 자란 밀(WHEAT)은 심고 20분쯤 걸려 경기 재료로 맞지 않습니다.
     SUGAR: 10
     BOWL: 3
     APPLE: 40
