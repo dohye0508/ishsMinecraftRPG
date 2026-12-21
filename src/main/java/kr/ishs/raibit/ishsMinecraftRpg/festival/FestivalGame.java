@@ -7,6 +7,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.player.ClubScoreManager;
 import kr.ishs.raibit.ishsMinecraftRpg.player.ClubGUI;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -85,6 +86,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
         quests = new SchoolQuests(this);
         reload();
         match.rememberMaxHealth(settings.health);
+        match.rememberStart(System.currentTimeMillis());
         siege = new FestivalSiege(this);
     }
 
@@ -188,6 +190,16 @@ public final class FestivalGame implements CommandExecutor, Listener {
 
     public boolean isWild(World w) {
         return w != null && w.getKey().equals(settings.wildKey);
+    }
+
+    /** The school map or the wild: the worlds where the festival's PvP rules apply. */
+    public boolean field(World w) {
+        return isMain(w) || isWild(w);
+    }
+
+    /** Milliseconds since the running round started; 0 while waiting or after it ended. Skills unlock by this. */
+    public long roundElapsedMillis() {
+        return match.elapsedMillis(System.currentTimeMillis());
     }
 
     public boolean atSchool(Location loc) {
@@ -297,6 +309,8 @@ public final class FestivalGame implements CommandExecutor, Listener {
             player.setGameMode(GameMode.SPECTATOR);
             player.sendMessage("거점과 마지막 목숨을 잃은 동아리는 관전으로 참여합니다.");
         }
+        // Skills need a finished login, and spectators and eliminated players hold none.
+        SkillService.refreshIfRunning(player);
     }
 
     public boolean select(Player p, String team) {
@@ -618,23 +632,29 @@ public final class FestivalGame implements CommandExecutor, Listener {
             return;
         }
         int round = match.round();
+        match.reset();
+        // Only once the reset is saved, so a failed write leaves the running round untouched.
         siege.clear();
         recalls.values().forEach(BukkitTask::cancel);
         recalls.clear();
         lastSecondsLeft = -1;
-        match.reset();
         try {
             supply.reset(match.round());
         } catch (IllegalStateException e) {
             // The counts are already cleared in memory, and a restart drops counts of an older round.
             plugin.getLogger().warning("학교 의뢰 기록을 저장하지 못했습니다. 정리는 계속합니다: " + e.getMessage());
         }
+        // Skill cooldowns, statuses, turrets and temporary game modes, so a RAIBIT spectator skill is undone
+        // before the cleanup below looks at game modes.
+        SkillService skills = SkillService.get();
+        if (skills != null) skills.resetForNewRound();
         Set<UUID> cleared = match.takeWipes(Bukkit.getOnlinePlayers().stream().map(Player::getUniqueId).toList());
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (cleared.contains(p.getUniqueId())) clearForNewRound(p);
             else offerClub(p);
         }
         siege.refresh();
+        if (skills != null) skills.refreshAll();
         Bukkit.broadcast(
                 Component.text(round + "번째 경기를 정리했습니다. 운영진이 새 경기를 시작할 때까지 기다려 주세요.", NamedTextColor.GOLD));
         sender.sendMessage(
@@ -790,6 +810,8 @@ public final class FestivalGame implements CommandExecutor, Listener {
                         plugin.getLogger().warning("학교 의뢰 기록을 저장하지 못했습니다. 경기는 그대로 시작합니다: " + e.getMessage());
                     }
                     lastSecondsLeft = -1;
+                    SkillService skills = SkillService.get();
+                    if (skills != null) skills.refreshAll();
                     Bukkit.broadcastMessage(
                             "곰솔제 동아리 거점전이 시작되었습니다!"
                                     + (endsAt > 0 ? " 경기 시간은 " + settings.timeLimitMinutes + "분입니다." : ""));

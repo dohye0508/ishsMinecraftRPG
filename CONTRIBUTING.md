@@ -8,7 +8,7 @@ GitHub 저장소 상단의 **Contributing** 탭에 표시되는 문서입니다.
 |---|---|---|
 | 스탯 공식, 레벨, 보상, 게임 규칙 | `ishsMinecraftRpg/gameplay.yml` | `/설정리로드` |
 | 동아리 (이름, 아이콘, 가입 보너스) | `ishsMinecraftRpg/clubs.yml` | `/설정리로드` |
-| 스킬 (쿨타임, 마나, 피해량) | `ishsMinecraftRpg/skills.yml` | `/설정리로드` |
+| 동아리 스킬 (이름, 설명, 칸, 등급, 쿨타임, 마나, 피해 상한, 수치, 문구, 패시브). 해금 시각은 `config.yml` 의 `skills.tiers`. 목록은 [docs/SKILL_LIST.md](docs/SKILL_LIST.md) | `ishsMinecraftRpg/skills/<동아리>.yml` | `/설정리로드` |
 | 커스텀 아이템 (이름, 설명, 기능) | `ishsMinecraftRpg/items.yml` | `/설정리로드` |
 | NPC (이름, 스킨, 위치, 연결할 대화) | `ishsMinecraftRpg/npcs.yml` | `/설정리로드` |
 | 동아리 랭킹판 (크기, 문구) | `ishsMinecraftRpg/ranking.yml` | `/설정리로드` |

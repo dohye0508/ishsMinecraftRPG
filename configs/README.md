@@ -6,10 +6,10 @@
 ```text
 configs/
 ├── ishsMinecraftRpg/            ← 이 플러그인 설정 (/설정리로드 로 적용)
-│   ├── config.yml                 맵 경계, 스폰, 리로스쿨 인증, /퀘스트 표시 이름
+│   ├── config.yml                 맵 경계, 스폰, 리로스쿨 인증, /퀘스트 표시 이름, 스킬 안전 구역
 │   ├── gameplay.yml               스탯 공식, 레벨, 보상, 게임 규칙, 월드 설정
 │   ├── clubs.yml                  동아리 (이름, 아이콘, 가입 보너스)
-│   ├── skills.yml                 스킬 (쿨타임, 마나, 피해량)
+│   ├── skills/                    동아리 스킬 (동아리마다 한 파일: logic, win, tnt, lottol, quasar, raibit, plutonium .yml)
 │   ├── items.yml                  커스텀 아이템 (이름, 설명, 기능)
 │   ├── npcs.yml                   NPC (위치, 이름, 스킨, 연결할 대화)
 │   ├── ranking.yml                월드 동아리 랭킹판 (크기, 문구, 위치)

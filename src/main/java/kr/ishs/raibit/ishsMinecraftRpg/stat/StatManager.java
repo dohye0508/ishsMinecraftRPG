@@ -82,6 +82,8 @@ public class StatManager {
             @Override
             public void run() {
                 for (Player player : plugin.getServer().getOnlinePlayers()) {
+                    // 스킬 안내가 액션바에 떠 있는 동안은 덮어쓰지 않는다 (config.yml 의 skills.action-bar-seconds)
+                    if (kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService.isActionBarHeld(player)) continue;
                     updateActionBar(player);
                 }
             }

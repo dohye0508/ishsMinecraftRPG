@@ -1,0 +1,327 @@
+# ============================================================
+#  RAIBIT (정보) 스태프 스킬 키트 (기획팀이 직접 수정하는 파일)
+# ============================================================
+#  - 스태프 키트입니다 (맨 아래 staff-kit: true). RAIBIT 동아리원에게는 주지 않고, /스태프스킬 지급 <이름> 으로 받은
+#    스태프(ishsrpg.skill.staff 권한, 기본 OP)가 동아리와 상관없이 씁니다. 9개 스킬이 경기 시간과 상관없이 모두 열려 있고,
+#    같은 칸의 스킬은 Shift+우클릭으로 바꿔 가며 씁니다. tier 는 적지 않습니다.
+#  - 값을 고친 뒤 게임에서 OP가  /설정리로드  를 입력하면 적용됩니다.
+#  - 스킬 아이템을 들고 우클릭하면 씁니다. 스킬 아이템은 버리거나 옮기거나 상자에 넣을 수 없고, 죽어도 떨어지지 않습니다.
+#  - 스킬은 플레이어에게만 효과가 있습니다. (몹, 블록에는 효과 없음)
+#    같은 동아리원, OP, 안전 구역 안의 사람에게는 공격/방해 스킬이 통하지 않습니다.
+#    학교 맵과 야생에서는 축제 PvP 규칙도 그대로입니다: 학교 안, 경기 밖(대기/끝남), 탈락한 사람, 경기 비참가자에게는 통하지 않습니다.
+#    관전 중이거나 탈락한 사람은 스킬 아이템이 없습니다. 부활하면 다시 생깁니다.
+#
+#  [액티브 스킬 skills]  직접 써서 발동하는 스킬. 항목 하나가 스킬 하나입니다.
+#    (키)          스킬 ID. 영어 소문자와 _ 권장. 이 파일 안에서 겹치면 안 됩니다.
+#                  [주의] ID 를 바꾸면 그 스킬의 쿨타임이 초기화됩니다.
+#    name          스킬 이름 (아이템 이름으로 보입니다. 색상 코드 & 사용 가능)
+#    lore          스킬 설명 (아이템 설명, 여러 줄). 등급/마나/쿨타임/해금 줄은 자동으로 붙습니다. 숫자를 바꾸면 설명도 맞춰 주세요.
+#    material      스킬 아이템 모양 (마인크래프트 영어 이름, 대문자. 예: BLAZE_ROD, ENDER_PEARL)
+#                  [참고] 진주 던지기, 사과 먹기 같은 원래 기능은 막히고 스킬만 발동합니다.
+#    slot          핫바 칸 번호 4~8 (왼쪽부터 0번. 숫자키로는 5~9번 칸). 0~3번 칸은 무기/음식용으로 비워 둡니다.
+#                  칸에 원래 있던 일반 아이템은 빈 칸으로 옮겨지고, 빈 칸이 없으면 발밑에 떨어집니다.
+#    tier          등급: basic(기본기) / signature(특수기) / ultimate(궁극기). 풀리는 시각은 config.yml 의 skills.tiers.
+#                  등급이 높을수록 피해, 쿨타임, 마나, 범위가 커지고 쓸 때 효과음도 커집니다. 궁극기는 주변에 경고가 뜹니다.
+#    mana          한 번 쓸 때 드는 마나 (0 이상). 최대 마나가 가장 적은 사람(60)도 쓸 수 있게 60 이하로 둡니다.
+#    cooldown      다시 쓸 수 있을 때까지 기다리는 시간(초). 스킬마다 따로 셉니다. (소수 가능, 예: 2.5)
+#    damage-cap    이 스킬을 한 번 쓸 때 한 사람에게 줄 수 있는 피해 합계. 여러 번 맞히는 스킬(충격파, 유성우, 포탑 등)도
+#                  합계가 이 값을 넘지 않습니다. 0 이거나 없으면 직접 피해가 없는 스킬입니다.
+#                  [킬 속도 규칙] 스킬 하나로 체력이 가득 찬 사람을 죽일 수 없게 합니다. 평균 체력(약 205)의
+#                  기본기 10~15% (21~30), 특수기 그 사이 (31~71), 궁극기 35~40% (72~82). 자세한 계산은 docs/SKILL_LIST.md.
+#                  테스트(SkillBalanceTest)가 이 규칙을 확인합니다. 공격 패시브(치명타 등)는 스킬 피해를 늘리지 않습니다.
+#    hit-effects   피해가 들어간 상대에게 함께 거는 해로운 효과 목록. 한 번 쓴 스킬은 한 사람에게 한 번만 겁니다.
+#                    - {effect: SLOWNESS, seconds: 3, level: 1}
+#                  effect 는 포션 효과 영어 이름 (SLOWNESS 구속, WEAKNESS 나약함, BLINDNESS 실명, POISON 독, WITHER 시듦,
+#                  MINING_FATIGUE 채굴 피로, GLOWING 발광, NAUSEA 멀미, HUNGER 허기, DARKNESS 어둠), level 1 = I
+#    type          스킬 동작 이름. 코드에 연결되어 있으며 담당 개발자가 알려 줍니다.
+#                  코드 없이 쓸 수 있는 공용 동작도 있습니다 (자세한 것은 docs/SKILL_FRAMEWORK.md):
+#                    fireball 화염구, earthquake 주변 연속 타격, area_burst 주변 폭발, heal 회복
+#    params        type 이 읽는 수치 (피해량, 범위, 지속시간 등). 아래 각 스킬의 params 옆 주석에 뜻을 적어 둡니다.
+#                  값을 빼먹으면 기본값을 쓰고 서버 콘솔에 경고가 나옵니다.
+#                  피해량/회복량은 스탯 비례 공식입니다:
+#                    damage: {base: 22, per-stat: 0.3, stat: intel, max: 26}
+#                    → 22 + (시전자 지능 x 0.3), 최대 26.  stat 은 str(근력) dex(민첩) intel(지능) hp(체력) wis(정신력)
+#                  base-damage: {amount: 3, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
+#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 5, 한 사람 1분 최대 10, 방어 태세 적용).
+#
+#  [패시브 passives]  항상 켜져 있는 효과. 항목 하나가 패시브 하나입니다. (name, lore, type, params)
+#
+#  [문구 messages]  이 스킬들이 플레이어에게 보여 주는 문구. 키 이름은 담당 개발자가 정합니다.
+#    색상은 & + 글자, {이름} 은 게임이 값을 채우는 자리입니다. (messages.yml 과 같은 규칙)
+#    여러 동아리에 공통인 문구(쿨타임, 마나 부족, 해금 안내 등)는 messages.yml 의 skill 항목에 있습니다.
+# ============================================================
+
+# 스태프 키트 표시. true 면 RAIBIT 동아리원이 아니라 /스태프스킬 로 받은 스태프만 이 스킬을 씁니다.
+staff-kit: true
+
+skills:
+
+  # ---------- 4번 칸 "명령어" ----------
+  tp:
+    name: "&6/tp &7(순간이동)"
+    lore:
+      - "&8[명령어]"
+      - "&7조준한 적 플레이어의 &f등 뒤&7로 순간이동하고"
+      - "&7그 사람을 바라봅니다."
+      - "&7서 있을 안전한 자리가 없으면 쓰이지 않습니다. (마나/쿨타임 그대로)"
+    material: ENDER_PEARL
+    slot: 4
+    mana: 15
+    cooldown: 6
+    type: raibit_tp
+    params:
+      range: 40              # 대상을 찾는 거리(블록)
+      behind-distance: 2     # 대상 등 뒤로 몇 블록 떨어진 곳에 나타날지
+      min-distance: 1        # 뒤쪽 자리가 막혔으면 이 거리까지 0.5블록씩 당겨 가며 자리를 찾습니다
+      sound: ENTITY_ENDERMAN_TELEPORT
+      sound-volume: 1.0
+
+  kick:
+    name: "&6/kick &7(추방)"
+    lore:
+      - "&8[명령어]"
+      - "&7조준한 적 플레이어를 &f로비(/lobby 위치)&7로 내쫓습니다."
+      - "&7피해는 주지 않습니다."
+    material: BLAZE_ROD
+    slot: 4
+    mana: 40
+    cooldown: 45
+    type: raibit_kick
+    params:
+      range: 25              # 대상을 찾는 거리(블록)
+      title-seconds: 2       # 쫓겨난 사람 화면에 "추방" 제목이 떠 있는 시간(초)
+      sound: ENTITY_IRON_GOLEM_ATTACK
+      sound-volume: 1.0
+
+  # ---------- 5번 칸 "해킹" ----------
+  freeze:
+    name: "&b/freeze &7(동결)"
+    lore:
+      - "&8[해킹]"
+      - "&7조준한 적 플레이어가 잠시 &b움직이지도, 스킬을 쓰지도&7 못하게 하고"
+      - "&7마나를 빼앗습니다. 대상 화면에 해킹 화면이 뜹니다."
+    material: SNOWBALL
+    slot: 5
+    mana: 20
+    cooldown: 10
+    type: raibit_freeze
+    params:
+      range: 25              # 대상을 찾는 거리(블록)
+      seconds: 3             # 움직이지 못하고 스킬을 못 쓰는 시간(초)
+      mana-drain: 20         # 대상에게서 없애는 마나
+      sound: BLOCK_GLASS_BREAK
+      sound-volume: 1.0
+
+  input_hack:
+    name: "&b입력 해킹"
+    lore:
+      - "&8[해킹] &7(조종 효과)"
+      - "&7조준한 적 플레이어의 키보드를 해킹합니다."
+      - "&7이동 방향이 &f반대로&7 되고, 손에 든 칸이 계속 바뀌며 화면이 어지러워집니다."
+    material: REDSTONE
+    slot: 5
+    mana: 25
+    cooldown: 15
+    type: raibit_input_hack
+    params:
+      range: 25              # 대상을 찾는 거리(블록)
+      seconds: 5             # 해킹이 이어지는 시간(초)
+      slot-shuffle-seconds: 0.5   # 손에 든 핫바 칸을 무작위로 바꾸는 간격(초)
+      nausea-level: 1        # 멀미(화면 울렁임) 효과 단계 (1 = 멀미 I, 0 이면 멀미 없음)
+      title-seconds: 2       # 대상 화면에 해킹 제목이 떠 있는 시간(초). 해킹 시간보다 길면 해킹 시간만큼만
+      sound: BLOCK_NOTE_BLOCK_BIT
+      sound-volume: 1.0
+
+  # ---------- 6번 칸 ----------
+  spectator:
+    name: "&d/gamemode spectator"
+    lore:
+      - "&7잠시 &d관전 모드&7가 됩니다. 벽을 통과해 날아다닐 수 있고"
+      - "&7피해를 받지 않으며, 다른 사람 스킬의 대상이 되지 않습니다."
+      - "&7끝나면 원래 게임모드로 돌아옵니다. 그 자리가 블록 안이거나 위험하거나"
+      - "&7너무 멀면 스킬을 쓴 자리로 돌아갑니다."
+    material: ENDER_EYE
+    slot: 6
+    mana: 35
+    cooldown: 25
+    type: raibit_spectator
+    params:
+      seconds: 5             # 관전 모드 시간(초)
+      max-distance: 40       # 끝날 때 쓴 자리에서 이보다 멀리(블록) 가 있으면 쓴 자리로 돌아갑니다
+      sound: BLOCK_BEACON_ACTIVATE
+      sound-volume: 1.0
+
+  # ---------- 7번 칸 "조종" ----------
+  remote_control:
+    name: "&c원격 조종"
+    lore:
+      - "&8[조종] &7(조종 효과)"
+      - "&7조준한 적 플레이어의 몸을 빼앗습니다."
+      - "&7그 사람은 내 &f조준선이 가리키는 곳&7으로 걸어가며"
+      - "&7가까운 다른 플레이어를 자동으로 공격합니다. (나와 내 동아리원은 공격하지 않음)"
+    material: LEAD
+    slot: 7
+    mana: 45
+    cooldown: 40
+    type: raibit_remote_control
+    params:
+      range: 20              # 대상을 찾는 거리(블록)
+      seconds: 4             # 조종 시간(초)
+      aim-range: 30          # 내 조준선이 가리키는 지점을 찾는 최대 거리(블록)
+      walk-speed: 0.22       # 걷는 속도 (틱당 블록, 0.2 ≈ 보통 걷기)
+      arrive-distance: 1.0   # 목표 지점에 이만큼(블록) 가까워지면 멈춥니다
+      attack-range: 3        # 이 거리(블록) 안의 가장 가까운 다른 플레이어를 공격 (나와 내 동아리원, 대상의 동아리원은 제외)
+      attack-interval: 0.6   # 공격 간격(초)
+      title-seconds: 2       # 대상 화면에 "원격 조종" 제목이 떠 있는 시간(초). 조종 시간보다 길면 조종 시간만큼만
+      sound: ENTITY_ELDER_GUARDIAN_CURSE
+      sound-volume: 0.6
+
+  backdoor:
+    name: "&c백도어"
+    lore:
+      - "&8[조종] &7(조종 효과)"
+      - "&7내가 직접 때린 적 플레이어에게 &f백도어&7가 심어집니다. (마지막으로 때린 한 명)"
+      - "&7쓰면 백도어가 심어진 사람이 가장 가까운 자기 동아리원을 바라보고"
+      - "&7자기 첫 번째 스킬을 강제로 씁니다. (그 사람의 쿨타임/마나 무시)"
+      - "&7그동안 그 사람은 &c잠시 RAIBIT 편&7이 되어, 스킬이 자기 동아리원을 공격하고 RAIBIT 은 건드리지 않습니다."
+      - "&7백도어나 근처 동아리원이 없으면 마나와 쿨타임을 쓰지 않습니다."
+    material: TRIPWIRE_HOOK
+    slot: 7
+    mana: 30
+    cooldown: 30
+    type: raibit_backdoor
+    params:
+      mark-seconds: 60       # 때려서 심은 백도어가 유지되는 시간(초)
+      ally-radius: 15        # 백도어 대상 주변에서 그 사람의 동아리원을 찾는 거리(블록)
+      control-seconds: 0.5   # 강제 시전에 쓰는 조종 시간(초)
+      hijack-seconds: 5      # 대상이 RAIBIT 편이 되는 시간(초). 늦게 터지는 폭발 등도 이 시간 안이면 대상의 동아리원을 공격합니다
+      start-victim-cooldown: true   # true: 강제로 쓴 스킬의 쿨타임이 대상에게 시작됨 / false: 대상 쿨타임은 그대로
+      sound: BLOCK_IRON_TRAPDOOR_OPEN
+      sound-volume: 1.0
+
+  # ---------- 8번 칸 "sudo" ----------
+  admin_mode:
+    name: "&6&lsudo op"
+    lore:
+      - "&8[sudo]"
+      - "&7잠시 &6관리자 권한&7을 얻습니다."
+      - "&7- 받는 피해 없음"
+      - "&7- 내 스킬 쿨타임 없음 (이 동안 쓴 스킬은 끝난 뒤에도 쿨타임이 남지 않음)"
+      - "&7- 주변 적 플레이어 침묵 (스킬 사용 불가, 매초 다시 걸림)"
+    material: COMMAND_BLOCK
+    slot: 8
+    mana: 80
+    cooldown: 120
+    type: raibit_admin_mode
+    params:
+      seconds: 10            # 관리자 모드 시간(초)
+      silence-radius: 15     # 침묵을 거는 범위(블록)
+      silence-seconds: 1.5   # 매초 거는 침묵의 길이(초). 1초보다 길어야 끊기지 않습니다
+      particle: TOTEM_OF_UNDYING   # 내 주변에 뿌리는 금색 파티클
+      particle-count: 20     # 1초마다 뿌리는 파티클 개수
+      title-seconds: 2       # 내 화면에 "sudo op" 제목이 떠 있는 시간(초)
+      sound: UI_TOAST_CHALLENGE_COMPLETE
+      sound-volume: 1.0
+
+  botnet:
+    name: "&4&l봇넷"
+    lore:
+      - "&8[sudo] &7(조종 효과)"
+      - "&7주변의 가장 가까운 적 플레이어 몇 명을 &4좀비 PC&7로 만듭니다."
+      - "&7좀비 PC 는 내 곁을 떠나지 못하고, 나도 다른 좀비 PC 도 아닌"
+      - "&7가장 가까운 플레이어를 자동으로 공격합니다."
+    material: ZOMBIE_HEAD
+    slot: 8
+    mana: 100
+    cooldown: 180
+    type: raibit_botnet
+    params:
+      radius: 12             # 좀비 PC 로 만들 적을 찾는 범위(블록)
+      max-bots: 3            # 최대 몇 명까지
+      seconds: 6             # 조종 시간(초)
+      leash-distance: 3      # 좀비 PC 가 나에게서 이 거리(블록) 넘게 떨어지지 못합니다
+      walk-speed: 0.25       # 나에게 돌아오는 걷기 속도 (틱당 블록)
+      attack-range: 3        # 이 거리(블록) 안의 가장 가까운 플레이어를 공격 (나와 내 동아리원, 다른 좀비 PC, 좀비 PC 의 동아리원은 제외)
+      attack-interval: 0.6   # 공격 간격(초)
+      title-seconds: 2       # 좀비 PC 화면에 "봇넷" 제목이 떠 있는 시간(초). 조종 시간보다 길면 조종 시간만큼만
+      sound: ENTITY_ZOMBIE_VILLAGER_CONVERTED
+      sound-volume: 1.0
+
+passives:
+  admin_view:
+    name: "&6관리자 시야"
+    lore:
+      - "&7주변 적 플레이어에게 &f나에게만 보이는&7 표시가 생기고,"
+      - "&7조준한 적의 체력과 동아리가 화면 아래에 보입니다."
+    type: raibit_admin_view
+    params:
+      radius: 20             # 표시할 적 플레이어 범위(블록)
+      look-range: 20         # 조준한 적의 정보를 보여 주는 거리(블록)
+      particle: ELECTRIC_SPARK   # 적 주변에 보이는 파티클 (나에게만 보임)
+      particle-count: 6      # 한 번에 뿌리는 개수 (적 한 명당)
+      pulses-per-second: 4   # 1초에 몇 번 표시를 다시 그릴지 (1~10)
+
+  overclock:
+    name: "&e오버클럭"
+    lore:
+      - "&7스킬 쿨타임이 짧아지고 마나가 더 빨리 찹니다."
+    type: raibit_overclock
+    params:
+      cooldown-multiplier: 0.7    # 쿨타임 배율 (0.7 = 30% 짧게)
+      mana-regen-multiplier: 1.5  # 마나 재생 배율 (1.5 = 50% 빠르게)
+
+messages:
+  # /tp
+  tp-done: "&6[/tp] &f{target}&7 의 등 뒤로 이동했습니다."
+  tp-no-spot: "&c[/tp] {target} 의 등 뒤에 서 있을 안전한 자리가 없습니다."
+  # /kick
+  kick-done: "&6[/kick] &f{target}&7 을(를) 로비로 추방했습니다."
+  kick-victim: "&c[/kick] &f{caster}&c 에게 로비로 추방당했습니다!"
+  kick-title: "&c&lKICKED"
+  kick-subtitle: "&7by {caster}"
+  # /freeze
+  freeze-done: "&b[/freeze] &f{target}&7 을(를) {seconds}초 동안 동결하고 마나 {mana} 을(를) 없앴습니다."
+  freeze-victim: "&b[/freeze] &f{caster}&b 에게 해킹당해 움직일 수 없습니다! &7(마나 -{mana})"
+  freeze-title: "&b&l[ FROZEN ]"
+  freeze-subtitle: "&7시스템이 동결되었습니다..."
+  # 입력 해킹
+  hack-done: "&b[입력 해킹] &f{target}&7 의 입력 장치를 {seconds}초 동안 해킹했습니다."
+  hack-victim: "&c[입력 해킹] 키보드가 이상합니다...!"
+  hack-title: "&c&lINPUT HIJACKED"
+  hack-subtitle: "&7입력 장치가 해킹되었습니다"
+  # 조종 스킬 공통: 대상이 조종 면역 시간이거나 이미 조종당하는 중일 때
+  control-failed: "&c{target} 은(는) 지금 조종할 수 없습니다. &7(조종 면역 또는 이미 조종당하는 중)"
+  # /gamemode spectator
+  spectator-start: "&d[/gamemode] &7관전 모드 {seconds}초."
+  spectator-busy: "&c이미 게임모드가 바뀐 상태입니다."
+  spectator-end: "&d[/gamemode] &7원래 게임모드로 돌아왔습니다."
+  spectator-returned: "&d[/gamemode] &7안전한 자리가 아니어서 쓴 자리로 돌아왔습니다."
+  # 원격 조종
+  remote-done: "&c[원격 조종] &f{target}&7 을(를) {seconds}초 동안 조종합니다. 조준선으로 갈 곳을 가리키세요."
+  remote-victim: "&c[원격 조종] &f{caster}&c 에게 몸을 빼앗겼습니다!"
+  remote-title: "&4&lREMOTE ACCESS"
+  remote-subtitle: "&7{caster} 님이 접속했습니다"
+  # 백도어
+  backdoor-planted: "&c[백도어] &f{target}&7 에게 백도어를 심었습니다. &8({seconds}초)"
+  backdoor-none: "&c[백도어] 백도어가 심어진 대상이 없습니다. &7(적을 직접 때리면 심어집니다)"
+  backdoor-no-ally: "&c[백도어] {target} 주변 {radius}블록 안에 그 사람의 동아리원이 없습니다."
+  backdoor-no-skill: "&c[백도어] {target} 은(는) 쓸 수 있는 스킬이 없습니다."
+  # 강제로 쓴 스킬이 대상을 찾지 못해 헛나갔을 때 (백도어는 쓴 것으로 칩니다)
+  backdoor-wasted: "&c[백도어] &f{target}&7 이(가) &f{ally}&7 쪽으로 {skill}&7 을(를) 허공에 날렸습니다."
+  backdoor-done: "&c[백도어] &f{target}&7 이(가) &f{ally}&7 쪽으로 {skill}&7 을(를) 썼습니다."
+  backdoor-victim: "&c[백도어] 몸이 멋대로 {skill}&c 을(를) 썼습니다...!"
+  # sudo op
+  sudo-title: "&6&lsudo op"
+  sudo-subtitle: "&e관리자 권한 획득 ({seconds}초)"
+  sudo-silenced: "&6[sudo] &7관리자 권한에 의해 스킬이 막혔습니다."
+  sudo-end: "&6[sudo] &7관리자 모드가 끝났습니다."
+  sudo-already: "&6[sudo] &7이미 관리자 모드입니다."
+  # 봇넷
+  botnet-none: "&c[봇넷] 주변 {radius}블록 안에 감염시킬 적이 없습니다."
+  botnet-done: "&4[봇넷] &f{count}&7명을 좀비 PC 로 만들었습니다."
+  botnet-victim: "&4[봇넷] &f{caster}&4 의 좀비 PC 가 되었습니다!"
+  botnet-title: "&4&lINFECTED"
+  botnet-subtitle: "&7봇넷에 연결됨"
+  # 관리자 시야 (조준한 적의 정보, 화면 아래 액션바)
+  view-target: "&6[관리자 시야] &f{target} &7| {club} &7| &cHP {hp}/{maxhp}"
+  view-no-club: "&7무소속"         # 조준한 사람이 동아리가 없을 때 {club} 자리에 들어가는 글자

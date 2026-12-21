@@ -55,6 +55,14 @@ repair:
   amount: 5             # 한 번에 회복하는 체력. core-health 를 넘지 않습니다. 0이면 수리 기능을 끕니다
   cooldown-seconds: 30  # 수리한 뒤 다시 수리하기까지 기다리는 시간(초). 같은 팀 전체가 함께 기다립니다
   cost: {IRON_INGOT: 4} # 수리 재료 {재료 영어 이름: 개수}. 여러 개를 넣으면 모두 필요합니다. 예) {IRON_INGOT: 4, COBBLESTONE: 8}
+# 동아리 스킬의 거점 피해: 일부 스킬(skills/<동아리>.yml 의 params.base-damage)은 적 신호기 근처에서 쓰면 거점에 작은 피해를 줍니다.
+# 거점 공격의 주인공은 특수 아이템입니다. 스킬 피해는 아래 한도를 넘지 못합니다.
+#   - 스킬 피해도 위 방어 태세(hit-cooldown-seconds)를 지킵니다. 방어 태세인 거점은 맞지 않고, 맞으면 방어 태세가 켜집니다.
+#   - 스킬 한 번은 한 거점을 한 번만 때립니다. 마지막 한 방이 스킬이어도 그 동아리가 거점을 정복합니다.
+#   - 학교 안에서 쓴 스킬과 경기에 참가하지 않은 사람의 스킬은 거점에 피해를 주지 않습니다.
+skill-base-damage:
+  max-per-hit: 5              # 스킬 한 번이 거점 하나에 줄 수 있는 최대 피해. skills/*.yml 의 값이 더 커도 이 값으로 줄입니다
+  per-player-per-minute: 10   # 한 사람이 최근 60초 동안 스킬로 거점에 줄 수 있는 피해 합계. core-health 보다 작아야 합니다 (0 이면 스킬 거점 피해 없음)
 resource-drops: [COAL, CHARCOAL, RAW_IRON, IRON_INGOT, RAW_GOLD, GOLD_INGOT, RAW_COPPER, COPPER_INGOT, DIAMOND, EMERALD, LAPIS_LAZULI, REDSTONE, QUARTZ, COBBLESTONE, OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG]
 bridge-blocks: [OAK_PLANKS, SPRUCE_PLANKS, BIRCH_PLANKS, JUNGLE_PLANKS, ACACIA_PLANKS, DARK_OAK_PLANKS, MANGROVE_PLANKS, CHERRY_PLANKS, PALE_OAK_PLANKS, WHITE_WOOL, COBBLESTONE]
 legendary: [legend_changbong, legend_park, legend_wisdom]

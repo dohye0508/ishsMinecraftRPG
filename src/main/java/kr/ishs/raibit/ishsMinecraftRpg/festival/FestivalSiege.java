@@ -57,6 +57,9 @@ public final class FestivalSiege implements Listener {
     private final FestivalGame game;
     private final FestivalMatch match;
     private final SiegeGuard guard = new SiegeGuard();
+    /** Base damage players dealt with club skills in the last minute. */
+    private final SkillSiegeLimit skillLimit = new SkillSiegeLimit();
+    static final long SKILL_WINDOW_MILLIS = 60_000L;
     private final Random random = new Random();
     /** Marks charges and carts with the team whose base they are heading for. */
     private final NamespacedKey device;
@@ -174,6 +177,44 @@ public final class FestivalSiege implements Listener {
             }
         }
         return best;
+    }
+
+    /**
+     * A club skill landing at {@code center}: every standing enemy base whose beacon is within {@code radius}
+     * takes {@code amount}, cut to festival.yml's skill-base-damage limits. Bases in their defence window are
+     * skipped, and a hit starts that window, like a special item. Bases listed in {@code tried} are skipped and
+     * every base in range is added to it, so one skill use reaches each base once. Returns the teams hit.
+     */
+    public List<String> skillStrike(Player p, Location center, double radius, int amount, Set<String> tried) {
+        List<String> hit = new ArrayList<>();
+        var s = settings();
+        if (amount <= 0 || s.skillBasePerMinute <= 0 || center.getWorld() == null
+                || !FestivalGame.isMain(center.getWorld()) || !game.playing(p)
+                || game.atSchool(p.getLocation())) return hit;
+        UUID id = p.getUniqueId();
+        String own = match.team(id);
+        for (String target : FestivalMatch.TEAMS) {
+            if (target.equals(own) || match.hp(target) <= 0) continue;
+            Location core = core(target);
+            if (core.distanceSquared(center) > radius * radius || !tried.add(target)) continue;
+            long now = System.currentTimeMillis();
+            long wait = guard.hitWait(target, now);
+            if (wait > 0) {
+                p.sendMessage(target + " 거점이 방어 태세라 스킬이 튕겨 나갔습니다. (" + seconds(wait) + "초)");
+                continue;
+            }
+            int allowed = skillLimit.allowed(id, amount, s.skillBaseMaxPerHit, s.skillBasePerMinute, SKILL_WINDOW_MILLIS, now);
+            if (allowed <= 0) {
+                p.sendMessage("1분 동안 스킬로 줄 수 있는 거점 피해(" + s.skillBasePerMinute + ")를 다 썼습니다. 특수 아이템으로 공격하세요.");
+                break;
+            }
+            if (!strike(id, own, target, allowed, 0)) continue;
+            skillLimit.record(id, allowed, now);
+            guard.hit(target, now, s.hitCooldownSeconds * 1000L);
+            core.getWorld().spawnParticle(Particle.CRIT, core, 30, .6, .6, .6, .2);
+            hit.add(target);
+        }
+        return hit;
     }
 
     // ---------------------------------------------------------------- abilities
@@ -674,6 +715,7 @@ public final class FestivalSiege implements Listener {
     void clear() {
         shutdown();
         guard.clear();
+        skillLimit.clear();
         lastAlert.clear();
     }
 

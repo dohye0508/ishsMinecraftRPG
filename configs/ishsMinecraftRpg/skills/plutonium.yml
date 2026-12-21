@@ -1,0 +1,170 @@
+# ============================================================
+#  PLUTONIUM (공학) 동아리 스킬 (기획팀이 직접 수정하는 파일)
+# ============================================================
+#  - PLUTONIUM 동아리원만 이 파일의 스킬을 쓸 수 있습니다. 다른 동아리 스킬은 skills/ 폴더의 다른 파일에 있습니다.
+#  - 스킬은 등급(tier)마다 하나씩, 핫바 6·7·8번 칸(숫자키 6, 7, 8 = slot 5, 6, 7)에 있습니다. 칸 하나에 스킬 하나입니다 (Shift 전환 없음).
+#    경기가 시작되고 시간이 지나면 차례로 풀립니다: 기본기 0분, 특수기 10분, 궁극기 20분 (config.yml 의 skills.tiers).
+#    경기가 없을 때(대기, 끝남)는 기본기만 쓸 수 있습니다. 잠긴 스킬은 자물쇠가 달린 채 핫바에 보입니다.
+#  - 값을 고친 뒤 게임에서 OP가  /설정리로드  를 입력하면 적용됩니다.
+#  - 스킬 아이템을 들고 우클릭하면 씁니다. 스킬 아이템은 버리거나 옮기거나 상자에 넣을 수 없고, 죽어도 떨어지지 않습니다.
+#  - 스킬은 플레이어에게만 효과가 있습니다. (몹, 블록에는 효과 없음)
+#    같은 동아리원, OP, 안전 구역 안의 사람에게는 공격/방해 스킬이 통하지 않습니다.
+#    학교 맵과 야생에서는 축제 PvP 규칙도 그대로입니다: 학교 안, 경기 밖(대기/끝남), 탈락한 사람, 경기 비참가자에게는 통하지 않습니다.
+#    관전 중이거나 탈락한 사람은 스킬 아이템이 없습니다. 부활하면 다시 생깁니다.
+#
+#  [액티브 스킬 skills]  직접 써서 발동하는 스킬. 항목 하나가 스킬 하나입니다.
+#    (키)          스킬 ID. 영어 소문자와 _ 권장. 이 파일 안에서 겹치면 안 됩니다.
+#                  [주의] ID 를 바꾸면 그 스킬의 쿨타임이 초기화됩니다.
+#    name          스킬 이름 (아이템 이름으로 보입니다. 색상 코드 & 사용 가능)
+#    lore          스킬 설명 (아이템 설명, 여러 줄). 등급/마나/쿨타임/해금 줄은 자동으로 붙습니다. 숫자를 바꾸면 설명도 맞춰 주세요.
+#    material      스킬 아이템 모양 (마인크래프트 영어 이름, 대문자. 예: BLAZE_ROD, ENDER_PEARL)
+#                  [참고] 진주 던지기, 사과 먹기 같은 원래 기능은 막히고 스킬만 발동합니다.
+#    slot          핫바 칸 번호 4~8 (왼쪽부터 0번. 숫자키로는 5~9번 칸). 0~3번 칸은 무기/음식용으로 비워 둡니다.
+#                  칸에 원래 있던 일반 아이템은 빈 칸으로 옮겨지고, 빈 칸이 없으면 발밑에 떨어집니다.
+#    tier          등급: basic(기본기) / signature(특수기) / ultimate(궁극기). 풀리는 시각은 config.yml 의 skills.tiers.
+#                  등급이 높을수록 피해, 쿨타임, 마나, 범위가 커지고 쓸 때 효과음도 커집니다. 궁극기는 주변에 경고가 뜹니다.
+#    mana          한 번 쓸 때 드는 마나 (0 이상). 최대 마나가 가장 적은 사람(60)도 쓸 수 있게 60 이하로 둡니다.
+#    cooldown      다시 쓸 수 있을 때까지 기다리는 시간(초). 스킬마다 따로 셉니다. (소수 가능, 예: 2.5)
+#    damage-cap    이 스킬을 한 번 쓸 때 한 사람에게 줄 수 있는 피해 합계. 여러 번 맞히는 스킬(충격파, 유성우, 포탑 등)도
+#                  합계가 이 값을 넘지 않습니다. 0 이거나 없으면 직접 피해가 없는 스킬입니다.
+#                  [킬 속도 규칙] 스킬 하나로 체력이 가득 찬 사람을 죽일 수 없게 합니다. 평균 체력(약 205)의
+#                  기본기 10~15% (21~30), 특수기 그 사이 (31~71), 궁극기 35~40% (72~82). 자세한 계산은 docs/SKILL_LIST.md.
+#                  테스트(SkillBalanceTest)가 이 규칙을 확인합니다. 공격 패시브(치명타 등)는 스킬 피해를 늘리지 않습니다.
+#    hit-effects   피해가 들어간 상대에게 함께 거는 해로운 효과 목록. 한 번 쓴 스킬은 한 사람에게 한 번만 겁니다.
+#                    - {effect: SLOWNESS, seconds: 3, level: 1}
+#                  effect 는 포션 효과 영어 이름 (SLOWNESS 구속, WEAKNESS 나약함, BLINDNESS 실명, POISON 독, WITHER 시듦,
+#                  MINING_FATIGUE 채굴 피로, GLOWING 발광, NAUSEA 멀미, HUNGER 허기, DARKNESS 어둠), level 1 = I
+#    type          스킬 동작 이름. 코드에 연결되어 있으며 담당 개발자가 알려 줍니다.
+#                  코드 없이 쓸 수 있는 공용 동작도 있습니다 (자세한 것은 docs/SKILL_FRAMEWORK.md):
+#                    fireball 화염구, earthquake 주변 연속 타격, area_burst 주변 폭발, heal 회복
+#    params        type 이 읽는 수치 (피해량, 범위, 지속시간 등). 아래 각 스킬의 params 옆 주석에 뜻을 적어 둡니다.
+#                  값을 빼먹으면 기본값을 쓰고 서버 콘솔에 경고가 나옵니다.
+#                  피해량/회복량은 스탯 비례 공식입니다:
+#                    damage: {base: 22, per-stat: 0.3, stat: intel, max: 26}
+#                    → 22 + (시전자 지능 x 0.3), 최대 26.  stat 은 str(근력) dex(민첩) intel(지능) hp(체력) wis(정신력)
+#                  base-damage: {amount: 3, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
+#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 5, 한 사람 1분 최대 10, 방어 태세 적용).
+#
+#  [패시브 passives]  항상 켜져 있는 효과. 항목 하나가 패시브 하나입니다. (name, lore, type, params)
+#
+#  [문구 messages]  이 스킬들이 플레이어에게 보여 주는 문구. 키 이름은 담당 개발자가 정합니다.
+#    색상은 & + 글자, {이름} 은 게임이 값을 채우는 자리입니다. (messages.yml 과 같은 규칙)
+#    여러 동아리에 공통인 문구(쿨타임, 마나 부족, 해금 안내 등)는 messages.yml 의 skill 항목에 있습니다.
+# ============================================================
+
+skills:
+  # ---------- 중갑 모드 (기본기) ----------
+  heavy_armor:
+    name: "&7중갑 모드"
+    lore:
+      - "&78초 동안 저항 II 를 얻는 대신 구속 I 에 걸립니다."
+    material: NETHERITE_INGOT
+    slot: 5
+    tier: basic
+    mana: 15
+    cooldown: 15
+    type: plutonium_heavy_armor
+    params:
+      seconds: 8                # 효과 시간(초)
+      resistance-level: 2       # 저항 단계 (2 = 저항 II, 0 이면 없음)
+      slowness-level: 1         # 구속 단계 (1 = 구속 I, 0 이면 없음)
+      sound: ITEM_ARMOR_EQUIP_NETHERITE  # 효과음
+      sound-volume: 1.0         # 효과음 크기
+      particle: CRIT            # 파티클
+      particle-count: 20        # 파티클 개수
+      particle-spread: 0.5      # 파티클 퍼짐(블록)
+
+  # ---------- 포탑 설치 (특수기) ----------
+  # 어디서나(학교, 전장, 야생) 설치할 수 있습니다. 쏘는 피해는 PvP 규칙을 따릅니다 (학교 안의 사람, 경기 밖 등은 맞지 않음).
+  # 학교 안에서 세운 포탑은 학교에서 쏜 것으로 보아 아무도 맞히지 않습니다 (시전자가 나중에 학교 밖으로 나가도).
+  turret:
+    name: "&e포탑 설치"
+    lore:
+      - "&7내 자리에 15초 동안 포탑을 세웁니다."
+      - "&71초마다 12블록 안의 가장 가까운 적을 쏩니다."
+      - "&7한 발 5 + 근력 x 0.1 (최대 6), 한 사람에게 최대 48, 구속 I (2초)"
+      - "&8포탑은 한 번에 1개"
+    material: DISPENSER
+    slot: 6
+    tier: signature
+    mana: 30
+    cooldown: 25
+    damage-cap: 48
+    hit-effects:
+      - {effect: SLOWNESS, seconds: 2, level: 1}
+    type: plutonium_turret
+    params:
+      # 포탑은 시전자가 나가거나 죽을 때, 다른 월드로 갈 때, 서버 종료/설정리로드/축제 초기화 때 사라집니다.
+      # 다시 설치하면 이전 포탑은 사라집니다.
+      duration-seconds: 15      # 포탑이 서 있는 시간(초)
+      shot-interval-seconds: 1  # 사격 간격(초)
+      range: 12                 # 사격 범위(블록). 블록에 가린 적은 쏘지 않습니다.
+      damage: {base: 5, per-stat: 0.1, stat: str, max: 6}   # 한 발 피해
+      block: DISPENSER          # 포탑 모양 블록 (영어 대문자 블록 이름). 실제 블록이 아니라 모양만 보이며 부딪히지 않습니다.
+      muzzle-height: 1.1        # 광선이 나가는 높이(블록, 포탑 바닥 기준)
+      label-height: 1.5         # 이름표 높이(블록)
+      beam-particle: ELECTRIC_SPARK       # 광선 파티클
+      beam-spacing: 0.3         # 광선 파티클 간격(블록)
+      place-sound: BLOCK_ANVIL_PLACE      # 설치 효과음
+      shot-sound: BLOCK_DISPENSER_LAUNCH  # 사격 효과음
+      sound-volume: 1.0         # 효과음 크기
+
+  # ---------- 원자로 과부하 (94) (궁극기) ----------
+  reactor:
+    name: "&c원자로 과부하 (94)"
+    lore:
+      - "&73초 카운트다운 뒤 내 주변 7블록을 날려 버립니다."
+      - "&7피해 72 + 근력 x 0.5 (최대 78), 시듦 I (4초)"
+      - "&7적 거점 7블록 안이면 거점 피해 3  &8(나와 아군, 블록은 피해 없음)"
+    material: NETHER_STAR
+    slot: 7
+    tier: ultimate
+    mana: 50
+    cooldown: 60
+    damage-cap: 78
+    hit-effects:
+      - {effect: WITHER, seconds: 4, level: 1}
+    type: plutonium_reactor
+    params:
+      # 폭발 순간 내가 안전 구역 안에 있으면 터지지 않습니다. 카운트다운 중 죽거나 나가면 취소됩니다.
+      countdown-seconds: 3      # 폭발까지 카운트다운(초, 정수)
+      radius: 7                 # 폭발 반지름(블록). 폭발 순간 내 위치가 중심입니다.
+      damage: {base: 72, per-stat: 0.5, stat: str, max: 78}   # 피해
+      base-damage: {amount: 3, radius: 7}                      # 폭발 순간 적 거점 7블록 안이면 거점 피해 3
+      warn-radius: 12           # 카운트다운 동안 이 거리(블록) 안의 적에게 경고 문구를 띄웁니다
+      countdown-particle: ELECTRIC_SPARK  # 카운트다운 때 폭발 범위를 그리는 파티클
+      ring-points: 48           # 범위 원을 그리는 파티클 수
+      countdown-sound: BLOCK_NOTE_BLOCK_PLING  # 카운트다운 효과음 (1초마다)
+      sound-volume: 1.0         # 카운트다운 효과음 크기
+      explosion-particle: EXPLOSION_EMITTER    # 폭발 파티클
+      explosion-particle-count: 3     # 폭발 파티클 개수
+      explosion-particle-spread: 2    # 폭발 파티클 퍼짐(블록)
+      explosion-sound: ENTITY_GENERIC_EXPLODE  # 폭발 효과음
+      explosion-sound-volume: 2.0     # 폭발 효과음 크기
+
+passives:
+  # ---------- 플루의 날 ----------
+  plu_day:
+    name: "&a플루의 날"
+    lore:
+      - "&79월 4일(서버 날짜)에는 근접/화살 피해 +20%, 신속 I"
+    type: plutonium_day
+    params:
+      month: 9                  # 월
+      day: 4                    # 일 (서버 컴퓨터의 날짜 기준)
+      damage-multiplier: 1.2    # 플레이어에게 주는 근접/화살 피해 배율 (1.2 = 20% 증가). 스킬 피해는 늘리지 않습니다
+      speed-level: 1            # 신속 단계 (1 = 신속 I, 0 이면 없음)
+      speed-refresh-seconds: 3  # 신속 효과 시간(초). 1초마다 다시 걸리므로 날이 끝나면 이 시간 안에 풀립니다. (1초보다 길게)
+
+messages:
+  heavy-armor-on: "&7중갑 모드 가동! &8({seconds}초)"            # {seconds} 효과 시간
+  turret-placed: "&e포탑을 설치했습니다. &7({seconds}초)"         # {seconds} 유지 시간
+  turret-replaced: "&e이전 포탑을 치우고 새 포탑을 설치했습니다. &7({seconds}초)"
+  turret-expired: "&7포탑이 작동을 멈췄습니다."
+  turret-label: "&e{owner}&7 의 포탑"                            # 포탑 위 이름표. {owner} 설치한 사람
+  reactor-start: "&c원자로 과부하! &f{seconds}초&c 뒤 폭발합니다!"   # {seconds} 카운트다운
+  reactor-countdown: "&c&l원자로 과부하 &f{seconds}"              # 내 액션바 (1초마다)
+  reactor-warning: "&4&l경고! &c{caster}&4 의 원자로가 {seconds}초 뒤 폭발합니다!"  # 근처 적 액션바. {caster} 시전자
+  reactor-hit: "&c원자로 폭발! &7적 {count}명에게 피해를 주었습니다."  # {count} 맞은 적 수
+  reactor-fizzle: "&7안전 구역 안이라 원자로가 멈췄습니다."
+  plu-day-start: "&a오늘은 플루의 날! &7플레이어에게 주는 피해가 늘고 신속을 얻습니다."

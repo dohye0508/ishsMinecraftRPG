@@ -34,6 +34,8 @@ $plugins = Join-Path $serverRoot 'plugins'
 # Repo   : configs 안의 폴더,  Server : plugins 안의 폴더
 $maps = @(
     @{ Repo = 'ishsMinecraftRpg';                 Server = 'ishsMinecraftRpg';                 Filter = @('*.yml');                                                    Recurse = $false; Exclude = @('club-scores.yml') },
+    # 동아리 스킬 파일 (skills/<동아리>.yml). ishsMinecraftRpg 폴더 전체를 하위까지 복사하면 userdata 까지 가져오므로 따로 적는다
+    @{ Repo = 'ishsMinecraftRpg\skills';         Server = 'ishsMinecraftRpg\skills';         Filter = @('*.yml');                                                    Recurse = $false; Exclude = @() },
     @{ Repo = 'BetonQuest';                       Server = 'BetonQuest';                       Filter = @('config.yml');                                              Recurse = $false; Exclude = @() },
     @{ Repo = 'BetonQuest\lang';                  Server = 'BetonQuest\lang';                  Filter = @('ko-KR.yml');                                               Recurse = $false; Exclude = @() },
     @{ Repo = 'BetonQuest\QuestPackages\default'; Server = 'BetonQuest\QuestPackages\default'; Filter = @('*.yml');                                                   Recurse = $true;  Exclude = @('npcs_generated.yml') },
@@ -125,7 +127,7 @@ if ($changed -eq 0) {
         Write-Host ""
         Write-Host "[다음 단계] 서버가 켜져 있다면 게임에서 OP가 아래를 입력하세요." -ForegroundColor Cyan
         Write-Host "  /bq reload      (퀘스트, 대화 적용)"
-        Write-Host "  /설정리로드      (config, 아이템, 도전과제, 도움말 적용)"
+        Write-Host "  /설정리로드      (config, 아이템, 도전과제, 도움말, 동아리 스킬 적용)"
     } else {
         Write-Host "  이제 git 에 올리면 됩니다. (git add configs, commit, push)"
     }

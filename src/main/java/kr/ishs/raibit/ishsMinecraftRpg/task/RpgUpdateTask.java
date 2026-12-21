@@ -5,7 +5,8 @@ import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
-import kr.ishs.raibit.ishsMinecraftRpg.player.SkillManager;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillDef;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -27,11 +28,11 @@ import java.util.Set;
 public class RpgUpdateTask implements Runnable {
 
     private final IshsMinecraftRpg plugin;
-    private final SkillManager skillManager;
+    private final SkillService skillService;
 
-    public RpgUpdateTask(IshsMinecraftRpg plugin, SkillManager skillManager) {
+    public RpgUpdateTask(IshsMinecraftRpg plugin, SkillService skillService) {
         this.plugin = plugin;
-        this.skillManager = skillManager;
+        this.skillService = skillService;
     }
 
     @Override
@@ -53,10 +54,8 @@ public class RpgUpdateTask implements Runnable {
         Objective obj = board.registerNewObjective("is-rpg", "dummy", Messages.get("scoreboard.title"));
         obj.setDisplaySlot(DisplaySlot.SIDEBAR);
 
-        int remainCd = skillManager.getRemainCooldown(p.getUniqueId());
-        String cooldownText = remainCd > 0
-                ? Messages.get("scoreboard.cooldown", "seconds", remainCd)
-                : Messages.get("scoreboard.skill-ready");
+        // 손에 든(선택한) 스킬의 남은 쿨타임
+        String cooldownText = cooldownText(skillService, p);
 
         double expRatio = pd.getRequiredExp() > 0 ? pd.getExperience() / pd.getRequiredExp() : 0.0;
         double mpRatio = pd.getMaxMp() > 0 ? pd.getCurrentMp() / pd.getMaxMp() : 0.0;
@@ -92,6 +91,17 @@ public class RpgUpdateTask implements Runnable {
         p.setScoreboard(board);
     }
 
+    /** 사이드바 {cooldown}: 손에 든 스킬 아이템의 쿨타임. 스킬 아이템을 들고 있지 않으면 scoreboard.skill-none */
+    public static String cooldownText(SkillService service, Player p) {
+        SkillDef held = service.heldSkill(p);
+        if (held == null) return Messages.get("scoreboard.skill-none");
+        String name = Messages.color(held.name);
+        int remain = service.remainingCooldownSeconds(p, held);
+        return remain > 0
+                ? Messages.get("scoreboard.cooldown", "skill", name, "seconds", remain)
+                : Messages.get("scoreboard.skill-ready", "skill", name);
+    }
+
     /** messages.yml 의 scoreboard.bar-* 설정대로 막대 그래프를 만든다. */
     private static String bar(double ratio, String filledColorKey) {
         int length;
@@ -109,8 +119,9 @@ public class RpgUpdateTask implements Runnable {
         PlayerData pd = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
         if (pd == null) return;
 
-        // 초당 마나 재생량: gameplay.yml 의 stats.mana-regen
-        pd.setCurrentMp(pd.getCurrentMp() + GameplayConfig.manaRegenPerSecond(pd.getIntel()));
+        // 초당 마나 재생량: gameplay.yml 의 stats.mana-regen (동아리 패시브가 배율을 바꿀 수 있다)
+        double regen = GameplayConfig.manaRegenPerSecond(pd.getIntel()) * skillService.manaRegenMultiplier(p);
+        pd.setCurrentMp(pd.getCurrentMp() + regen);
     }
 
     private void applyPermanentEffects(Player p) {

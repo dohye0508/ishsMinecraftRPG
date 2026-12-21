@@ -1,0 +1,189 @@
+# ============================================================
+#  LOGIC (수학) 동아리 스킬 (기획팀이 직접 수정하는 파일)
+# ============================================================
+#  - LOGIC 동아리원만 이 파일의 스킬을 쓸 수 있습니다. 다른 동아리 스킬은 skills/ 폴더의 다른 파일에 있습니다.
+#  - 스킬은 등급(tier)마다 하나씩, 핫바 6·7·8번 칸(숫자키 6, 7, 8 = slot 5, 6, 7)에 있습니다. 칸 하나에 스킬 하나입니다 (Shift 전환 없음).
+#    경기가 시작되고 시간이 지나면 차례로 풀립니다: 기본기 0분, 특수기 10분, 궁극기 20분 (config.yml 의 skills.tiers).
+#    경기가 없을 때(대기, 끝남)는 기본기만 쓸 수 있습니다. 잠긴 스킬은 자물쇠가 달린 채 핫바에 보입니다.
+#  - 값을 고친 뒤 게임에서 OP가  /설정리로드  를 입력하면 적용됩니다.
+#  - 스킬 아이템을 들고 우클릭하면 씁니다. 스킬 아이템은 버리거나 옮기거나 상자에 넣을 수 없고, 죽어도 떨어지지 않습니다.
+#  - 스킬은 플레이어에게만 효과가 있습니다. (몹, 블록에는 효과 없음)
+#    같은 동아리원, OP, 안전 구역 안의 사람에게는 공격/방해 스킬이 통하지 않습니다.
+#    학교 맵과 야생에서는 축제 PvP 규칙도 그대로입니다: 학교 안, 경기 밖(대기/끝남), 탈락한 사람, 경기 비참가자에게는 통하지 않습니다.
+#    관전 중이거나 탈락한 사람은 스킬 아이템이 없습니다. 부활하면 다시 생깁니다.
+#
+#  [액티브 스킬 skills]  직접 써서 발동하는 스킬. 항목 하나가 스킬 하나입니다.
+#    (키)          스킬 ID. 영어 소문자와 _ 권장. 이 파일 안에서 겹치면 안 됩니다.
+#                  [주의] ID 를 바꾸면 그 스킬의 쿨타임이 초기화됩니다.
+#    name          스킬 이름 (아이템 이름으로 보입니다. 색상 코드 & 사용 가능)
+#    lore          스킬 설명 (아이템 설명, 여러 줄). 등급/마나/쿨타임/해금 줄은 자동으로 붙습니다. 숫자를 바꾸면 설명도 맞춰 주세요.
+#    material      스킬 아이템 모양 (마인크래프트 영어 이름, 대문자. 예: BLAZE_ROD, ENDER_PEARL)
+#                  [참고] 진주 던지기, 사과 먹기 같은 원래 기능은 막히고 스킬만 발동합니다.
+#    slot          핫바 칸 번호 4~8 (왼쪽부터 0번. 숫자키로는 5~9번 칸). 0~3번 칸은 무기/음식용으로 비워 둡니다.
+#                  칸에 원래 있던 일반 아이템은 빈 칸으로 옮겨지고, 빈 칸이 없으면 발밑에 떨어집니다.
+#    tier          등급: basic(기본기) / signature(특수기) / ultimate(궁극기). 풀리는 시각은 config.yml 의 skills.tiers.
+#                  등급이 높을수록 피해, 쿨타임, 마나, 범위가 커지고 쓸 때 효과음도 커집니다. 궁극기는 주변에 경고가 뜹니다.
+#    mana          한 번 쓸 때 드는 마나 (0 이상). 최대 마나가 가장 적은 사람(60)도 쓸 수 있게 60 이하로 둡니다.
+#    cooldown      다시 쓸 수 있을 때까지 기다리는 시간(초). 스킬마다 따로 셉니다. (소수 가능, 예: 2.5)
+#    damage-cap    이 스킬을 한 번 쓸 때 한 사람에게 줄 수 있는 피해 합계. 여러 번 맞히는 스킬(충격파, 유성우, 포탑 등)도
+#                  합계가 이 값을 넘지 않습니다. 0 이거나 없으면 직접 피해가 없는 스킬입니다.
+#                  [킬 속도 규칙] 스킬 하나로 체력이 가득 찬 사람을 죽일 수 없게 합니다. 평균 체력(약 205)의
+#                  기본기 10~15% (21~30), 특수기 그 사이 (31~71), 궁극기 35~40% (72~82). 자세한 계산은 docs/SKILL_LIST.md.
+#                  테스트(SkillBalanceTest)가 이 규칙을 확인합니다. 공격 패시브(치명타 등)는 스킬 피해를 늘리지 않습니다.
+#    hit-effects   피해가 들어간 상대에게 함께 거는 해로운 효과 목록. 한 번 쓴 스킬은 한 사람에게 한 번만 겁니다.
+#                    - {effect: SLOWNESS, seconds: 3, level: 1}
+#                  effect 는 포션 효과 영어 이름 (SLOWNESS 구속, WEAKNESS 나약함, BLINDNESS 실명, POISON 독, WITHER 시듦,
+#                  MINING_FATIGUE 채굴 피로, GLOWING 발광, NAUSEA 멀미, HUNGER 허기, DARKNESS 어둠), level 1 = I
+#    type          스킬 동작 이름. 코드에 연결되어 있으며 담당 개발자가 알려 줍니다.
+#                  코드 없이 쓸 수 있는 공용 동작도 있습니다 (자세한 것은 docs/SKILL_FRAMEWORK.md):
+#                    fireball 화염구, earthquake 주변 연속 타격, area_burst 주변 폭발, heal 회복
+#    params        type 이 읽는 수치 (피해량, 범위, 지속시간 등). 아래 각 스킬의 params 옆 주석에 뜻을 적어 둡니다.
+#                  값을 빼먹으면 기본값을 쓰고 서버 콘솔에 경고가 나옵니다.
+#                  피해량/회복량은 스탯 비례 공식입니다:
+#                    damage: {base: 22, per-stat: 0.3, stat: intel, max: 26}
+#                    → 22 + (시전자 지능 x 0.3), 최대 26.  stat 은 str(근력) dex(민첩) intel(지능) hp(체력) wis(정신력)
+#                  base-damage: {amount: 3, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
+#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 5, 한 사람 1분 최대 10, 방어 태세 적용).
+#
+#  [패시브 passives]  항상 켜져 있는 효과. 항목 하나가 패시브 하나입니다. (name, lore, type, params)
+#
+#  [문구 messages]  이 스킬들이 플레이어에게 보여 주는 문구. 키 이름은 담당 개발자가 정합니다.
+#    색상은 & + 글자, {이름} 은 게임이 값을 채우는 자리입니다. (messages.yml 과 같은 규칙)
+#    여러 동아리에 공통인 문구(쿨타임, 마나 부족, 해금 안내 등)는 messages.yml 의 skill 항목에 있습니다.
+# ============================================================
+
+skills:
+  # ---------- LOGINO 룰렛 (기본기) ----------
+  # 쓰면 바로 배율을 뽑고, 정해진 시간 안에 플레이어에게 주는 "다음 근접/화살 한 방"의 피해에 그 배율을 곱합니다.
+  # (스킬 피해에는 쓰이지 않고, 몹을 때리면 쓰이지 않고 남습니다)
+  # 배율로 늘어나는 피해는 damage-cap 까지입니다. (예: 7 피해에 x3 → 21, 20 피해에 x3 → 20 + 26 = 46)
+  logino_roulette:
+    name: "&dLOGINO 룰렛"
+    lore:
+      - "&7운명의 룰렛을 돌려 다음 공격의 배율을 정합니다."
+      - "&7x0 (꽝) / x1 / x2 / x3, 늘어나는 피해는 최대 26"
+      - "&710초 안에 플레이어를 때리면 적용, x2 이상이면 발광 4초"
+    material: CLOCK
+    slot: 5
+    tier: basic
+    mana: 15
+    cooldown: 8
+    damage-cap: 26               # 배율로 늘어나는 피해의 최대치
+    hit-effects:
+      - {effect: GLOWING, seconds: 4, level: 1}
+    type: logic_roulette
+    params:
+      window-seconds: 10          # 뽑은 배율이 유지되는 시간(초). 이 안에 때리지 않으면 사라집니다.
+      # 나올 수 있는 결과 목록. 항목 이름(zero, one ...)은 자유롭게 정해도 됩니다. 결과를 더 넣거나 뺄 수 있습니다.
+      #   multiplier  피해 배율 (0 = 피해 없음, 2 = 두 배)
+      #   weight      뽑힐 비중. 전체 비중 합 대비 비율이 확률입니다. (40+25+20+15 = 100 이므로 그대로 % 입니다)
+      #   label       결과를 알려 줄 때 보이는 글 (& 색상)
+      outcomes:
+        zero:
+          multiplier: 0
+          weight: 40
+          label: "&8x0 (꽝)"
+        one:
+          multiplier: 1
+          weight: 25
+          label: "&fx1"
+        two:
+          multiplier: 2
+          weight: 20
+          label: "&ax2"
+        three:
+          multiplier: 3
+          weight: 15
+          label: "&6&lx3 (대박)"
+      sound: BLOCK_NOTE_BLOCK_CHIME   # 룰렛을 돌릴 때 효과음 (영어 대문자 이름)
+      sound-volume: 1.0               # 효과음 크기
+
+  # ---------- 진형 파괴 (특수기) ----------
+  # 내 주변의 적 플레이어 모두에게 피해와 약화 효과를 줍니다. 적 거점 신호기 근처라면 거점에도 피해를 줍니다.
+  # 주변에 적도 거점도 없으면 발동하지 않습니다 (마나/쿨타임 소모 없음).
+  formation_break:
+    name: "&b진형 파괴"
+    lore:
+      - "&7주변 적들의 진형을 무너뜨립니다."
+      - "&7반경 6블록 적에게 피해 40 + 지능 x 0.5 (최대 48)"
+      - "&7구속 II, 나약함 I, 채굴 피로 I (4초)"
+      - "&7적 거점 8블록 안에서 쓰면 거점 피해 3"
+    material: COMPASS
+    slot: 6
+    tier: signature
+    mana: 30
+    cooldown: 20
+    damage-cap: 48
+    hit-effects:
+      - {effect: SLOWNESS, seconds: 4, level: 2}
+      - {effect: WEAKNESS, seconds: 4, level: 1}
+      - {effect: MINING_FATIGUE, seconds: 4, level: 1}
+    type: logic_formation_break
+    params:
+      radius: 6                   # 효과 범위 (블록)
+      damage: {base: 40, per-stat: 0.5, stat: intel, max: 48}   # 한 사람당 피해
+      base-damage: {amount: 3, radius: 8}                        # 적 거점 신호기 8블록 안에서 쓰면 거점 피해 3
+      particle: CRIT              # 맞은 사람 위에 나오는 파티클 (영어 대문자 이름)
+      particle-count: 20          # 파티클 개수
+      ring-particle: SWEEP_ATTACK # 내 주변에 퍼지는 파티클
+      ring-particle-count: 12     # 그 개수
+      sound: ENTITY_IRON_GOLEM_HURT   # 시전 효과음
+      sound-volume: 1.0               # 효과음 크기
+
+  # ---------- 귀류법 (궁극기) ----------
+  # 정해진 시간 동안 플레이어에게 받는 피해를 모두 막고, 막은 피해를 때린 사람에게 되돌려 줍니다.
+  # 한 사람에게 되돌려 주는 피해 합계는 damage-cap 까지입니다.
+  reductio:
+    name: "&5귀류법"
+    lore:
+      - "&7\"네 공격이 옳다고 가정하자. 그러면 모순이다.\""
+      - "&78초 동안 플레이어에게 받는 피해를 무효로 하고"
+      - "&7그 피해를 공격한 사람에게 되돌려 줍니다 (한 사람에게 최대 78)."
+      - "&7되돌려 맞은 사람은 멀미, 나약함 (4초)"
+    material: WRITABLE_BOOK
+    slot: 7
+    tier: ultimate
+    mana: 50
+    cooldown: 60
+    damage-cap: 78
+    hit-effects:
+      - {effect: NAUSEA, seconds: 4, level: 1}
+      - {effect: WEAKNESS, seconds: 4, level: 1}
+    type: logic_reductio
+    params:
+      seconds: 8                  # 유지 시간 (초)
+      reflect-ratio: 1.0          # 되돌려 주는 비율 (1.0 = 받은 피해의 100%, 0.5 = 50%)
+      sound: BLOCK_ENCHANTMENT_TABLE_USE   # 시전 효과음
+      sound-volume: 1.0                    # 효과음 크기
+      particle: ENCHANT           # 유지 중 내 주변에 나오는 파티클
+      particle-count: 15          # 파티클 개수 (0.5초마다)
+
+passives:
+  # ---------- 확률론 ----------
+  # 플레이어를 근접/화살로 때릴 때 일정 확률로 치명타가 터집니다. (스킬 피해는 늘리지 않습니다)
+  probability:
+    name: "&d확률론"
+    lore:
+      - "&7지능 1당 치명타 확률 0.5% (최대 30%)"
+      - "&7치명타는 플레이어에게 1.5배 피해를 줍니다."
+    type: logic_probability
+    params:
+      chance-per-intel: 0.5       # 지능 1당 치명타 확률 (%). 지능 20 이면 10%
+      max-chance: 30              # 치명타 확률 최대치 (%)
+      damage-multiplier: 1.5      # 치명타 피해 배율
+      particle: CRIT              # 치명타 때 상대 주변에 나오는 파티클 (영어 대문자 이름)
+      particle-count: 15          # 파티클 개수
+
+# {target} 상대 이름, {caster} 시전자 이름, {result} 룰렛 결과(label), {seconds} 초, {count} 인원 수, {damage} 피해량, {radius} 범위(블록)
+messages:
+  roulette-result: "&d[LOGINO 룰렛] &7결과: {result}&7  ({seconds}초 안에 플레이어를 때리면 적용)"
+  roulette-hit: "&d[LOGINO 룰렛] &f{target}&7 에게 {result}&7 적용! &c{damage}&7 피해"
+  roulette-expired: "&d[LOGINO 룰렛] &7시간이 지나 룰렛 결과가 사라졌습니다."
+  formation-cast: "&b[진형 파괴] &f{count}명&7의 진형을 무너뜨렸습니다!"
+  formation-victim: "&b[진형 파괴] &f{caster}&7 에게 진형이 무너졌습니다! (구속, 나약함, 채굴 피로)"
+  formation-no-target: "&7주변 {radius}블록 안에 적이 없습니다."
+  reductio-start: "&5[귀류법] &7{seconds}초 동안 플레이어의 공격을 반박합니다."
+  reductio-reflect: "&5[귀류법] &f{target}&7 의 공격을 반박! &c{damage}&7 피해를 되돌려 주었습니다."
+  reductio-reflected: "&5[귀류법] &f{caster}&7 에게 공격이 반박당했습니다!"
+  reductio-end: "&5[귀류법] &7효과가 끝났습니다."
+  crit: "&d&l치명타! &7(확률론)"

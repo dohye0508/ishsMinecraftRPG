@@ -30,6 +30,8 @@ public final class FestivalMatch {
     private List<String> winners = List.of();
     /** When a running round ends on time, in epoch milliseconds; 0 for no time limit. */
     private long endsAt;
+    /** When the running round started, in epoch milliseconds; 0 when unknown (rounds saved before it was recorded). */
+    private long startedAt;
     /** Counts rounds on this server; a reset starts the next one. */
     private int round = 1;
     /** Whether the finished round's ceremony and club points have been handed out. */
@@ -59,6 +61,7 @@ public final class FestivalMatch {
         else if (!yaml.getString("winner", "").isEmpty()) winners = List.of(yaml.getString("winner"));
         maxHealth = Math.max(0, yaml.getInt("max-health", 0));
         endsAt = Math.max(0, yaml.getLong("ends-at", 0));
+        startedAt = Math.max(0, yaml.getLong("started-at", 0));
         round = Math.max(1, yaml.getInt("round", 1));
         // Rounds saved before the ceremony existed were already announced.
         awarded = yaml.getBoolean("awarded", phase == Phase.FINISHED);
@@ -127,6 +130,19 @@ public final class FestivalMatch {
         return round;
     }
 
+    /** When the running round started, in epoch milliseconds, or 0 when no round runs or it is unknown. */
+    public long startedAt() {
+        return running() ? startedAt : 0;
+    }
+
+    /**
+     * Milliseconds since the running round started; 0 while waiting or after it finished. {@code /축제 시간}
+     * moves only the end, so it does not change this.
+     */
+    public long elapsedMillis(long now) {
+        return running() && startedAt > 0 ? Math.max(0, now - startedAt) : 0;
+    }
+
     boolean awarded() {
         return awarded;
     }
@@ -178,6 +194,11 @@ public final class FestivalMatch {
         if (running() && maxHealth == 0 && configured > 0) update(next -> next.maxHealth = configured);
     }
 
+    /** Rounds saved before the start was recorded count from when this server loaded them. */
+    void rememberStart(long now) {
+        if (running() && startedAt == 0) update(next -> next.startedAt = now);
+    }
+
     void rememberLayout(Map<String, Object> original) {
         if (running() && layout.isEmpty()) update(next -> next.layout = original);
     }
@@ -197,6 +218,7 @@ public final class FestivalMatch {
                 next -> {
                     next.phase = Phase.RUNNING;
                     next.endsAt = Math.max(0, endsAt);
+                    next.startedAt = System.currentTimeMillis();
                     next.maxHealth = maxHealth;
                     next.layout = original;
                     TEAMS.forEach(team -> next.health.put(team, maxHealth));
@@ -357,6 +379,7 @@ public final class FestivalMatch {
                     next.phase = Phase.WAITING;
                     next.winners = List.of();
                     next.endsAt = 0;
+                    next.startedAt = 0;
                     next.awarded = false;
                     next.round = round + 1;
                     next.maxHealth = 0;
@@ -392,6 +415,7 @@ public final class FestivalMatch {
         next.phase = phase;
         next.winners = winners;
         next.endsAt = endsAt;
+        next.startedAt = startedAt;
         next.round = round;
         next.awarded = awarded;
         next.wipe.addAll(wipe);
@@ -411,6 +435,7 @@ public final class FestivalMatch {
         phase = next.phase;
         winners = next.winners;
         endsAt = next.endsAt;
+        startedAt = next.startedAt;
         round = next.round;
         awarded = next.awarded;
         wipe = next.wipe;
@@ -430,6 +455,7 @@ public final class FestivalMatch {
         yaml.set("winners", winners);
         yaml.set("round", round);
         if (endsAt > 0) yaml.set("ends-at", endsAt);
+        if (startedAt > 0) yaml.set("started-at", startedAt);
         if (phase == Phase.FINISHED) yaml.set("awarded", awarded);
         if (!wipe.isEmpty()) yaml.set("wipe", wipe.stream().map(UUID::toString).sorted().toList());
         if (maxHealth > 0) yaml.set("max-health", maxHealth);

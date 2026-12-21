@@ -30,7 +30,9 @@ ishsMinecraftRpg/
 │   ├── item/                   # 커스텀 아이템 로드·지급, 효과 해석/실행 (정의는 items.yml)
 │   ├── npc/                    # NPC 생성·이동·삭제 (npcs.yml 기준, Citizens 연동), /엔피씨 명령
 │   ├── ranking/                # 월드 동아리 랭킹판 (큰 글씨, ranking.yml), /랭킹판 명령
-│   ├── player/                 # 플레이어 데이터, 동아리(직업), 경험치, 스킬(skills.yml), 로비 등
+│   ├── player/                 # 플레이어 데이터, 동아리(직업), 경험치, 로비 등
+│   ├── skill/                  # 동아리 스킬 프레임워크 (skills/<동아리>.yml, docs/SKILL_FRAMEWORK.md)
+│   │   └── club/               # 동아리별 스킬 코드 (<Club>Skills.java, 보조 클래스는 raibit/, quasar/ 하위 패키지)
 │   ├── stat/                   # 스탯(HP/MP/능력치) 시스템 및 GUI
 │   ├── listener/               # 개별 기능 리스너 (직사각형 맵 경계 포함)
 │   └── task/                   # 주기 실행 태스크
@@ -39,6 +41,7 @@ ishsMinecraftRpg/
 ├── src/test/                   # 설정 파일 검증 테스트 (연결/형식, 이전 값과의 동일성)
 ├── configs/                    # 기획팀이 수정하는 설정 파일 (서버 plugins/ 구조와 동일, Git 기준 원본)
 │   ├── ishsMinecraftRpg/                   # 이 플러그인의 모든 설정 yml (빌드 시 jar 기본값으로 포함)
+│   │   └── skills/                         # 동아리별 스킬 (logic, win, tnt, lottol, quasar, raibit, plutonium .yml)
 │   ├── BetonQuest/                         # BetonQuest 설정(config.yml, lang)과 퀘스트/대화 정의(QuestPackages)
 │   ├── MythicMobs/Mobs/                    # 몬스터 정의
 │   ├── 배포.bat, 서버에서_가져오기.bat      # configs ↔ 서버 plugins 동기화 (sync.ps1)
@@ -77,7 +80,7 @@ cd ishsMinecraftRPG
 ## 🚀 서버 배포 방법
 
 1. 위 연동 플러그인들과 이 플러그인의 빌드 결과물(`build/libs/*.jar`)을 서버의 `plugins/` 폴더에 넣습니다.
-2. 서버를 최초 실행하면 `plugins/ishsMinecraftRpg/`에 설정 파일들(`config.yml`, `gameplay.yml`, `clubs.yml`, `skills.yml`, `items.yml`, `npcs.yml`, `ranking.yml`, `achievements.yml`, `messages.yml`, `help.yml`)이 자동 생성됩니다.
+2. 서버를 최초 실행하면 `plugins/ishsMinecraftRpg/`에 설정 파일들(`config.yml`, `gameplay.yml`, `clubs.yml`, `skills/<동아리>.yml`, `items.yml`, `npcs.yml`, `ranking.yml`, `achievements.yml`, `messages.yml`, `help.yml`)이 자동 생성됩니다.
 3. [`configs/`](configs) 폴더의 **`배포.bat`**을 실행하면 BetonQuest, MythicMobs 설정과 위 파일들이 서버 `plugins/`로 복사됩니다. (서버 폴더 경로는 처음 한 번 입력, 상세는 [configs/README.md](configs/README.md))
 4. 스탯·레벨·보상 수치, 동아리, 스킬, 아이템, NPC, 도전과제, 문구, 맵·인증 설정, 퀘스트 대사 등 `.yml` 설정만 바꾸는 변경은 리빌드가 필요 없습니다. `configs/`를 고치고 `배포.bat` 실행 후 게임에서 `/bq reload`, `/설정리로드`를 입력하면 됩니다. 자바 소스가 바뀐 경우에만 리빌드가 필요합니다.
 
@@ -89,6 +92,8 @@ cd ishsMinecraftRPG
 - [docs/기획팀_가이드.md](docs/기획팀_가이드.md) — 기획팀용: 설정 파일별 수정 방법, 아이템·NPC·퀘스트 추가
 - [docs/NPC_LIST.md](docs/NPC_LIST.md) — 현재 NPC 목록 (관리는 `npcs.yml`)
 - [docs/ITEM_LIST.md](docs/ITEM_LIST.md) — 커스텀 아이템 목록 및 지급 방법
+- [docs/SKILL_LIST.md](docs/SKILL_LIST.md) — 동아리별 스킬 목록 (등급, 경기 시간 해금, 칸, 마나, 쿨타임, 피해 상한, 효과)
+- [docs/SKILL_FRAMEWORK.md](docs/SKILL_FRAMEWORK.md) — 개발자용: 동아리 스킬 프레임워크
 - [docs/TUTORIAL_GUIDE.md](docs/TUTORIAL_GUIDE.md) — 신입생 튜토리얼 가이드
 - [docs/WORLDVIEW.md](docs/WORLDVIEW.md) — 세계관/설정
 - [configs/README.md](configs/README.md) — 기획 파일 폴더 구조와 `배포.bat` 사용 방법
@@ -103,7 +108,7 @@ cd ishsMinecraftRPG
 |---|---|
 | `feature/quest` | BetonQuest 퀘스트/대화 콘텐츠 (`configs/BetonQuest`) |
 | `feature/npc` | NPC 정의와 배치 (`npcs.yml`, `docs/NPC_LIST.md` 연동) |
-| `feature/skillset` | 동아리별 스킬 로직 (`player/SkillManager.java` 등) |
+| `feature/skillset` | 동아리별 스킬 로직 (`skill/club/<Club>Skills.java`, `configs/ishsMinecraftRpg/skills/`, [docs/SKILL_FRAMEWORK.md](docs/SKILL_FRAMEWORK.md)) |
 
 새 기능은 위 브랜치 중 해당하는 곳에서 작업하거나, 없는 영역이면 `feature/<영역명>`으로 새로 브랜치를 파서 작업해 주세요.
 

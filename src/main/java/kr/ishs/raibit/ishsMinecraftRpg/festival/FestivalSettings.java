@@ -65,6 +65,8 @@ public final class FestivalSettings {
     public final int timeLimitMinutes;
     /** Club points for first place, second place and so on. Missing places get none. */
     public final List<Integer> rankPoints;
+    /** Most base damage one skill use deals, and most one player deals with skills in a minute. */
+    public final int skillBaseMaxPerHit, skillBasePerMinute;
 
     public FestivalSettings(FileConfiguration cfg) {
         wildKey = NamespacedKey.fromString(cfg.getString("wild-world", "ishsrpg:wild"));
@@ -156,6 +158,15 @@ public final class FestivalSettings {
             parsed.add(n.intValue());
         }
         rankPoints = List.copyOf(parsed);
+        if (cfg.contains("skill-base-damage") && !cfg.isConfigurationSection("skill-base-damage"))
+            throw new IllegalArgumentException("skill-base-damage 는 '키: 값' 목록이어야 합니다");
+        skillBaseMaxPerHit = SiegeAbility.whole(cfg, "skill-base-damage.max-per-hit", 0, SiegeAbility.LIMIT, "");
+        skillBasePerMinute = SiegeAbility.whole(cfg, "skill-base-damage.per-player-per-minute", 0, SiegeAbility.LIMIT, "");
+        if (skillBasePerMinute >= health)
+            throw new IllegalArgumentException(
+                    "skill-base-damage.per-player-per-minute 는 core-health(" + health + ")보다 작아야 합니다. 한 사람이 스킬만으로 1분 안에 거점을 무너뜨릴 수 없게 합니다");
+        if (skillBasePerMinute > 0 && skillBaseMaxPerHit > skillBasePerMinute)
+            throw new IllegalArgumentException("skill-base-damage.max-per-hit 은 per-player-per-minute 보다 클 수 없습니다");
         drops = materials(cfg, "resource-drops");
         bridges = materials(cfg, "bridge-blocks");
         layout = readLayout(cfg);
