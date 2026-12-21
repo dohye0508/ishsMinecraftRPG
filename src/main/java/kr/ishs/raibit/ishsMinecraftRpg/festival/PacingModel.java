@@ -27,7 +27,7 @@ public final class PacingModel {
     /** At least this many clubs must be able to conquer a base within a round, so rounds reach a late phase. */
     public static final int ROUND_MINUTES = 30, CLUBS_THAT_CAN_CONQUER = 4;
 
-    private static final int STEP = 1, HORIZON = 60 * 60, MAX_COPIES = 12;
+    private static final int STEP = 1, HORIZON = 60 * 60, MAX_COPIES = 200;
 
     /** One school quest: what it costs and how often it can be completed. */
     public record Recipe(String team, Map<String, Integer> cost, SchoolSupply.Limit limit) {}
@@ -220,15 +220,16 @@ public final class PacingModel {
     }
 
     /**
-     * Damage the items could spread over many full bases, ignoring overkill: an upper bound for
-     * taking several bases. A percentage counts as its bite out of a full base.
+     * Damage the items could spread over many full bases, ignoring overkill and with every gamble at
+     * its best: an upper bound for taking several bases. A percentage counts as its bite out of a
+     * full base.
      */
     int capacity(Map<String, Integer> items, int members) {
         long total = 0;
         for (var e : items.entrySet()) {
             SiegeAbility a = siege.get(e.getKey());
             if (a == null) continue;
-            int each = a.type() == SiegeAbility.Type.PERCENT ? a.roll(health, 0, new Random(0)) : planned(a, members, false);
+            int each = a.type() == SiegeAbility.Type.PERCENT ? a.roll(health, 0, new Random(0)) : planned(a, members, true);
             total += (long) each * e.getValue();
         }
         return (int) Math.min(total, Integer.MAX_VALUE);
@@ -263,26 +264,29 @@ public final class PacingModel {
 
     /**
      * The best {@code score} of club special items {@code team} can hold at {@code t} while also
-     * building everything in {@code also}.
+     * building everything in {@code also}. Holding more of one item never makes a set feasible, so
+     * each count grows until the set stops fitting.
      */
     int best(String team, int t, int workers, Map<String, Integer> also,
             java.util.function.ToIntFunction<Map<String, Integer>> score) {
         List<String> own = weapons.getOrDefault(team, List.of()).stream().filter(recipes::containsKey).toList();
-        int best = 0;
-        int[] counts = new int[own.size()];
-        while (true) {
-            Map<String, Integer> items = new HashMap<>(), pick = new HashMap<>(also);
-            for (int i = 0; i < own.size(); i++)
-                if (counts[i] > 0) {
-                    items.put(own.get(i), counts[i]);
-                    pick.merge(own.get(i), counts[i], Integer::sum);
-                }
-            if (!items.isEmpty() && feasible(t, pick, workers)) best = Math.max(best, score.applyAsInt(items));
-            int i = 0;
-            while (i < own.size() && counts[i] == MAX_COPIES) counts[i++] = 0;
-            if (i == own.size()) return best;
-            counts[i]++;
+        return best(own, 0, new HashMap<>(), t, workers, also, score);
+    }
+
+    private int best(List<String> own, int index, Map<String, Integer> items, int t, int workers,
+            Map<String, Integer> also, java.util.function.ToIntFunction<Map<String, Integer>> score) {
+        if (index == own.size()) return items.isEmpty() ? 0 : score.applyAsInt(items);
+        String id = own.get(index);
+        int top = best(own, index + 1, items, t, workers, also, score);
+        for (int n = 1; n <= MAX_COPIES; n++) {
+            items.put(id, n);
+            Map<String, Integer> pick = new HashMap<>(also);
+            items.forEach((k, v) -> pick.merge(k, v, Integer::sum));
+            if (!feasible(t, pick, workers)) break;
+            top = Math.max(top, best(own, index + 1, items, t, workers, also, score));
         }
+        items.remove(id);
+        return top;
     }
 
     /** Whether {@code team} could have taken every other base by {@code t}: legends and club items together. */

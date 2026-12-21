@@ -173,6 +173,26 @@ class SchoolEconomyTest {
     }
 
     @Test
+    void anOlderServerFileKeepsItsOldRecipesAfterAJarOnlyUpgrade() throws Exception {
+        // The server still has the previous festival-quests.yml and items.yml; the jar brings new defaults.
+        String old = """
+                quests:
+                  win_can:
+                    npc: win_judge
+                    team: WIN
+                    cost: {RAW_IRON: 4}
+                """;
+        YamlConfiguration server = new YamlConfiguration();
+        server.loadFromString(old);
+        server.setDefaults(quests());
+        Set<String> oldItems = new HashSet<>(ITEMS);
+        oldItems.removeAll(special());
+        var parsed = SchoolQuests.parse(server, oldItems, STATIONS);
+        assertEquals(Map.of(), SchoolQuests.specialResources(server, parsed, oldItems),
+                "기본값의 special-resources 를 빌려 와 서버를 멈추지 않는다");
+    }
+
+    @Test
     void reasonsAndLimitLinesReadNaturally() {
         var limit = new SchoolSupply.Limit(12, 240, 8, 2);
         var ok = new SchoolSupply.Check(null, 0, 3, 1);

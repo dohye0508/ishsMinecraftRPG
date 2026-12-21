@@ -74,8 +74,13 @@ public final class FestivalGame implements CommandExecutor, Listener {
         hintBook = new NamespacedKey(plugin, "festival_library_book");
         ceremony = new NamespacedKey(plugin, "festival_ceremony");
         supply = new SchoolSupply(plugin.getDataFolder().toPath().resolve("state/school-supply.yml"));
-        supply.load();
-        supply.follow(match.round(), match.running(), System.currentTimeMillis());
+        try {
+            supply.load();
+            supply.follow(match.round(), match.running(), System.currentTimeMillis());
+        } catch (Exception e) {
+            // Limits still work from memory; they just won't survive the next restart.
+            plugin.getLogger().warning("학교 의뢰 기록(state/school-supply.yml)을 읽거나 저장하지 못했습니다: " + e.getMessage());
+        }
         quests = new SchoolQuests(this);
         reload();
         match.rememberMaxHealth(settings.health);
@@ -767,7 +772,12 @@ public final class FestivalGame implements CommandExecutor, Listener {
                                 ? System.currentTimeMillis() + settings.timeLimitMinutes * 60_000L
                                 : 0;
                 if (match.start(settings.health, present, settings.layout, endsAt)) {
-                    supply.begin(match.round(), System.currentTimeMillis());
+                    try {
+                        supply.begin(match.round(), System.currentTimeMillis());
+                    } catch (IllegalStateException e) {
+                        // The round has already started; the new counts are in memory.
+                        plugin.getLogger().warning("학교 의뢰 기록을 저장하지 못했습니다. 경기는 그대로 시작합니다: " + e.getMessage());
+                    }
                     lastSecondsLeft = -1;
                     Bukkit.broadcastMessage(
                             "곰솔제 동아리 거점전이 시작되었습니다!"

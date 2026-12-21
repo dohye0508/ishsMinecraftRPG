@@ -105,7 +105,10 @@ public final class SchoolQuests implements CommandExecutor, Listener {
      * Returns each one with the station that makes it, in the listed order.
      */
     static Map<String, String> specialResources(ConfigurationSection config, List<Offer> offers, Set<String> itemIds) {
-        if (config.contains("special-resources") && !config.isList("special-resources"))
+        // Only the server's own file counts: an older festival-quests.yml without special resources
+        // keeps its old recipes rather than borrowing a list from the bundled defaults.
+        if (!config.contains("special-resources", true)) return Map.of();
+        if (!config.isList("special-resources"))
             throw new IllegalArgumentException("special-resources 는 [아이템ID, ...] 처럼 대괄호 목록으로 적습니다");
         Map<String, String> out = new LinkedHashMap<>();
         for (String id : config.getStringList("special-resources")) {

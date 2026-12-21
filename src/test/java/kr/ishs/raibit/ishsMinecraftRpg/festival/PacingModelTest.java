@@ -120,7 +120,7 @@ class PacingModelTest {
         assertEquals(31 + 22 + 13, m.damage(Map.of("logic_pi", 2, "logic_chip", 1), 6));
         assertEquals(100, m.damage(Map.of("plu_car", 3), 6), "체력보다 많이 깎지 않는다");
         assertEquals(400, m.capacity(Map.of("plu_car", 10), 6), "여러 거점에 나눠 쓰는 피해는 한 거점 체력에 묶이지 않는다");
-        assertEquals(31 + 13, m.capacity(Map.of("logic_pi", 1, "logic_chip", 1), 6));
+        assertEquals(31 + 50, m.capacity(Map.of("logic_pi", 1, "logic_chip", 1), 6), "여러 거점을 쓸어 담는 안전 검사는 돌림판 최고 결과로");
         assertEquals(50, PacingModel.planned(settings.siege.get("logic_chip"), 6, true), "운이 가장 좋으면 돌림판 최고 피해");
         assertEquals(50 + 50, m.damage(Map.of("logic_chip", 2), 6, true));
     }

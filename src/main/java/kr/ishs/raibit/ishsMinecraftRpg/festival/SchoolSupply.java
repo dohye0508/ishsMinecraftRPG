@@ -142,7 +142,7 @@ public final class SchoolSupply {
         if (round != matchRound) clearCounts();
         round = matchRound;
         startedAt = running ? now : 0;
-        save();
+        save(); // On failure the state is already in memory.
     }
 
     /** A round starts now: every quest opens and counts from zero. */
@@ -150,7 +150,7 @@ public final class SchoolSupply {
         clearCounts();
         round = matchRound;
         startedAt = now;
-        save();
+        save(); // On failure the new round is already in memory.
     }
 
     /**
