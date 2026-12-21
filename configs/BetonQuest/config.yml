@@ -29,7 +29,7 @@ language:
   default: ko-KR
   questlang_whitelist: []
 conversation:
-  default_io: menu,packetevents,tellraw
+  default_io: dialog,menu,packetevents,tellraw
   block_item_transfer: true
   interceptor:
     default: redischat,packetevents,simple
@@ -90,7 +90,7 @@ conversation:
       close_with_escape: true
       close_button_enabled: true
 npc:
-  accept_left_click: false
+  accept_left_click: true
   interaction_limit: 500
 hologram:
   default: DecentHolograms,FancyHolograms,HolographicDisplays
