@@ -16,6 +16,10 @@
 #    name           NPC 머리 위에 보이는 이름 (색상 코드 & 사용 가능)
 #    type           NPC 모습. 기본 PLAYER(사람). CAT(고양이) 등 동물 이름도 가능 (대문자, 마인크래프트 엔티티 이름)
 #    skin           스킨으로 쓸 마인크래프트 닉네임 (type 이 PLAYER 일 때만 적용). 없으면 줄 삭제
+#    skin-texture   직접 그린 스킨을 쓸 때 MineSkin 에서 받은 value. skin-signature 와 반드시 함께 씁니다.
+#    skin-signature 직접 그린 스킨의 signature. 둘 다 있으면 skin 닉네임보다 우선합니다. (서버가 인터넷 조회를 하지 않음)
+#                   만드는 법: 스킨 PNG 를  python tools/npc-skins/mineskin_upload.py 스킨.png  로 올리면 붙여 넣을 두 줄이 나옵니다.
+#                   (docs/기획팀_가이드.md 의 "직접 그린 스킨" 참고. 교장/교감선생님이 예시)
 #    variant        type 이 CAT 일 때 고양이 무늬: TABBY, BLACK, RED, SIAMESE, BRITISH_SHORTHAIR, CALICO, PERSIAN, RAGDOLL, WHITE, JELLIE, ALL_BLACK
 #    sitting        true면 앉은 자세 (고양이 등, 기본 false)
 #    world          NPC가 있는 월드 이름. 없으면 기본 월드(오버월드)
@@ -37,14 +41,16 @@ offset:
 npcs:
   principal:
     name: "&6교장선생님"
-    skin: Notch
+    skin-texture: "ewogICJ0aW1lc3RhbXAiIDogMTc5NzgxNzA0ODQyNSwKICAicHJvZmlsZUlkIiA6ICJhNjJmNGM0MWY5Y2M0ZDRhOGEyZjFkY2NjZjZkZmE5NyIsCiAgInByb2ZpbGVOYW1lIiA6ICJCMDBLWSIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS80YmIxMGQxYzJhMmJkNDI3ZmFlODA2ZWFlNmIxMDBiY2Q0ZTc0ZTczNzcxYjgxYzRjNjBiNjVjZDNkZmNlZTIyIgogICAgfQogIH0KfQ=="
+    skin-signature: "BJUzgkzj/79eQvqmZ8/cstGzgHJhXK7z/MX5p/nJx3l/9qLRNOghYr8wjjekE+fUTu15luc1LgTsDLvBKxIfBd8XWFfwD+ANfp/eJZKjXfSOhQY/mrHt7Hf1e2iHUxkXbGj2YS/WGrY86gb9fiijdJJQoXnzhXpwvNbLKq9TQ0k5+z8OE6TpJlOgxwED5HAjOraeN2stFHz0JhjC8ZopRGxhfWMZ6K7J34jf66oZNRfWzHAd+ix++3gM4/cwM8I7KjDbOQZubVgMrA/g238A/E1GoRCf5AfM0yJESZB1uU7FGnVeEWSg/ZpdYPI/RZ5buwDnyyvC7C1TGImypmDv4AV/+keRdT6gesbq3JVgbAdp4hHu2HGmB6JIxj4oivZbFSRMIdiIHL8Q5yJSJK0+cAiTbSbDNWAWda02ADgSJbvkBycgHgckQy+KmmTK6nqzuFbFgBKvfnYQWysi/pU/NwM/r/wBO69UWxlERJZfRrv31PsSICZyV3QU3mpYQJXt/Q1XlxBhdjosDTUUdBYxlBexdFQ8eY+omybDM3yX/b/BE97G/FPqDV03upNy8ovXzuWh6SxrjtDBeugoiGACGAa9LtrAOh9LyMMdIQ0UO9p1VkZaaKNfoltNsScaOGxEYPP/7qrFIUxfnr3S80h2W+xBX1oo+RA3Ji/4v2gwXSk="
     location: {x: 305.26, y: -61.00, z: 153.34, yaw: -178}
     look-at-player: true
     conversation: principal
 
   vice_principal:
     name: "&e교감선생님"
-    skin: jeb_
+    skin-texture: "ewogICJ0aW1lc3RhbXAiIDogMTc5NzgxNzA2ODM4MCwKICAicHJvZmlsZUlkIiA6ICJlZmI1ZWQ2YjVjOTU0ODBlYWFmMjAyZDIxOWVmNjBjNSIsCiAgInByb2ZpbGVOYW1lIiA6ICJNaWtlSHdhazAwMSIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9mMzI1MjA1NzdlY2FmNDg3ZWY3Y2JkYTI4YjVmMzY3YzRlNDUwODNkMzYyZGNhZDg2MDgxNGU1MzFiMDRhOWU3IgogICAgfQogIH0KfQ=="
+    skin-signature: "VWc9PqcmdaO53GgP+k2TzBNbX7dFQLb/4+DUndJb6R3tiNvV9yeTZzHGfksQoCAxC+f1KX2Bc5POSjeVauINYLhTsb+1WVIKzN/kEF7oBqtSUrod+ulN/5F2kdTzYjZCTKLlZraFtTbzQB6EKUM7V7CfYOr/PD1Ozz4+Tgp89mG+sAelbbv0/DBs/6GO2hxC6zDFIInx/JoHjUnftQ8NOk8sYvdSTFXyTvLnCWI4WUpfmfEYlc6oSrUEO7YhgC+HeyktLDGTSJ+TxVkKp55RBxUxWn5oBh5TGh61phsWyDyS79t9rOF2p5MQDDrWX8h1yO4la4m6AVvd+VIFgw4m166YI5/ghTnzzYrnIH9pnfQAnuK/MEkyxF6WD9Ib9seYa+UHWGNcbasydlquKJwZ3D2m7vAqqQylbeHU8Zw/Gkm3n2lUAXuwzeKOyrzPDwi0UvUZvLsux3SwgDtEytwW5YV+tB3pBfEduvWvVRBNIAvOIj5YfYdnWF7Uw0mNy3ROpaeAnScnkZFC1IFWP1Dkgu+CSkW0TF8i5GEaYMfmPNCnH8x9AdWFgfqnkWqiaYxhccnypDGNY1AH5sYiiximwKfanmeuKRdnpEM7Zhq9kIAbubNgB7XoBwJDBrAKgIXw5eGs5siB+L44YDlBxSBstNmXRCRSaC93jk7jfGaDnww="
     location: {x: 309.5, y: -61, z: 160.5, yaw: 0}
     look-at-player: true
     conversation: vice_principal
