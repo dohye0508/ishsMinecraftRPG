@@ -1,6 +1,12 @@
 package kr.ishs.raibit.ishsMinecraftRpg;
 
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcConfig;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.ClubSkillFile;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.PassiveDef;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillConfig;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillDef;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillRegistry;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.club.ClubSkills;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -64,7 +70,7 @@ class ConfigIntegrityTest {
         put("reload.border", "state");
         put("reload.border-range", "min-x", "max-x", "min-z", "max-z");
         put("reload.spawn", "x", "y", "z");
-        put("reload.content", "items", "achievements", "clubs");
+        put("reload.content", "items", "achievements", "clubs", "skills");
         put("reload.npc", "count");
         put("npc.list-header", "count");
         put("npc.list-line", "key", "name", "x", "y", "z", "conversation");
@@ -77,7 +83,8 @@ class ConfigIntegrityTest {
         put("npc.added", "key", "name");
         put("scoreboard.lines", "level", "player", "exp", "exp-required", "str", "dex", "int", "hp", "wis",
                 "club", "cooldown", "mp", "max-mp", "exp-percent", "exp-bar", "mp-bar");
-        put("scoreboard.cooldown", "seconds");
+        put("scoreboard.cooldown", "skill", "seconds");
+        put("scoreboard.skill-ready", "skill");
         put("ranking-board.installed", "x", "y", "z");
         put("club-score.list-line", "club", "score");
         put("map-border.status", "state");
@@ -100,6 +107,18 @@ class ConfigIntegrityTest {
         put("tab.header", "online");
         put("tab.footer", "online");
         put("skill.heal", "amount");
+        put("skill.cooldown", "skill", "seconds");
+        put("skill.no-mana", "mana", "current");
+        put("skill.locked-level", "skill", "level");
+        put("skill.wrong-club", "club");
+        put("skill.no-target", "range");
+        put("skill.cycled", "skill");
+        put("skill.not-implemented", "skill");
+        put("skill.item-mana", "mana");
+        put("skill.item-cooldown", "seconds");
+        put("skill.item-level", "level");
+        put("skill.item-locked", "level");
+        put("skill.item-cycle", "index", "count");
         put("auth.list-ok", "player", "info");
         put("auth.list-fail", "player");
         put("auth.list-footer", "count", "total");
@@ -149,6 +168,10 @@ class ConfigIntegrityTest {
         kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig.load(TestSupport.plugin("gameplay.yml"), log);
         kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig.load(TestSupport.plugin("clubs.yml"), log);
         AchievementConfig.load(TestSupport.plugin("achievements.yml"), log);
+        for (String club : TestSupport.plugin("clubs.yml").getConfigurationSection("clubs").getKeys(false)) {
+            SkillConfig.parse(club, TestSupport.plugin(SkillConfig.pathFor(club)), log);
+        }
+        MapConfig.load(TestSupport.plugin("config.yml"), log);
 
         assertTrue(warnings.isEmpty(), "설정 파일을 읽는 중 경고: " + warnings);
     }
@@ -359,21 +382,49 @@ class ConfigIntegrityTest {
         }
     }
 
-    // ===== 스킬 =====
+    // ===== 동아리 스킬 (skills/<동아리>.yml) =====
+
+    /** clubs.yml 의 동아리마다 skills/<동아리 소문자>.yml 이 있고, 동아리가 없는 스킬 파일은 없어야 한다 */
+    @Test
+    void everyClubHasExactlyOneSkillFile() throws IOException {
+        Set<String> expected = new TreeSet<>();
+        for (String club : TestSupport.plugin("clubs.yml").getConfigurationSection("clubs").getKeys(false)) {
+            expected.add(SkillConfig.fileNameFor(club));
+        }
+        Set<String> actual = new TreeSet<>();
+        try (Stream<Path> files = Files.list(Path.of("configs", "ishsMinecraftRpg", SkillConfig.FOLDER))) {
+            files.filter(f -> f.toString().endsWith(".yml")).forEach(f -> actual.add(f.getFileName().toString()));
+        }
+        assertEquals(expected, actual, "skills/ 폴더의 파일과 clubs.yml 의 동아리가 맞지 않습니다");
+        assertEquals(7, actual.size(), "동아리 7개의 스킬 파일");
+    }
 
     @Test
-    void skillsAreValid() {
-        ConfigurationSection skills = TestSupport.plugin("skills.yml").getConfigurationSection("skills");
-        Set<String> types = Set.of("FIREBALL", "EARTHQUAKE", "HOLY_BOMB", "HEAL");
-        Set<String> triggers = new HashSet<>();
-        for (String id : skills.getKeys(false)) {
-            ConfigurationSection s = skills.getConfigurationSection(id);
-            assertTrue(types.contains(s.getString("type", "")), id + " type");
-            Material material = Material.matchMaterial(s.getString("trigger.material", ""));
-            assertNotNull(material, id + " trigger.material");
-            String name = s.getString("trigger.name", "");
-            assertTrue(!name.isBlank(), id + " trigger.name");
-            assertTrue(triggers.add(material + "/" + name), id + ": 같은 재료+이름의 스킬이 둘 이상입니다");
+    void skillFilesUseOnlyKnownSections() {
+        Set<String> allowed = Set.of("skills", "passives", "messages");
+        for (String club : TestSupport.plugin("clubs.yml").getConfigurationSection("clubs").getKeys(false)) {
+            YamlConfiguration yml = TestSupport.plugin(SkillConfig.pathFor(club));
+            for (String key : yml.getKeys(false)) {
+                assertTrue(allowed.contains(key), SkillConfig.pathFor(club) + " 의 알 수 없는 항목 '" + key + "' (허용: " + allowed + ")");
+            }
+            assertTrue(yml.isConfigurationSection("skills"), SkillConfig.pathFor(club) + " 에 skills 항목이 없습니다 (비우려면 skills: {})");
+        }
+    }
+
+    /** yml 의 type 이 모두 코드(SkillRegistry)에 등록되어 있어야 한다 (오타 방지) */
+    @Test
+    void skillTypesHaveRegisteredHandlers() {
+        SkillRegistry registry = ClubSkills.createRegistry();
+        for (String club : TestSupport.plugin("clubs.yml").getConfigurationSection("clubs").getKeys(false)) {
+            ClubSkillFile file = SkillConfig.parse(club, TestSupport.plugin(SkillConfig.pathFor(club)), null);
+            for (SkillDef s : file.skills.values()) {
+                assertNotNull(registry.activeHandler(s.type), file.file + " skills." + s.id + " 의 type '" + s.type
+                        + "' 이(가) 등록되어 있지 않습니다. 등록된 type: " + registry.activeTypes());
+            }
+            for (PassiveDef p : file.passives.values()) {
+                assertNotNull(registry.passiveHandler(p.type), file.file + " passives." + p.id + " 의 type '" + p.type
+                        + "' 이(가) 등록되어 있지 않습니다. 등록된 type: " + registry.passiveTypes());
+            }
         }
     }
 

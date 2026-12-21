@@ -4,6 +4,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -48,6 +49,7 @@ public class ClubListener implements Listener {
             if (plugin.festival().match.running()) { p.sendMessage("경기 중에는 팀을 변경할 수 없습니다."); return; }
             Messages.send(p, "club.left", "club", data.getClub());
             data.setClub(null);
+            SkillService.refreshIfRunning(p); // 동아리 스킬 핫바 회수
             // 여기에 탈퇴 시 스탯 회수 로직을 추가할 수 있습니다.
         }
     }
@@ -83,6 +85,7 @@ public class ClubListener implements Listener {
 
         // 선택 후 인벤토리 닫기
         p.closeInventory();
+        SkillService.refreshIfRunning(p); // 동아리 스킬 핫바 지급
     }
 
     @EventHandler

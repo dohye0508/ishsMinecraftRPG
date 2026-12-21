@@ -12,7 +12,8 @@ import org.bukkit.command.CommandSender;
 
 /**
  * /설정리로드 - 모든 설정 파일을 다시 읽어 서버 재시작 없이 적용합니다. (관리자 전용)
- * 기획팀이 config/gameplay/clubs/items/achievements/help/skills/messages.yml 을 고친 뒤 사용합니다.
+ * 기획팀이 config/gameplay/clubs/items/achievements/help/messages.yml, skills/(동아리).yml 을 고친 뒤 사용합니다.
+ * 스킬 일시 상태(조종, 침묵, 임시 게임모드 등)는 모두 정리되고 접속자의 스킬 핫바를 다시 지급합니다.
  */
 public class ReloadCommand implements CommandExecutor {
 
@@ -55,7 +56,8 @@ public class ReloadCommand implements CommandExecutor {
         Messages.send(sender, "reload.spawn",
                 "x", (int) Math.floor(MapConfig.spawnX), "y", (int) Math.floor(MapConfig.spawnY), "z", (int) Math.floor(MapConfig.spawnZ));
         Messages.send(sender, "reload.content",
-                "items", CustomItems.getIds().size(), "achievements", AchievementConfig.all().size(), "clubs", ClubConfig.all().size());
+                "items", CustomItems.getIds().size(), "achievements", AchievementConfig.all().size(), "clubs", ClubConfig.all().size(),
+                "skills", kr.ishs.raibit.ishsMinecraftRpg.skill.SkillConfig.skillCount());
         int npcs = plugin.reloadNpcs();
         if (npcs >= 0) Messages.send(sender, "reload.npc", "count", npcs);
         else Messages.send(sender, "reload.npc-missing");

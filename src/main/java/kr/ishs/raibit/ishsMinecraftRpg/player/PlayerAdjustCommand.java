@@ -4,6 +4,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -143,6 +144,7 @@ public class PlayerAdjustCommand implements CommandExecutor, TabCompleter {
     private void finish(Player target, PlayerData data) {
         plugin.getStatManager().applyStats(target);
         PlayerManager.getInstance().savePlayerData(target.getUniqueId(), data);
+        SkillService.refreshIfRunning(target); // 레벨/동아리가 바뀌었을 수 있으니 스킬 핫바를 다시 맞춘다
     }
 
     @Override

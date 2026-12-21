@@ -8,6 +8,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
 import kr.ishs.raibit.ishsMinecraftRpg.player.ExpManager;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
 import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
@@ -208,7 +209,13 @@ public class RpgListener implements Listener {
 
             if (pdA != null && pdV != null) {
                 // 같은 동아리끼리는 공격 불가
-                if (GameplayConfig.pvpBlockSameClub && pdA.hasClub() && pdV.hasClub() && pdA.getClub().equals(pdV.getClub())) {
+                // (RAIBIT 백도어로 해킹당한 사람의 공격은 해킹한 쪽 편에서 판단하므로 자기 동아리원도 때릴 수 있다)
+                SkillService skills = SkillService.get();
+                Player hijacker = skills == null ? null : skills.targets().hijackerOf(attacker);
+                if (hijacker != null) {
+                    if (!skills.targets().isHostileTarget(attacker, victim)) event.setCancelled(true);
+                }
+                else if (GameplayConfig.pvpBlockSameClub && pdA.hasClub() && pdV.hasClub() && pdA.getClub().equals(pdV.getClub())) {
                     event.setCancelled(true);
                 }
                 // 둘 중 하나라도 동아리가 없으면 공격 불가

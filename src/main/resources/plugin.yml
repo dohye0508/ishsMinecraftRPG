@@ -70,11 +70,14 @@ commands:
     usage: /엔피씨 [추가|목록]
     aliases: [rpgnpc]
   설정리로드:
-    description: config.yml(스폰/인증/맵 경계/퀘스트 표시 이름)을 다시 불러옵니다 (관리자 전용)
+    description: 모든 설정 파일(config.yml, skills/ 폴더의 동아리 스킬 등)을 다시 불러옵니다 (관리자 전용)
     usage: /설정리로드
     aliases: [rpgreload]
 
 permissions:
   ishsrpg.festival.admin:
     description: 곰솔제 경기 시작 및 건축용 리허설 설치
+    default: op
+  ishsrpg.skill.immune:
+    description: 다른 플레이어의 공격/방해 스킬 대상이 되지 않습니다 (조종, 침묵, 빙결, 해킹 화면, 스킬 피해 모두)
     default: op

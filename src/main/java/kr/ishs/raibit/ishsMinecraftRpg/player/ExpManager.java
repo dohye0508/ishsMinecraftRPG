@@ -3,6 +3,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.player;
 import kr.ishs.raibit.ishsMinecraftRpg.CustomAchievement;
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
 import org.bukkit.entity.Player;
 
 /**
@@ -21,6 +22,7 @@ public class ExpManager {
         if (pd == null) return;
 
         pd.addExperience(amount);
+        int levelBefore = pd.getLevel();
 
         // 레벨업 체크 (여러 레벨 한 번에 오를 수도 있음)
         while (true) {
@@ -46,5 +48,8 @@ public class ExpManager {
                 CustomAchievement.grant(player, achievementId);
             }
         }
+
+        // 레벨이 오르면 새로 해금된 동아리 스킬을 핫바에 지급
+        if (pd.getLevel() != levelBefore) SkillService.refreshIfRunning(player);
     }
 }

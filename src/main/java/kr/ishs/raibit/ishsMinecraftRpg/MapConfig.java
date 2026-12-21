@@ -49,8 +49,25 @@ public final class MapConfig {
     public static double borderMinZ = 15.0;
     public static double borderMaxZ = 221.0; // 큰 쪽 블록의 끝(+1)
 
+    // ---- 스킬 안전 구역과 스킬 안전 규칙 ----
+    /** 스킬 안전 구역 (config.yml 의 skills.safe-zones). 인증 대기소는 여기에 없어도 항상 안전 구역이다 */
+    public static java.util.List<kr.ishs.raibit.ishsMinecraftRpg.skill.SafeZone> safeZones = new java.util.ArrayList<>();
+    /** 조종(컨트롤) 효과가 끝난 뒤 다시 조종당하지 않는 시간(초) */
+    public static double controlImmunitySeconds = 30.0;
+    /** 조종/밀치기로 움직일 때 허용하는 최대 낙차(블록). 이보다 높은 곳에서 떨어질 방향이면 수평 이동을 멈춘다 */
+    public static int controlMaxDrop = 4;
+    /** true 면 아직 레벨이 모자란 스킬도 핫바에 잠긴 상태로 보여 준다 */
+    public static boolean showLockedSkills = false;
+    /** 스킬 문구를 액션바에 띄운 뒤, 평소 HP/MP 액션바가 다시 덮어쓰기까지 기다리는 시간(초) */
+    public static double skillActionBarSeconds = 1.5;
+
     /** config.yml 값을 읽어 반영합니다. 값이 없으면 jar 안의 기본 config.yml 값이 쓰입니다. */
     public static void load(FileConfiguration c) {
+        load(c, null);
+    }
+
+    /** config.yml 값을 읽어 반영합니다. log 가 있으면 잘못된 안전 구역을 경고합니다. */
+    public static void load(FileConfiguration c, java.util.logging.Logger log) {
         authEnabled = c.getBoolean("auth.enabled", true);
         authX = c.getInt("auth.room.x", 231) + 0.5;
         authY = c.getDouble("auth.room.y", -61.0);
@@ -84,6 +101,32 @@ public final class MapConfig {
         borderMaxX = Math.max(x1, x2) + 1.0;
         borderMinZ = Math.min(z1, z2);
         borderMaxZ = Math.max(z1, z2) + 1.0;
+
+        safeZones = kr.ishs.raibit.ishsMinecraftRpg.skill.SafeZone.parseList(c.getMapList("skills.safe-zones"), log);
+        controlImmunitySeconds = Math.max(0.0, c.getDouble("skills.control-immunity-seconds", 30.0));
+        controlMaxDrop = Math.max(0, c.getInt("skills.control-max-drop", 4));
+        showLockedSkills = c.getBoolean("skills.show-locked-skills", false);
+        skillActionBarSeconds = Math.max(0.0, c.getDouble("skills.action-bar-seconds", 1.5));
+    }
+
+    /** 인증 대기소 범위 안인지 (높이는 보지 않는다) */
+    public static boolean isInAuthArea(double x, double z) {
+        return Math.abs(x - authX) <= authLockHalf && Math.abs(z - authZ) <= authLockHalf;
+    }
+
+    /** 스킬 안전 구역(skills.safe-zones 또는 인증 대기소) 안인지 */
+    public static boolean isSafeZone(String world, double x, double y, double z) {
+        if (isInAuthArea(x, z)) return true;
+        for (kr.ishs.raibit.ishsMinecraftRpg.skill.SafeZone zone : safeZones) {
+            if (zone.contains(world, x, y, z)) return true;
+        }
+        return false;
+    }
+
+    /** 스킬 안전 구역 안인지 (Location 버전) */
+    public static boolean isSafeZone(Location loc) {
+        if (loc == null) return false;
+        return isSafeZone(loc.getWorld() == null ? null : loc.getWorld().getName(), loc.getX(), loc.getY(), loc.getZ());
     }
 
     /**

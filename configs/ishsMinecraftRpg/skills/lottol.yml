@@ -1,0 +1,162 @@
+# ============================================================
+#  LOTTOL (생명과학) 동아리 스킬 (기획팀이 직접 수정하는 파일)
+# ============================================================
+#  - LOTTOL 동아리원만 이 파일의 스킬을 쓸 수 있습니다. 다른 동아리 스킬은 skills/ 폴더의 다른 파일에 있습니다.
+#  - 값을 고친 뒤 게임에서 OP가  /설정리로드  를 입력하면 적용됩니다.
+#  - 스킬은 동아리에 가입하면 핫바(화면 아래 9칸)에 자동으로 생기는 "스킬 아이템"으로 씁니다.
+#      우클릭: 스킬 사용      Shift+우클릭: 같은 칸에 있는 다음 스킬로 바꾸기
+#    스킬 아이템은 버리거나 옮기거나 상자에 넣을 수 없고, 죽어도 떨어지지 않습니다.
+#  - 스킬은 플레이어에게만 효과가 있습니다. (몹에게는 효과 없음)
+#    같은 동아리원, OP, 안전 구역(config.yml 의 skills.safe-zones, 인증 대기소) 안의 사람에게는 공격/방해 스킬이 통하지 않고,
+#    안전 구역 안에서는 아무도 스킬을 쓸 수 없습니다.
+#
+#  [액티브 스킬 skills]  직접 써서 발동하는 스킬. 항목 하나가 스킬 하나입니다.
+#    (키)          스킬 ID. 영어 소문자와 _ 권장. 이 파일 안에서 겹치면 안 됩니다.
+#                  [주의] ID 를 바꾸면 플레이어가 고른 스킬 선택과 쿨타임이 초기화됩니다.
+#    name          스킬 이름 (아이템 이름으로 보입니다. 색상 코드 & 사용 가능)
+#    lore          스킬 설명 (아이템 설명, 여러 줄). 마나/쿨타임/해금 레벨 줄은 자동으로 붙습니다.
+#    material      스킬 아이템 모양 (마인크래프트 영어 이름, 대문자. 예: BLAZE_ROD, ENDER_PEARL)
+#                  [참고] 진주 던지기, 사과 먹기 같은 원래 기능은 막히고 스킬만 발동합니다.
+#    slot          핫바 칸 번호 4~8 (왼쪽부터 0번. 숫자키로는 5~9번 칸). 0~3번 칸은 무기/음식용으로 비워 둡니다.
+#                  여러 스킬이 같은 칸을 쓸 수 있고, Shift+우클릭으로 바꿔 가며 씁니다. (해금 레벨이 낮은 순서)
+#                  칸에 원래 있던 일반 아이템은 빈 칸으로 옮겨지고, 빈 칸이 없으면 발밑에 떨어집니다.
+#    unlock-level  이 레벨부터 핫바에 나타나고 쓸 수 있습니다. (1 이상)
+#    mana          한 번 쓸 때 드는 마나 (0 이상)
+#    cooldown      다시 쓸 수 있을 때까지 기다리는 시간(초). 스킬마다 따로 셉니다. (소수 가능, 예: 2.5)
+#    type          스킬 동작 이름. 코드에 연결되어 있으며 LOTTOL 담당 개발자가 알려 줍니다. (lottol_ 로 시작)
+#                  코드 없이 쓸 수 있는 공용 동작도 있습니다:
+#                    fireball    화염구 발사 (블록은 부서지지 않음)
+#                                  params: speed 날아가는 속도, radius 폭발 범위(블록),
+#                                          damage-base 피해량 + (지능 x damage-per-intel)
+#                    earthquake  주변을 여러 번 내려쳐 피해를 주고 위로 띄움
+#                                  params: radius 범위, pulses 횟수, interval-ticks 간격(20틱 = 1초),
+#                                          damage-base 피해량 + (힘 x damage-per-str), launch-height 띄우는 세기,
+#                                          sound 효과음 이름(대문자), sound-volume 크기
+#                    area_burst  주변에 한 번 폭발 피해
+#                                  params: radius 범위, damage-base 피해량 + (지능 x damage-per-intel),
+#                                          particle 파티클 이름, particle-count 개수, particle-spread 퍼짐,
+#                                          sound 효과음 이름, sound-volume 크기
+#                    heal        내 체력 회복 + 재생 효과
+#                                  params: heal-base 회복량 + (지능 x heal-per-intel),
+#                                          regen-seconds 재생 효과 시간(초, 0 이면 없음), regen-level 재생 단계
+#    params        type 이 읽는 수치 (피해량, 범위, 지속시간 등). 어떤 값을 쓰는지는 type 마다 다르며,
+#                  아래 각 스킬의 params 옆 주석에 적어 둡니다. 값을 빼먹으면 기본값을 쓰고 서버 콘솔에 경고가 나옵니다.
+#
+#  [패시브 passives]  항상 켜져 있는 효과. 항목 하나가 패시브 하나입니다.
+#    (키)          패시브 ID
+#    name, lore    이름, 설명
+#    unlock-level  이 레벨부터 적용 (생략하면 1)
+#    type          패시브 동작 이름 (LOTTOL 담당 개발자가 알려 줌)
+#    params        type 이 읽는 수치
+#
+#  [문구 messages]  이 동아리 스킬이 플레이어에게 보여 주는 문구. 키 이름은 담당 개발자가 정합니다.
+#    색상은 & + 글자, {이름} 은 게임이 값을 채우는 자리입니다. (messages.yml 과 같은 규칙)
+#    여러 동아리에 공통인 문구(쿨타임, 마나 부족 등)는 messages.yml 의 skill 항목에 있습니다.
+#
+#  예시 (맨 앞의 # 을 지우면 동작합니다. 들여쓰기는 스페이스 2칸씩)
+#    skills:
+#      fire_test:
+#        name: "&c시험용 화염구"
+#        lore:
+#          - "&7앞으로 화염구를 날립니다."
+#        material: BLAZE_ROD
+#        slot: 4
+#        unlock-level: 1
+#        mana: 20
+#        cooldown: 5
+#        type: fireball
+#        params:
+#          speed: 1.2
+#          radius: 2.5
+#          damage-base: 10
+#          damage-per-intel: 1
+#  LOTTOL 전용 type (이 파일에서 쓰는 동작, 수치는 각 스킬 params 옆 주석 참고)
+#    lottol_photosynthesis  나를 회복하고 재생 효과를 줌
+#    lottol_vampirism       잠깐 동안, 내가 플레이어에게 준 피해의 일부만큼 내 체력을 회복
+#    lottol_mitosis         나와 주변의 같은 동아리원을 회복하고 재생 효과를 줌
+#    lottol_regeneration    (패시브) 한동안 피해를 받지 않으면 몇 초마다 최대 체력의 일부를 회복
+# ============================================================
+
+skills:
+  photosynthesis:
+    name: "&a광합성"
+    lore:
+      - "&7빛을 받아 생명력을 회복하고"
+      - "&7잠시 재생 효과를 얻습니다."
+    material: OAK_SAPLING
+    slot: 5
+    unlock-level: 1
+    mana: 25
+    cooldown: 8
+    type: lottol_photosynthesis
+    params:
+      heal-base: 10              # 기본 회복량
+      heal-per-intel: 3          # 지능 1당 더해지는 회복량 (회복 = heal-base + 지능 x 이 값)
+      regen-seconds: 5           # 재생 효과 시간 (초, 0 이면 없음)
+      regen-level: 2             # 재생 효과 단계 (2 = 재생 II)
+      particle: HAPPY_VILLAGER   # 회복 파티클 이름 (영어 대문자)
+      particle-count: 20         # 파티클 개수
+      sound: BLOCK_AZALEA_LEAVES_PLACE  # 효과음
+      sound-volume: 1.0          # 효과음 크기
+
+  vampirism:
+    name: "&4흡혈"
+    lore:
+      - "&7잠깐 동안 플레이어에게 준 피해의 일부만큼"
+      - "&7내 생명력을 회복합니다."
+    material: FERMENTED_SPIDER_EYE
+    slot: 6
+    unlock-level: 10
+    mana: 35
+    cooldown: 20
+    type: lottol_vampirism
+    params:
+      duration-seconds: 6        # 흡혈이 유지되는 시간 (초)
+      lifesteal-ratio: 0.3       # 준 피해 중 회복하는 비율 (0.3 = 30%). 근접, 화살, 스킬 피해 모두. 몹에게 준 피해는 제외
+      sound: ENTITY_BAT_TAKEOFF  # 쓸 때 효과음
+      sound-volume: 1.0          # 효과음 크기
+
+  mitosis:
+    name: "&d세포 분열"
+    lore:
+      - "&7나와 주변의 같은 동아리원을 크게 회복하고"
+      - "&7재생 효과를 줍니다."
+    material: SLIME_BALL
+    slot: 7
+    unlock-level: 25
+    mana: 70
+    cooldown: 70
+    type: lottol_mitosis
+    params:
+      radius: 10                 # 같은 동아리원을 찾는 범위 (블록, 나 자신은 항상 포함)
+      heal-base: 20              # 한 명당 기본 회복량
+      heal-per-intel: 3          # 시전자 지능 1당 더해지는 회복량
+      regen-seconds: 8           # 재생 효과 시간 (초, 0 이면 없음)
+      regen-level: 2             # 재생 효과 단계 (2 = 재생 II)
+      particle: HEART            # 회복받은 사람 위에 뜨는 파티클 이름
+      particle-count: 8          # 파티클 개수
+      sound: BLOCK_SLIME_BLOCK_BREAK  # 효과음
+      sound-volume: 1.0          # 효과음 크기
+
+passives:
+  regeneration:
+    name: "&a재생"
+    lore:
+      - "&7한동안 피해를 받지 않으면"
+      - "&7조금씩 생명력이 차오릅니다."
+    unlock-level: 1
+    type: lottol_regeneration
+    params:
+      idle-seconds: 5            # 이 시간(초) 동안 아무 피해도 받지 않아야 회복 시작
+      interval-seconds: 3        # 회복 간격 (초, 정수)
+      heal-percent: 1            # 한 번에 회복하는 양 (최대 체력의 몇 %)
+      particle: HAPPY_VILLAGER   # 회복할 때 파티클 이름
+      particle-count: 3          # 파티클 개수
+
+messages:
+  photosynthesis-healed: "&a광합성으로 생명력을 {amount}만큼 회복했습니다."   # 광합성 (나에게). {amount} 실제 회복량
+  vampirism-start: "&4{seconds}초 동안 준 피해의 {percent}%만큼 회복합니다."   # 흡혈 시작 (나에게)
+  vampirism-heal: "&4흡혈 &c+{amount}"                                      # 흡혈로 회복할 때 (나에게, 액션바)
+  vampirism-end: "&7흡혈 효과가 끝났습니다."                                 # 흡혈 끝 (나에게)
+  mitosis-cast: "&d세포 분열! &7동아리원 {count}명과 함께 {amount}씩 회복했습니다."  # 세포 분열 (나에게). {count} 나를 뺀 인원
+  mitosis-received: "&d{caster}&7 의 세포 분열로 생명력을 {amount}만큼 회복했습니다."  # 세포 분열을 받은 동아리원에게
