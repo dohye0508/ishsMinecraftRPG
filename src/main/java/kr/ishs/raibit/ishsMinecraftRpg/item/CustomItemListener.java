@@ -138,6 +138,26 @@ public class CustomItemListener implements Listener {
         return true;
     }
 
+    /** 손에 든 커스텀 아이템의 남은 재사용 대기시간(초). 효과가 여럿이면 가장 긴 것, 대기 중이 아니면 0 */
+    public static int remainingCooldownSeconds(Player user) {
+        String id = CustomItems.getId(user.getInventory().getItemInMainHand());
+        if (id == null) return 0;
+        long now = System.currentTimeMillis();
+        int longest = 0;
+        List<ItemEffect> effects = CustomItems.getEffects(id);
+        for (int i = 0; i < effects.size(); i++) {
+            Long last = LAST_USED.get(user.getUniqueId() + ":" + id + ":" + i);
+            if (last != null) longest = Math.max(longest, remainingSeconds(last, now, effects.get(i).cooldownMs));
+        }
+        return longest;
+    }
+
+    /** 남은 시간을 초로 올림한다. 대기시간이 끝났으면 0 */
+    static int remainingSeconds(long lastUsedMs, long nowMs, long cooldownMs) {
+        long left = cooldownMs - (nowMs - lastUsedMs);
+        return left <= 0 ? 0 : (int) ((left + 999) / 1000);
+    }
+
     private void consumeOne(Player player, ItemStack item) {
         if (player.getGameMode() == GameMode.CREATIVE) return;
         if (item.getAmount() <= 1) {

@@ -98,6 +98,8 @@ stat:
   not-enough-points: "&c스탯 포인트가 부족합니다."
   # 화면 아래쪽에 항상 보이는 체력/마나 표시. {hp} {max-hp} {mp} {max-mp}
   actionbar: "&c❤ HP: {hp}/{max-hp}  &7|  &b🔮 MP: {mp}/{max-mp}"
+  # 손에 든 아이템이 재사용 대기 중일 때 위 줄 뒤에 이어서 보이는 글자. {seconds} 남은 초
+  actionbar-cooldown: "  &7|  &e재사용 {seconds}초"
 
 
 # ---- 로비 (/lobby) ----

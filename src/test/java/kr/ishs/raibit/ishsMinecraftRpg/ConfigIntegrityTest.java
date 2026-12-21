@@ -54,6 +54,7 @@ class ConfigIntegrityTest {
         put("stat.gui-hint", "click", "shift");
         put("stat.gui-info", "level", "exp", "exp-required", "points");
         put("stat.actionbar", "hp", "max-hp", "mp", "max-mp");
+        put("stat.actionbar-cooldown", "seconds");
         put("quest.entry", "name", "left");
         put("item.id-list", "ids");
         put("item.player-not-found", "player");

@@ -3,6 +3,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.stat;
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItemListener;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
 import net.md_5.bungee.api.ChatMessageType;
@@ -70,6 +71,9 @@ public class StatManager {
         String text = Messages.get("stat.actionbar",
                 "hp", (int) data.getCurrentHp(), "max-hp", (int) data.getMaxHp(),
                 "mp", (int) data.getCurrentMp(), "max-mp", (int) data.getMaxMp());
+        // 베드락에는 자바의 아이템 쿨타임 그림이 보이지 않으므로 글자로 보여 준다
+        int cooldown = CustomItemListener.remainingCooldownSeconds(player);
+        if (cooldown > 0) text += Messages.get("stat.actionbar-cooldown", "seconds", cooldown);
         player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(text));
     }
 
