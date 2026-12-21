@@ -65,10 +65,10 @@ class LibrarySecretTest {
             assertFalse(SchoolQuests.visible(offers, teacher, "WIN", true).isEmpty(), teacher);
         }
         assertEquals(
-                Set.of("legend_changbong", "legend_park"),
+                Set.of("library_page", "legend_changbong", "legend_park"),
                 results(SchoolQuests.visible(offers, "festival_librarian", "TNT", false)));
         assertEquals(
-                Set.of("legend_changbong", "legend_park", "legend_wisdom"),
+                Set.of("library_page", "legend_changbong", "legend_park", "legend_wisdom"),
                 results(SchoolQuests.visible(offers, "festival_librarian", "TNT", true)));
     }
 
@@ -157,5 +157,23 @@ class LibrarySecretTest {
             var error = assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(config), message);
             assertTrue(error.getMessage().contains(message), message + " / " + error.getMessage());
         }
+    }
+
+    @Test
+    void theSecretIsForgottenWhenANewRoundStarts() {
+        java.util.Map<Object, Object> stored = new java.util.HashMap<>();
+        var key = new org.bukkit.NamespacedKey("test", "library_secret");
+        var data = (org.bukkit.persistence.PersistentDataContainer) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[] {org.bukkit.persistence.PersistentDataContainer.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "has" -> stored.containsKey(args[0]);
+                    case "get" -> stored.get(args[0]);
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
+        assertFalse(SchoolQuests.learnedIn(data, key, 1));
+        stored.put(key, 1);
+        assertTrue(SchoolQuests.learnedIn(data, key, 1));
+        assertFalse(SchoolQuests.learnedIn(data, key, 2), "리허설에서 알아낸 비밀이 다음 경기로 이어지지 않는다");
     }
 }

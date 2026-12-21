@@ -56,25 +56,30 @@ public final class FestivalArena {
         refreshLibrary(world, settings, hintBook);
     }
 
-    static void refreshLibrary(World world, FestivalSettings settings, NamespacedKey hintBook) {
-        if (!(settings.library.block(world).getState() instanceof Lectern lectern)) return;
+    /**
+     * Puts the current {@code library-pages} on the lectern. Returns false when the lectern is missing
+     * or holds someone else's book, which is left alone.
+     */
+    static boolean refreshLibrary(World world, FestivalSettings settings, NamespacedKey hintBook) {
+        if (!(settings.library.block(world).getState() instanceof Lectern lectern)) return false;
         ItemStack existing = lectern.getInventory().getItem(0);
         ItemStack book = existing == null ? new ItemStack(Material.WRITTEN_BOOK) : existing.clone();
         if (book.getType() != Material.WRITTEN_BOOK
-                || !(book.getItemMeta() instanceof BookMeta meta)) return;
+                || !(book.getItemMeta() instanceof BookMeta meta)) return false;
         boolean marked = meta.getPersistentDataContainer().has(hintBook, PersistentDataType.BYTE);
         // Earlier festival builds identify their book by this author and title.
         if (existing != null
                 && !marked
                 && !(BOOK_AUTHOR.equals(meta.getAuthor()) && BOOK_TITLE.equals(meta.getTitle())))
-            return;
-        if (marked && meta.getPages().equals(settings.libraryPages)) return;
+            return false;
+        if (marked && meta.getPages().equals(settings.libraryPages)) return true;
         meta.setTitle(BOOK_TITLE);
         meta.setAuthor(BOOK_AUTHOR);
         meta.setPages(settings.libraryPages);
         meta.getPersistentDataContainer().set(hintBook, PersistentDataType.BYTE, (byte) 1);
         book.setItemMeta(meta);
         lectern.getInventory().setItem(0, book);
+        return true;
     }
 
     public static boolean ready(World world, FestivalSettings settings) {
