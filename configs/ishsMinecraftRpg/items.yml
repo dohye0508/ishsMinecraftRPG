@@ -472,3 +472,68 @@ items:
         actions:
           - {type: POTION, target: SELF, potion: JUMP_BOOST, seconds: 10, level: 2}
           - {type: POTION, target: SELF, potion: RESISTANCE, seconds: 10, level: 1}
+
+# ---- 곰솔제 학교 특수 자원 (festival-quests.yml 의 special-resources) ----
+# 야생에서는 나오지 않고, 학교 NPC 의뢰로만 받습니다. 동아리 특수 아이템과 전설 조각의 재료입니다.
+# 얻는 곳·쓰는 곳 설명은 festival-quests.yml 의 의뢰를 옮겨 적은 것이니, 의뢰를 바꾸면 여기도 같이 고쳐 주세요.
+# 재료 개수는 적지 않습니다. 정확한 재료와 개수는 NPC 의뢰 창에 festival-quests.yml 값 그대로 나옵니다.
+# 우클릭으로 먹거나 설치되거나 채워지는 재질(음식, 블록, 유리병, 양동이)은 쓰지 마세요. 아이템이 사라질 수 있습니다.
+#   설명 형식: 1줄 "학교 특수 자원" / &7 이야기 / &8 얻는 곳 / &8 쓰는 곳
+  school_ramen:
+    material: BOWL
+    name: "&e교실 라면"
+    lore:
+      - "학교 특수 자원"
+      - "&7야자실 냄비로 몰래 끓인 라면. 냄새가 복도 끝까지 간다."
+      - "&8얻는 곳: 야자실 라면 선배"
+      - "&8쓰는 곳: LOGIC 로지노 칩, 전설 조각"
+  pond_sample:
+    material: HEART_OF_THE_SEA
+    name: "&e연못 물 표본"
+    lore:
+      - "학교 특수 자원"
+      - "&7생태연못에서 뜬 물. 뭔가 헤엄치고 있다."
+      - "&8얻는 곳: 생태연못 지킴이"
+      - "&8쓰는 곳: QUASAR 양동이, TNT 녹물포션, LOTTOL 마이크로피펫, 전설 조각"
+  lab_report:
+    material: PAPER
+    name: "&e실험 보고서"
+    lore:
+      - "학교 특수 자원"
+      - "&7결과 정리까지 끝낸 보고서. 마감 직전에 제출했다."
+      - "&8얻는 곳: 화학실 조교"
+      - "&8쓰는 곳: WIN 블랙홀, QUASAR 관측 렌즈, TNT 두 아이템,"
+      - "&8PLUTONIUM 94번 원소, 전설 조각"
+  office_stamp:
+    material: BRICK
+    name: "&e교무실 결재 도장"
+    lore:
+      - "학교 특수 자원"
+      - "&7교감선생님이 쾅 찍어 준 결재 도장. 이게 있어야 다 통과된다."
+      - "&8얻는 곳: 교감선생님"
+      - "&8쓰는 곳: TNT 시한 화약, PLUTONIUM 두 아이템, LOTTOL 전국특상,"
+      - "&8전설 조각"
+  library_page:
+    material: BOOK
+    name: "&e도서관 낡은 책장"
+    lore:
+      - "학교 특수 자원"
+      - "&7지혜의 샘 서고에서 빌린 책장. 여백에 누군가 풀이를 적어 두었다."
+      - "&8얻는 곳: 지혜의 샘 사서"
+      - "&8쓰는 곳: PLUTONIUM 자율주행 자동차, LOGIC 파이, 전설 조각"
+  cat_pawprint:
+    material: RABBIT_FOOT
+    name: "&e인곽냥이 발도장"
+    lore:
+      - "학교 특수 자원"
+      - "&7생선을 받은 인곽냥이가 꾹 찍어 준 발도장. 한 사람에게 두 번까지."
+      - "&8얻는 곳: 인천과학고양이"
+      - "&8쓰는 곳: WIN 깡통, 전설 조각"
+  school_milk:
+    material: CLAY_BALL
+    name: "&e급식 우유"
+    lore:
+      - "학교 특수 자원"
+      - "&7급식실 일을 도와주고 받은 흰 우유. 아직 차갑다."
+      - "&8얻는 곳: 급식실 조리사님"
+      - "&8쓰는 곳: LOGIC 파이, 전설 조각"

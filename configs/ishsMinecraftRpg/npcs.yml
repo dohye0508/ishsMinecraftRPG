@@ -135,3 +135,28 @@ npcs:
     location: {x: 318.5, y: -61, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: park_jihye
+
+  # 학교 특수 자원 NPC. 좌표는 임시값입니다. 건축팀이 교실, 생태연못, 화학실, 급식실 자리로 옮겨 주세요. (/엔피씨 이동 [키])
+  ramen_senior:
+    name: "&f야자실 라면 선배"
+    location: {x: 296.5, y: -61, z: 168.5, yaw: 180}
+    look-at-player: true
+    conversation: ramen_senior
+
+  pond_keeper:
+    name: "&2생태연못 지킴이"
+    location: {x: 298.5, y: -61, z: 168.5, yaw: 180}
+    look-at-player: true
+    conversation: pond_keeper
+
+  lab_assistant:
+    name: "&b화학실 조교"
+    location: {x: 300.5, y: -61, z: 168.5, yaw: 180}
+    look-at-player: true
+    conversation: lab_assistant
+
+  cafeteria_cook:
+    name: "&6급식실 조리사님"
+    location: {x: 302.5, y: -61, z: 168.5, yaw: 180}
+    look-at-player: true
+    conversation: cafeteria_cook
