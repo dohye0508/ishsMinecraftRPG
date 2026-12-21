@@ -55,10 +55,26 @@ class FestivalRoundTest {
 
         FestivalMatch tied = running(dir.resolve("tied.yml"));
         assertTrue(tied.finish());
-        assertEquals(List.of("WIN", "QUASAR", "TNT", "PLUTONIUM", "LOGIC", "LOTTOL"), tied.winners(),
-                "아무도 공격하지 않았으면 여섯 동아리 모두 공동 1위");
-        assertTrue(tied.standings().stream().allMatch(s -> s.rank() == 1));
-        assertEquals("WIN, QUASAR, TNT, PLUTONIUM, LOGIC, LOTTOL", tied.winner());
+        assertEquals(List.of("WIN", "QUASAR", "TNT", "LOGIC"), tied.winners(),
+                "아무도 공격하지 않았으면 참가한 동아리 모두 공동 1위");
+        assertEquals("WIN, QUASAR, TNT, LOGIC", tied.winner());
+    }
+
+    @Test
+    void aClubNobodyJoinedNeverOutranksOneThatPlayed() {
+        FestivalMatch m = new FestivalMatch(dir.resolve("festival.yml"));
+        assertTrue(m.start(100, Map.of(win, "WIN", tnt, "TNT"), Map.of(), 0));
+        assertTrue(m.attack(tnt, "WIN", 5)); // WIN 95
+        assertTrue(m.attack(win, "TNT", Integer.MAX_VALUE)); // TNT 0, but its member is still in
+        assertTrue(m.finish());
+        assertEquals(List.of("WIN"), m.winners(), "공격받지 않은 빈 동아리의 거점(100)이 이기면 안 된다");
+        var rank = byTeam(m.standings());
+        assertEquals(2, rank.get("TNT").rank());
+        for (String empty : List.of("QUASAR", "PLUTONIUM", "LOGIC", "LOTTOL")) {
+            assertEquals(3, rank.get(empty).rank());
+            assertEquals(0, rank.get(empty).members());
+            assertEquals("참가자 없음", FestivalGame.describe(rank.get(empty)));
+        }
     }
 
     @Test
@@ -117,7 +133,7 @@ class FestivalRoundTest {
         restored.load();
         assertEquals(FestivalMatch.Phase.WAITING, restored.phase());
         assertEquals(2, restored.round());
-        assertTrue(restored.takeWipe(win));
+        assertEquals(Set.of(win), restored.takeWipes(List.of(win, UUID.randomUUID())));
         assertFalse(restored.takeWipe(win), "한 번만 비운다");
         assertFalse(restored.takeWipe(UUID.randomUUID()));
         assertTrue(restored.start(100, Map.of(quasar, "QUASAR"), Map.of(), 0), "초기화한 뒤 새 경기를 시작할 수 있다");

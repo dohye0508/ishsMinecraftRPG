@@ -20,8 +20,9 @@ public final class FestivalMatch {
         FINISHED
     }
 
-    /** One club's place when a round ends, or right now. Tied clubs share a rank. */
-    public record Standing(String team, int rank, boolean alive, int hp, int conquered, String conqueredBy) {}
+    /** One club's place when a round ends, or right now. Tied clubs share a rank. A club nobody joined has 0 members. */
+    public record Standing(
+            String team, int rank, int members, boolean alive, int hp, int conquered, String conqueredBy) {}
 
     private final Path file;
     private Phase phase = Phase.WAITING;
@@ -306,20 +307,23 @@ public final class FestivalMatch {
     }
 
     /**
-     * Clubs from first to last. Clubs still in the round come first, then more base health, then
-     * more bases conquered; among fallen bases, the one that held out longer ranks higher. Clubs
-     * equal on all of these share a rank.
+     * Clubs from first to last. A club nobody joined ranks below every club that played, however
+     * healthy its base. Then clubs still in the round come first, then more base health, then more
+     * bases conquered; among fallen bases, the one that held out longer ranks higher. Clubs equal on
+     * all of these share a rank.
      */
     public List<Standing> standings() {
         List<String> fell = new ArrayList<>(conquests.keySet());
         List<Standing> rows = new ArrayList<>();
         for (String team : TEAMS) {
             int conquered = (int) conquests.values().stream().filter(team::equals).count();
-            rows.add(new Standing(team, 0, alive(team), hp(team), conquered, conquests.get(team)));
+            int joined = Collections.frequency(teams.values(), team);
+            rows.add(new Standing(team, 0, joined, alive(team), hp(team), conquered, conquests.get(team)));
         }
         Comparator<Standing> order =
                 (a, b) -> {
-                    int c = Boolean.compare(b.alive(), a.alive());
+                    int c = Boolean.compare(b.members() > 0, a.members() > 0);
+                    if (c == 0) c = Boolean.compare(b.alive(), a.alive());
                     if (c == 0) c = Integer.compare(b.hp(), a.hp());
                     if (c == 0) c = Integer.compare(b.conquered(), a.conquered());
                     if (c == 0) c = Integer.compare(fell.indexOf(b.team()), fell.indexOf(a.team()));
@@ -330,7 +334,9 @@ public final class FestivalMatch {
         for (int i = 0; i < rows.size(); i++) {
             Standing s = rows.get(i);
             int rank = i > 0 && order.compare(rows.get(i - 1), s) == 0 ? ranked.get(i - 1).rank() : i + 1;
-            ranked.add(new Standing(s.team(), rank, s.alive(), s.hp(), s.conquered(), s.conqueredBy()));
+            ranked.add(
+                    new Standing(
+                            s.team(), rank, s.members(), s.alive(), s.hp(), s.conquered(), s.conqueredBy()));
         }
         return List.copyOf(ranked);
     }
@@ -370,9 +376,15 @@ public final class FestivalMatch {
 
     /** True once for a player listed by {@link #reset}: clear their items from the old round now. */
     public boolean takeWipe(UUID id) {
-        if (!wipe.contains(id)) return false;
-        update(next -> next.wipe.remove(id));
-        return true;
+        return !takeWipes(Set.of(id)).isEmpty();
+    }
+
+    /** {@link #takeWipe} for several players at once, saving only once. Returns those to clear now. */
+    Set<UUID> takeWipes(Collection<UUID> ids) {
+        Set<UUID> due = new HashSet<>(ids);
+        due.retainAll(wipe);
+        if (!due.isEmpty()) update(next -> next.wipe.removeAll(due));
+        return due;
     }
 
     private void update(Consumer<FestivalMatch> change) {

@@ -4,6 +4,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
 import kr.ishs.raibit.ishsMinecraftRpg.player.ClubScoreManager;
+import kr.ishs.raibit.ishsMinecraftRpg.player.ClubGUI;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
 
@@ -332,7 +333,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
         List<FestivalMatch.Standing> table = match.standings();
         Map<String, Integer> points = new LinkedHashMap<>();
         for (FestivalMatch.Standing s : table) {
-            int earned = points(s.rank());
+            int earned = points(s);
             points.put(s.team(), earned);
             if (earned > 0 && !ClubScoreManager.getInstance().addScore(s.team(), earned))
                 plugin.getLogger().warning("clubs.yml 에 " + s.team() + " 동아리가 없어 축제 점수를 더하지 못했습니다.");
@@ -341,8 +342,8 @@ public final class FestivalGame implements CommandExecutor, Listener {
         Bukkit.getScheduler().runTaskLater(plugin, () -> celebrate(table, points), 40L);
     }
 
-    private int points(int rank) {
-        return rank <= settings.rankPoints.size() ? settings.rankPoints.get(rank - 1) : 0;
+    private int points(FestivalMatch.Standing s) {
+        return s.members() > 0 && s.rank() <= settings.rankPoints.size() ? settings.rankPoints.get(s.rank() - 1) : 0;
     }
 
     private void celebrate(List<FestivalMatch.Standing> table, Map<String, Integer> points) {
@@ -419,6 +420,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
 
     /** "거점 85 · 정복 2", "LOGIC에게 함락 · 탈락" and so on. */
     static String describe(FestivalMatch.Standing s) {
+        if (s.members() == 0) return "참가자 없음";
         String base =
                 s.hp() > 0
                         ? "거점 " + s.hp()
@@ -498,7 +500,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
                         + (match.winner().isEmpty() ? "" : " · 우승 " + match.winner()));
         if (match.phase() == FestivalMatch.Phase.WAITING) return;
         for (FestivalMatch.Standing s : match.standings())
-            sender.sendMessage(standingLine(s, match.phase() == FestivalMatch.Phase.FINISHED ? points(s.rank()) : 0));
+            sender.sendMessage(standingLine(s, match.phase() == FestivalMatch.Phase.FINISHED ? points(s) : 0));
     }
 
     private void end(CommandSender sender) {
@@ -547,19 +549,24 @@ public final class FestivalGame implements CommandExecutor, Listener {
         recalls.clear();
         lastSecondsLeft = -1;
         match.reset();
-        int cleared = 0;
-        for (Player p : Bukkit.getOnlinePlayers())
-            if (match.takeWipe(p.getUniqueId())) {
-                clearForNewRound(p);
-                cleared++;
-            }
+        Set<UUID> cleared = match.takeWipes(Bukkit.getOnlinePlayers().stream().map(Player::getUniqueId).toList());
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (cleared.contains(p.getUniqueId())) clearForNewRound(p);
+            else offerClub(p);
+        }
         siege.refresh();
         Bukkit.broadcast(
                 Component.text(round + "번째 경기를 정리했습니다. 운영진이 새 경기를 시작할 때까지 기다려 주세요.", NamedTextColor.GOLD));
         sender.sendMessage(
-                "초기화했습니다. 접속 중인 참가자 " + cleared + "명을 정리했고, " + match.pendingWipes()
+                "초기화했습니다. 접속 중인 참가자 " + cleared.size() + "명을 정리했고, " + match.pendingWipes()
                         + "명은 다음 접속 때 정리합니다. 다리는 지금부터 치웁니다.");
         sweepBridges(sender);
+    }
+
+    /** Someone who first joined after the round had ended could not pick a club then; ask again. */
+    private void offerClub(Player p) {
+        PlayerData data = PlayerManager.getInstance().getPlayerData(p);
+        if (auth(p) && data != null && !data.hasClub()) ClubGUI.openClubGUI(p);
     }
 
     /** Leaves nothing from the previous round: items, quest progress, spectator mode. */
@@ -590,7 +597,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
         List<int[]> chunks = new ArrayList<>();
         for (int cx = area.minX() >> 4; cx <= area.maxX() >> 4; cx++)
             for (int cz = area.minZ() >> 4; cz <= area.maxZ() >> 4; cz++)
-                if (world.isChunkGenerated(cx, cz)) chunks.add(new int[] {cx, cz});
+                chunks.add(new int[] {cx, cz});
         String namespace = plugin.getName().toLowerCase(Locale.ROOT);
         sweep =
                 new BukkitRunnable() {
@@ -602,8 +609,12 @@ public final class FestivalGame implements CommandExecutor, Listener {
                             done("새 경기가 시작되어 다리 정리를 멈췄습니다. ");
                             return;
                         }
-                        for (int n = 0; n < 4 && next < chunks.size(); n++, next++) {
-                            Chunk chunk = world.getChunkAt(chunks.get(next)[0], chunks.get(next)[1]);
+                        // Both the check and the load may read the disk, so each has a limit per tick.
+                        for (int n = 0, checked = 0; n < 4 && checked < 16 && next < chunks.size(); next++, checked++) {
+                            int[] spot = chunks.get(next);
+                            if (!world.isChunkGenerated(spot[0], spot[1])) continue;
+                            n++;
+                            Chunk chunk = world.getChunkAt(spot[0], spot[1]);
                             PersistentDataContainer marks = chunk.getPersistentDataContainer();
                             for (NamespacedKey key : Set.copyOf(marks.getKeys())) {
                                 if (!key.getNamespace().equals(namespace) || !key.getKey().startsWith(FestivalRules.BRIDGE))
