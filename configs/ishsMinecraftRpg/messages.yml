@@ -277,7 +277,7 @@ tab:
 # ---- 동아리 스킬 (공통 문구) ----
 # 동아리마다 다른 문구는 skills/<동아리>.yml 의 messages 에 있습니다.
 # 쓸 수 있는 자리: {skill} 스킬 이름, {seconds} 초, {mana} 필요 마나, {current} 현재 마나,
-#                 {level} 해금 레벨, {club} 동아리 이름, {range} 사거리(블록), {amount} 회복량
+#                 {minutes} 해금 시각(경기 시작 뒤 분), {time} 남은 시간, {tier} 등급 이름, {club} 동아리 이름, {range} 사거리(블록), {amount} 회복량
 skill:
   cooldown: "&c{skill}&c 스킬은 {seconds}초 뒤에 다시 쓸 수 있습니다."
   no-mana: "&c마나가 부족합니다. &7(필요 {mana}, 현재 {current})"

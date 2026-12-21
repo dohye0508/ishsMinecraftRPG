@@ -91,7 +91,7 @@ cd ishsMinecraftRPG
 - [docs/기획팀_가이드.md](docs/기획팀_가이드.md) — 기획팀용: 설정 파일별 수정 방법, 아이템·NPC·퀘스트 추가
 - [docs/NPC_LIST.md](docs/NPC_LIST.md) — 현재 NPC 목록 (관리는 `npcs.yml`)
 - [docs/ITEM_LIST.md](docs/ITEM_LIST.md) — 커스텀 아이템 목록 및 지급 방법
-- [docs/SKILL_LIST.md](docs/SKILL_LIST.md) — 동아리별 스킬 목록 (칸, 해금 레벨, 마나, 쿨타임, 효과)
+- [docs/SKILL_LIST.md](docs/SKILL_LIST.md) — 동아리별 스킬 목록 (등급, 경기 시간 해금, 칸, 마나, 쿨타임, 피해 상한, 효과)
 - [docs/SKILL_FRAMEWORK.md](docs/SKILL_FRAMEWORK.md) — 개발자용: 동아리 스킬 프레임워크
 - [docs/TUTORIAL_GUIDE.md](docs/TUTORIAL_GUIDE.md) — 신입생 튜토리얼 가이드
 - [docs/WORLDVIEW.md](docs/WORLDVIEW.md) — 세계관/설정
