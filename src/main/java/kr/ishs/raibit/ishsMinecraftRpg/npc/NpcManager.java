@@ -10,6 +10,7 @@ import net.citizensnpcs.api.npc.NPC;
 import net.citizensnpcs.api.npc.NPCRegistry;
 import net.citizensnpcs.api.trait.trait.MobType;
 import net.citizensnpcs.trait.LookClose;
+import net.citizensnpcs.trait.SneakTrait;
 import net.citizensnpcs.trait.SkinTrait;
 import net.citizensnpcs.trait.versioned.CatTrait;
 import org.bukkit.Bukkit;
@@ -108,6 +109,10 @@ public final class NpcManager {
 
             npc.getOrAddTrait(LookClose.class).lookClose(def.lookAtPlayer);
             if (def.type == EntityType.PLAYER) applySkin(npc, def);
+            // 웅크린 자세는 사람 NPC 에만. 껐을 때 되돌릴 수 있게 이미 붙은 경우에도 값을 맞춘다
+            if (def.sneaking || npc.hasTrait(SneakTrait.class)) {
+                npc.getOrAddTrait(SneakTrait.class).setSneaking(def.sneaking && def.type == EntityType.PLAYER);
+            }
             if (def.type == EntityType.CAT) applyCat(npc, def);
             ids.put(def.key, npc.getId());
             } catch (RuntimeException e) {

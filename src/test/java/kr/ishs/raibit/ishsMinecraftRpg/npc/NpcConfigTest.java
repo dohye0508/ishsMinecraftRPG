@@ -114,6 +114,7 @@ class NpcConfigTest {
         assertEquals("SIAMESE", npcs.get("cat").variant);
         assertTrue(npcs.get("cat").sitting);
         assertFalse(npcs.get("person").sitting);
+        assertFalse(npcs.get("person").sneaking, "sneaking 기본값은 false");
     }
 
     @Test
@@ -129,6 +130,17 @@ class NpcConfigTest {
                 """), null);
         assertEquals(org.bukkit.entity.EntityType.PLAYER, npcs.get("typo").type);
         assertEquals(org.bukkit.entity.EntityType.PLAYER, npcs.get("arrow").type, "살아 있는 생물이 아니면 쓸 수 없다");
+    }
+
+    @Test
+    void sneakingIsRead() {
+        Map<String, NpcConfig.Npc> npcs = NpcConfig.parse(yaml("""
+                npcs:
+                  short_teacher:
+                    sneaking: true
+                    location: {x: 1, y: 2, z: 3}
+                """), null);
+        assertTrue(npcs.get("short_teacher").sneaking);
     }
 
     // ---- 직접 만든 스킨 (skin-texture / skin-signature)

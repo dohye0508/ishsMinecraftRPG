@@ -22,6 +22,7 @@
 #                   (docs/기획팀_가이드.md 의 "직접 그린 스킨" 참고. 교장/교감선생님이 예시)
 #    variant        type 이 CAT 일 때 고양이 무늬: TABBY, BLACK, RED, SIAMESE, BRITISH_SHORTHAIR, CALICO, PERSIAN, RAGDOLL, WHITE, JELLIE, ALL_BLACK
 #    sitting        true면 앉은 자세 (고양이 등, 기본 false)
+#    sneaking       true면 웅크린 자세 (사람 NPC, 기본 false). 크기는 그대로 두고 키만 낮아 보입니다. 이름표가 흐려지고 벽 너머로는 보이지 않습니다.
 #    world          NPC가 있는 월드 이름. 없으면 기본 월드(오버월드)
 #    location       x, y, z 좌표와 바라보는 방향 yaw (0 남쪽, 90 서쪽, 180 북쪽, 270 동쪽)
 #    look-at-player true면 가까이 온 플레이어를 바라봄 (기본 true)
@@ -51,6 +52,7 @@ npcs:
     name: "&e교감선생님"
     skin-texture: "ewogICJ0aW1lc3RhbXAiIDogMTc5NzgxNzA2ODM4MCwKICAicHJvZmlsZUlkIiA6ICJlZmI1ZWQ2YjVjOTU0ODBlYWFmMjAyZDIxOWVmNjBjNSIsCiAgInByb2ZpbGVOYW1lIiA6ICJNaWtlSHdhazAwMSIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9mMzI1MjA1NzdlY2FmNDg3ZWY3Y2JkYTI4YjVmMzY3YzRlNDUwODNkMzYyZGNhZDg2MDgxNGU1MzFiMDRhOWU3IgogICAgfQogIH0KfQ=="
     skin-signature: "VWc9PqcmdaO53GgP+k2TzBNbX7dFQLb/4+DUndJb6R3tiNvV9yeTZzHGfksQoCAxC+f1KX2Bc5POSjeVauINYLhTsb+1WVIKzN/kEF7oBqtSUrod+ulN/5F2kdTzYjZCTKLlZraFtTbzQB6EKUM7V7CfYOr/PD1Ozz4+Tgp89mG+sAelbbv0/DBs/6GO2hxC6zDFIInx/JoHjUnftQ8NOk8sYvdSTFXyTvLnCWI4WUpfmfEYlc6oSrUEO7YhgC+HeyktLDGTSJ+TxVkKp55RBxUxWn5oBh5TGh61phsWyDyS79t9rOF2p5MQDDrWX8h1yO4la4m6AVvd+VIFgw4m166YI5/ghTnzzYrnIH9pnfQAnuK/MEkyxF6WD9Ib9seYa+UHWGNcbasydlquKJwZ3D2m7vAqqQylbeHU8Zw/Gkm3n2lUAXuwzeKOyrzPDwi0UvUZvLsux3SwgDtEytwW5YV+tB3pBfEduvWvVRBNIAvOIj5YfYdnWF7Uw0mNy3ROpaeAnScnkZFC1IFWP1Dkgu+CSkW0TF8i5GEaYMfmPNCnH8x9AdWFgfqnkWqiaYxhccnypDGNY1AH5sYiiximwKfanmeuKRdnpEM7Zhq9kIAbubNgB7XoBwJDBrAKgIXw5eGs5siB+L44YDlBxSBstNmXRCRSaC93jk7jfGaDnww="
+    sneaking: true
     location: {x: 309.5, y: -61, z: 160.5, yaw: 0}
     look-at-player: true
     conversation: vice_principal

@@ -29,6 +29,7 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 
 - 대부분의 NPC는 `skin`에 적은 마인크래프트 닉네임의 스킨을 씁니다. (없으면 기본 모습)
 - `principal`(교장선생님)과 `vice_principal`(교감선생님)은 직접 그린 스킨을 씁니다. 원본 PNG와 생성 스크립트는 [`tools/npc-skins/`](../tools/npc-skins/)에 있고, `npcs.yml`에는 Mojang 서명 값(`skin-texture`, `skin-signature`)이 적혀 있습니다.
+- `vice_principal`은 웅크린 자세(`sneaking: true`)로 서 있어 다른 NPC보다 키가 낮습니다.
 - 다른 NPC에 직접 그린 스킨을 넣는 방법은 [기획팀_가이드.md](기획팀_가이드.md)의 "직접 그린 스킨 쓰기"를 참고합니다.
 
 ## 삭제된 NPC

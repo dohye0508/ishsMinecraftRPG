@@ -1,9 +1,9 @@
 """스킨 PNG 를 조립된 사람 모양으로 그려 미리보기 이미지를 만든다. (게임 없이 눈으로 확인하는 용도)
 
-실행: python -I tools/npc-skins/render_preview.py <출력.png> <스킨.png> [스킨2.png ...]
+실행: python -I tools/npc-skins/render_preview.py [--pose=crouch] <출력.png> <스킨.png> [스킨2.png ...]
 필요: Pillow
 
-스킨마다 두 줄: 정면, 3/4 앞, 뒷면, 3/4 뒤, 게임에서 몇 칸 떨어져 본 크기, 펼친 텍스처 /
+스킨마다 두 줄: 정면, 3/4 앞, 옆, 뒷면, 3/4 뒤, 게임에서 몇 칸 떨어져 본 크기, 펼친 텍스처 /
 머리 확대(정면, 양쪽 3/4)와 중간 크기 정면.
 바깥 레이어는 마인크래프트처럼 조금 부풀려(머리 0.5, 나머지 0.25 픽셀) 그린다.
 """
@@ -13,16 +13,31 @@ import sys
 
 from PIL import Image, ImageDraw
 
-# (스킨 부위 UV, 바깥 레이어 UV, 상자 최소 좌표, 크기 w h d, 바깥 레이어 부풀림)
-# 좌표: X 는 화면 오른쪽(캐릭터의 왼쪽), Y 는 위, Z 는 앞(보는 사람 쪽)
+# (이름, 스킨 부위 UV, 바깥 레이어 UV, 관절 기준 상자 최소 좌표, 크기 w h d, 바깥 레이어 부풀림)
+# 좌표: X 는 화면 오른쪽(캐릭터의 왼쪽), Y 는 위, Z 는 앞(보는 사람 쪽). 발바닥이 Y=0.
 BOXES = [
-    ((0, 0), (32, 0), (0, 24, -2), (8, 8, 8), 0.5),      # 머리
-    ((16, 16), (16, 32), (0, 12, 0), (8, 12, 4), 0.25),  # 몸
-    ((40, 16), (40, 32), (-4, 12, 0), (4, 12, 4), 0.25),  # 오른팔
-    ((32, 48), (48, 48), (8, 12, 0), (4, 12, 4), 0.25),  # 왼팔
-    ((0, 16), (0, 32), (0, 0, 0), (4, 12, 4), 0.25),     # 오른다리
-    ((16, 48), (0, 48), (4, 0, 0), (4, 12, 4), 0.25),    # 왼다리
+    ("head", (0, 0), (32, 0), (-4, 0, -4), (8, 8, 8), 0.5),
+    ("body", (16, 16), (16, 32), (-4, -12, -2), (8, 12, 4), 0.25),
+    ("right_arm", (40, 16), (40, 32), (-3, -10, -2), (4, 12, 4), 0.25),
+    ("left_arm", (32, 48), (48, 48), (-1, -10, -2), (4, 12, 4), 0.25),
+    ("right_leg", (0, 16), (0, 32), (-2, -12, -2), (4, 12, 4), 0.25),
+    ("left_leg", (16, 48), (0, 48), (-2, -12, -2), (4, 12, 4), 0.25),
 ]
+
+# 자세별 관절 위치와 앞으로 숙인 각도(라디안). 마인크래프트 HumanoidModel 의 값을 옮겼다.
+POSES = {
+    "stand": {
+        "head": ((0, 24, 0), 0), "body": ((0, 24, 0), 0),
+        "right_arm": ((-5, 22, 0), 0), "left_arm": ((5, 22, 0), 0),
+        "right_leg": ((-1.9, 12, 0), 0), "left_leg": ((1.9, 12, 0), 0),
+    },
+    # 웅크리기(Shift): 머리와 몸이 내려오고 몸이 앞으로 숙여지며, 다리는 뒤로 빠진다
+    "crouch": {
+        "head": ((0, 19.8, 0), 0), "body": ((0, 20.8, 0), 0.5),
+        "right_arm": ((-5, 18.8, 0), 0.4), "left_arm": ((5, 18.8, 0), 0.4),
+        "right_leg": ((-1.9, 12, -4), 0), "left_leg": ((1.9, 12, -4), 0),
+    },
+}
 
 SHADE = {"top": 1.0, "front": 0.93, "right": 0.8, "left": 0.8, "back": 0.86, "bottom": 0.62}
 NORMAL = {"top": (0, 1, 0), "bottom": (0, -1, 0), "right": (-1, 0, 0), "left": (1, 0, 0),
@@ -58,15 +73,28 @@ def rotate(p, yaw, pitch):
     return x, y, z
 
 
-def render(skin, yaw_deg, pitch_deg, scale, bg=(0, 0, 0, 0), boxes=BOXES):
+def lean(p, angle):
+    """관절을 기준으로 앞으로 숙인다 (머리 쪽이 앞으로, 아래쪽이 뒤로)."""
+    x, y, z = p
+    c, s = math.cos(angle), math.sin(angle)
+    return x, y * c - z * s, y * s + z * c
+
+
+def render(skin, yaw_deg, pitch_deg, scale, bg=(0, 0, 0, 0), boxes=BOXES, pose="stand"):
     yaw, pitch = math.radians(yaw_deg), math.radians(pitch_deg)
     quads = []
-    for base_uv, over_uv, (bx, by, bz), (w, h, d), inflate in boxes:
+    for name, base_uv, over_uv, (bx, by, bz), (w, h, d), inflate in boxes:
+        (px, py, pz), angle = POSES[pose][name]
+
+        def place(p):
+            x, y, z = lean(p, angle)
+            return rotate((x + px, y + py, z + pz), yaw, pitch)
+
         for uv, inf in ((base_uv, 0.0), (over_uv, inflate)):
             x0, y0, z0 = bx - inf, by - inf, bz - inf
             x1, y1, z1 = bx + w + inf, by + h + inf, bz + d + inf
             for face, (fx, fy, fw, fh) in face_uv(uv[0], uv[1], w, h, d).items():
-                n = rotate(NORMAL[face], yaw, pitch)
+                n = rotate(lean(NORMAL[face], angle), yaw, pitch)
                 if n[2] <= 1e-6:
                     continue
                 o, du, dv = face_frame(face, x0, y0, z0, x1, y1, z1)
@@ -78,7 +106,7 @@ def render(skin, yaw_deg, pitch_deg, scale, bg=(0, 0, 0, 0), boxes=BOXES):
                         corners = []
                         for ci, cj in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)):
                             p = tuple(o[k] + du[k] * ci / fw + dv[k] * cj / fh for k in range(3))
-                            corners.append(rotate(p, yaw, pitch))
+                            corners.append(place(p))
                         depth = sum(c[2] for c in corners) / 4 + (0.01 if inf else 0)
                         s = SHADE[face]
                         quads.append((depth, corners, (int(r * s), int(g * s), int(b * s), 255)))
@@ -96,15 +124,17 @@ def render(skin, yaw_deg, pitch_deg, scale, bg=(0, 0, 0, 0), boxes=BOXES):
     return img
 
 
-def sheet(paths, out):
+def sheet(paths, out, pose="stand"):
     bg = (196, 214, 232, 255)
     rows = []
     for p in paths:
         skin = Image.open(p).convert("RGBA")
-        views = [render(skin, 0, 0, 10), render(skin, 35, 18, 10), render(skin, 180, 0, 10),
-                 render(skin, 215, 18, 10), render(skin, 25, 10, 3), skin.resize((256, 256), Image.NEAREST)]
+        views = [render(skin, 0, 0, 10, pose=pose), render(skin, 35, 18, 10, pose=pose),
+                 render(skin, 90, 0, 10, pose=pose), render(skin, 180, 0, 10, pose=pose),
+                 render(skin, 215, 18, 10, pose=pose), render(skin, 25, 10, 3, pose=pose),
+                 skin.resize((256, 256), Image.NEAREST)]
         rows.append([render(skin, 0, 0, 28, boxes=BOXES[:1]), render(skin, 30, 15, 28, boxes=BOXES[:1]),
-                     render(skin, -30, 15, 28, boxes=BOXES[:1]), render(skin, 0, 0, 6)])
+                     render(skin, -30, 15, 28, boxes=BOXES[:1]), render(skin, 0, 0, 6, pose=pose)])
         rows.append(views)
     gap = 24
     width = max(sum(v.width for v in r) + gap * (len(r) + 1) for r in rows)
@@ -123,4 +153,8 @@ def sheet(paths, out):
 
 
 if __name__ == "__main__":
-    sheet(sys.argv[2:], sys.argv[1])
+    args = sys.argv[1:]
+    chosen = "stand"
+    if args and args[0].startswith("--pose="):
+        chosen = args.pop(0).split("=", 1)[1]
+    sheet(args[1:], args[0], chosen)
