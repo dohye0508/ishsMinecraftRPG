@@ -36,6 +36,7 @@ public final class NpcConfig {
         public final String variant;       // 형태별 세부 종류 (CAT 의 무늬 등). 비어 있으면 지정 없음
         public final boolean sitting;      // 앉아 있는 자세 (CAT 등)
         public final boolean sneaking;     // 웅크린 자세 (PLAYER). 크기는 그대로, 키만 낮아진다
+        public final boolean viceModel;    // 교감선생님 전용 작고 넓은 모형. 켜지면 웅크림 대신 쓴다
         public final String world;         // 비어 있으면 기본 월드
         public final double x, y, z;
         public final float yaw, pitch;
@@ -43,7 +44,7 @@ public final class NpcConfig {
         public final String conversation;  // BetonQuest 대화 이름 (conversations/<이름>.yml)
 
         Npc(String key, String name, EntityType type, String skin, String skinTexture, String skinSignature,
-            String variant, boolean sitting, boolean sneaking, String world,
+            String variant, boolean sitting, boolean sneaking, boolean viceModel, String world,
             double x, double y, double z, float yaw, float pitch, boolean lookAtPlayer, String conversation) {
             this.key = key;
             this.name = name;
@@ -54,6 +55,7 @@ public final class NpcConfig {
             this.variant = variant;
             this.sitting = sitting;
             this.sneaking = sneaking;
+            this.viceModel = viceModel;
             this.world = world;
             this.x = x;
             this.y = y;
@@ -101,16 +103,23 @@ public final class NpcConfig {
                 continue;
             }
             String[] custom = parseCustomSkin(s, key, log);
+            EntityType type = parseType(s.getString("type", "PLAYER"), key, log);
+            String model = s.getString("model", "");
+            boolean viceModel = model.equals("vice_principal") && type == EntityType.PLAYER && !custom[0].isEmpty();
+            if (!model.isEmpty() && !viceModel && log != null) {
+                log.warning("[npcs.yml] '" + key + "' 의 model을 쓸 수 없어 기본 체형으로 표시합니다. (vice_principal, PLAYER, 직접 그린 스킨 필요)");
+            }
             out.put(key, new Npc(
                     key,
                     s.getString("name", key),
-                    parseType(s.getString("type", "PLAYER"), key, log),
+                    type,
                     s.getString("skin", ""),
                     custom[0],
                     custom[1],
                     s.getString("variant", ""),
                     s.getBoolean("sitting", false),
-                    s.getBoolean("sneaking", false),
+                    !viceModel && s.getBoolean("sneaking", false),
+                    viceModel,
                     s.getString("world", ""),
                     s.getDouble("location.x") + ox,
                     s.getDouble("location.y") + oy,

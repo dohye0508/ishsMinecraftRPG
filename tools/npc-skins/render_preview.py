@@ -1,6 +1,6 @@
 """스킨 PNG 를 조립된 사람 모양으로 그려 미리보기 이미지를 만든다. (게임 없이 눈으로 확인하는 용도)
 
-실행: python -I tools/npc-skins/render_preview.py [--pose=crouch] <출력.png> <스킨.png> [스킨2.png ...]
+실행: python -I tools/npc-skins/render_preview.py [--pose=crouch|compact] <출력.png> <스킨.png> [스킨2.png ...]
 필요: Pillow
 
 스킨마다 두 줄: 정면, 3/4 앞, 옆, 뒷면, 3/4 뒤, 게임에서 몇 칸 떨어져 본 크기, 펼친 텍스처 /
@@ -8,8 +8,10 @@
 바깥 레이어는 마인크래프트처럼 조금 부풀려(머리 0.5, 나머지 0.25 픽셀) 그린다.
 """
 
+import json
 import math
 import sys
+from pathlib import Path
 
 from PIL import Image, ImageDraw
 
@@ -80,27 +82,63 @@ def lean(p, angle):
     return x, y * c - z * s, y * s + z * c
 
 
+def compact_specs():
+    """여섯 개의 머리 큐브로 만드는 교감 모형의 중심 좌표와 크기."""
+    path = Path(__file__).resolve().parents[2] / "src/main/resources/vice-model.json"
+    model = json.loads(path.read_text(encoding="utf-8"))
+    ax, *arm = model["arm"]
+    lx, *leg = model["leg"]
+    return {
+        "head": ("head", model["head"]),
+        "body": ("body", model["body"]),
+        "right_arm": ("arm", (-ax, *arm)),
+        "left_arm": ("arm", (ax, *arm)),
+        "right_leg": ("leg", (-lx, *leg)),
+        "left_leg": ("leg", (lx, *leg)),
+    }
+
+
 def render(skin, yaw_deg, pitch_deg, scale, bg=(0, 0, 0, 0), boxes=BOXES, pose="stand"):
     yaw, pitch = math.radians(yaw_deg), math.radians(pitch_deg)
     quads = []
+    compact = pose == "compact"
+    specs = compact_specs() if compact else None
     for name, base_uv, over_uv, (bx, by, bz), (w, h, d), inflate in boxes:
-        (px, py, pz), angle = POSES[pose][name]
+        if compact:
+            tex_part, (px, py, pz, width, height, part_depth) = specs[name]
+            tex = skin[tex_part]
+            uv_pairs = (((0, 0), 0.0), ((32, 0), 0.25))
+            uw = uh = ud = 8
+            angle = 0
 
-        def place(p):
-            x, y, z = lean(p, angle)
-            return rotate((x + px, y + py, z + pz), yaw, pitch)
+            def place(p):
+                x, y, z = p
+                return rotate((px + x * width / 8, py + (y - 4) * height / 8, pz + z * part_depth / 8), yaw, pitch)
+        else:
+            tex = skin
+            (px, py, pz), angle = POSES[pose][name]
+            uv_pairs = ((base_uv, 0.0), (over_uv, inflate))
+            uw, uh, ud = w, h, d
 
-        for uv, inf in ((base_uv, 0.0), (over_uv, inflate)):
-            x0, y0, z0 = bx - inf, by - inf, bz - inf
-            x1, y1, z1 = bx + w + inf, by + h + inf, bz + d + inf
-            for face, (fx, fy, fw, fh) in face_uv(uv[0], uv[1], w, h, d).items():
+            def place(p):
+                x, y, z = lean(p, angle)
+                return rotate((x + px, y + py, z + pz), yaw, pitch)
+
+        for uv, inf in uv_pairs:
+            if compact:
+                x0, y0, z0 = -4 - inf, -inf, -4 - inf
+                x1, y1, z1 = 4 + inf, 8 + inf, 4 + inf
+            else:
+                x0, y0, z0 = bx - inf, by - inf, bz - inf
+                x1, y1, z1 = bx + w + inf, by + h + inf, bz + d + inf
+            for face, (fx, fy, fw, fh) in face_uv(uv[0], uv[1], uw, uh, ud).items():
                 n = rotate(lean(NORMAL[face], angle), yaw, pitch)
                 if n[2] <= 1e-6:
                     continue
                 o, du, dv = face_frame(face, x0, y0, z0, x1, y1, z1)
                 for j in range(fh):
                     for i in range(fw):
-                        r, g, b, a = skin.getpixel((fx + i, fy + j))
+                        r, g, b, a = tex.getpixel((fx + i, fy + j))
                         if a < 128:
                             continue
                         corners = []
@@ -124,17 +162,33 @@ def render(skin, yaw_deg, pitch_deg, scale, bg=(0, 0, 0, 0), boxes=BOXES, pose="
     return img
 
 
+def compact_skin(path):
+    """교감 머리 스킨과 같은 폴더의 몸통 부품 스킨을 읽는다."""
+    path = Path(path)
+    def open_part(name):
+        return Image.open(path.with_name(name)).convert("RGBA")
+    return {
+        "head": Image.open(path).convert("RGBA"),
+        "body": open_part("vice_body.png"),
+        "arm": open_part("vice_arm.png"),
+        "leg": open_part("vice_leg.png"),
+    }
+
+
 def sheet(paths, out, pose="stand"):
     bg = (196, 214, 232, 255)
     rows = []
     for p in paths:
-        skin = Image.open(p).convert("RGBA")
+        skin = compact_skin(p) if pose == "compact" else Image.open(p).convert("RGBA")
+        flat = skin["head"] if isinstance(skin, dict) else skin
         views = [render(skin, 0, 0, 10, pose=pose), render(skin, 35, 18, 10, pose=pose),
                  render(skin, 90, 0, 10, pose=pose), render(skin, 180, 0, 10, pose=pose),
                  render(skin, 215, 18, 10, pose=pose), render(skin, 25, 10, 3, pose=pose),
-                 skin.resize((256, 256), Image.NEAREST)]
-        rows.append([render(skin, 0, 0, 28, boxes=BOXES[:1]), render(skin, 30, 15, 28, boxes=BOXES[:1]),
-                     render(skin, -30, 15, 28, boxes=BOXES[:1]), render(skin, 0, 0, 6, pose=pose)])
+                 flat.resize((256, 256), Image.NEAREST)]
+        rows.append([render(skin, 0, 0, 28, boxes=BOXES[:1], pose=pose),
+                     render(skin, 30, 15, 28, boxes=BOXES[:1], pose=pose),
+                     render(skin, -30, 15, 28, boxes=BOXES[:1], pose=pose),
+                     render(skin, 0, 0, 6, pose=pose)])
         rows.append(views)
     gap = 24
     width = max(sum(v.width for v in r) + gap * (len(r) + 1) for r in rows)

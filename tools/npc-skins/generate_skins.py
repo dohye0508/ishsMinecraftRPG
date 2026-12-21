@@ -123,9 +123,10 @@ PALETTES = {
     "vice_principal": {
         "x": (16, 14, 14), "h": (30, 27, 26), "H": (46, 42, 40), "k": (72, 66, 62),
         "S": (243, 210, 184), "s": (229, 189, 160), "d": (207, 162, 133), "D": (175, 129, 104),
-        "w": (218, 208, 198), "e": (46, 32, 28), "b": (40, 33, 30),
-        "m": (210, 152, 130), "M": (184, 120, 104),
-        "g": (118, 84, 74), "G": (146, 106, 92),
+        "r": (181, 116, 91),
+        "w": (250, 237, 214), "e": (54, 37, 21), "b": (40, 33, 30),
+        "m": (210, 152, 130), "M": (151, 87, 73),
+        "g": (101, 79, 66), "G": (164, 132, 105),
         "j": (50, 48, 48), "J": (68, 65, 65), "q": (35, 33, 33), "K": (24, 22, 22),
         "c": (84, 84, 90), "C": (64, 64, 70), "v": (104, 104, 110),
         "p": (44, 43, 46), "P": (31, 30, 33), "o": (24, 22, 22), "O": (52, 47, 44),
@@ -176,24 +177,24 @@ HEADS = {
     #       둥글고 넓은 얼굴, 온화한 표정
     "vice_principal": {
         "front": [
-            "h h h h h h h h",
-            "h h H h h h h h",
-            "h H h h s S S h",
-            "d b b s s b b d",
-            "s w e s s e w s",
-            "d S s S d s S d",
-            "d s d M M d s d",
-            "d s s S S s s d",
+            "hhhhhhhh",
+            "hHhhsssh",
+            "dbbSSbbd",
+            "sweSSews",
+            "sSSddSSs",
+            "msrssrsm",
+            "dsMMMMsd",
+            "DdsSSsdD",
         ],
         "hat_front": [
-            "h h H H h h h h",
-            "h H k H h h H h",
-            "h k H h . . . .",
-            ". g g . . g g .",
-            "g . . g g . . g",
-            ". G G . . G G .",
-            ". . . . . . . .",
-            ". . . . . . . .",
+            "hhHHhhhh",
+            "hHkHhhHh",
+            ".gg..gg.",
+            "g..gg..g",
+            ".GG..GG.",
+            "sS....Ss",
+            ".s....s.",
+            "........",
         ],
         # 가르마(5열)에서 캐릭터 오른쪽(왼쪽 열)으로 넘긴 결
         "hat_top": [
@@ -235,11 +236,11 @@ HAT_RIGHT = {
     "vice_principal": [
         "h h H H h H H h",
         "h H h h H h H h",
-        "h H h h H h h .",
-        "h h h H . g g g",
+        "h H h h H g g g",
+        "h h h H . . . .",
         "h h . . . . . .",
-        "h . . . . . . .",
-        ". . . . . . . .",
+        "h . . . . . s s",
+        ". . . . . . . s",
         ". . . . . . . .",
     ],
 }
@@ -279,6 +280,126 @@ BODY_FRONT = [
     "j j j j q j j j",
     "q j j q q j j q",
 ]
+# 교감의 작은 몸통 앞면: 라펠이 넓고 단추가 안쪽에 들어간 재킷
+VICE_FRONT = [
+    "qJvccvJq",
+    "jJvccvJj",
+    "jJccccJj",
+    "jjJccJjj",
+    "jjJCCJjj",
+    "jjjJqjjj",
+    "jJJjKJJj",
+    "jJjjqjJj",
+    "jjjjqjjj",
+    "qqjjKjqq",
+    "jjjjqjjj",
+    "qjjqqjjq",
+]
+
+# 머리 크기 텍스처에 실린 각 몸통 부품의 앞면
+MODEL_FRONTS = {
+    "body": [
+        "qJvccvJq",
+        "jJccccJj",
+        "jjJccJjj",
+        "jJJCCJJj",
+        "jJjJKjJj",
+        "jJJjqJJj",
+        "qqjjKjqq",
+        "qjjqqjjq",
+    ],
+    "arm": [
+        "jJJJJJJj",
+        "qjjjjjjq",
+        "qjJjjJjq",
+        "qjjjjjjq",
+        "qjjjjjjq",
+        "qqqqqqqq",
+        "CccccccC",
+        "dssSSssd",
+    ],
+    "leg": [
+        "PppppppP",
+        "PppppppP",
+        "PppppppP",
+        "PppppppP",
+        "PppppppP",
+        "PPppppPP",
+        "oooooooo",
+        "oOOooOOo",
+    ],
+}
+
+# 앞면의 소매·소맷부리·손과 바지·신발 높이에 맞춘 부품별 옆면과 뒷면
+MODEL_VERTICALS = {
+    "body": {
+        "side": [
+            "qjjjjjjj",
+            "qjjjjjjj",
+            "qjjjjjjj",
+            "qjjjjjjj",
+            "qjjjjjjj",
+            "qjjjjjjj",
+            "qqjjjjqq",
+            "qqqqqqqq",
+        ],
+        "back": [
+            "qJJJJJJq",
+            "jjjjjjjj",
+            "jJjjjjJj",
+            "jjjjjjjj",
+            "jjjqqjjj",
+            "jjjqqjjj",
+            "qjjqqjjq",
+            "qjjqqjjq",
+        ],
+    },
+    "arm": {
+        "side": [
+            "jJJJJJJj",
+            "qjjjjjjj",
+            "qjJjjJjj",
+            "qjjjjjjj",
+            "qjjjjjjj",
+            "qqqqqqqq",
+            "Cccccccc",
+            "dssssssd",
+        ],
+        "back": [
+            "jJJJJJJj",
+            "qjjjjjjq",
+            "qjjjjjjq",
+            "qjjjjjjq",
+            "qjjjjjjq",
+            "qqqqqqqq",
+            "CccccccC",
+            "dssssssd",
+        ],
+    },
+    "leg": {
+        "side": [
+            "PppppppP",
+            "PppppppP",
+            "PppppppP",
+            "PppppppP",
+            "PppppppP",
+            "PPppppPP",
+            "oooooooo",
+            "oooooOOo",
+        ],
+        "back": [
+            "PppppppP",
+            "PppppppP",
+            "PppppppP",
+            "PppppppP",
+            "PppppppP",
+            "PPppppPP",
+            "oooooooo",
+            "oooooooo",
+        ],
+    },
+}
+
 BODY_BACK = [
     "q J J J J J J q",
     "j j j j j j j j",
@@ -367,7 +488,11 @@ def build(who):
     sk.grid("head", "left", flip(HEAD_RIGHT))
     sk.grid("head", "back", HEAD_BACK)
     sk.fill("head", "top", lambda i, j, w, h: "h")
-    sk.fill("head", "bottom", lambda i, j, w, h: "h" if j >= 6 else "d")
+    if who == "vice_principal":
+        # 교감 아래면의 앞뒤 머리카락 방향을 바로잡는다
+        sk.fill("head", "bottom", lambda i, j, w, h: "h" if j < 2 else "d")
+    else:
+        sk.fill("head", "bottom", lambda i, j, w, h: "h" if j >= 6 else "d")
 
     # ---- 머리 (바깥 레이어: 머리 숱, 안경)
     sk.grid("hat", "front", head["hat_front"])
@@ -378,7 +503,8 @@ def build(who):
     sk.fill("hat", "bottom", lambda i, j, w, h: ".")
 
     # ---- 몸
-    sk.grid("body", "front", BODY_FRONT)
+    body_front = VICE_FRONT if who == "vice_principal" else BODY_FRONT
+    sk.grid("body", "front", body_front)
     sk.grid("body", "back", BODY_BACK)
     sk.fill("body", "right", lambda i, j, w, h: "q" if i == 0 or j == h - 1 else "j")
     sk.fill("body", "left", lambda i, j, w, h: "q" if i == w - 1 or j == h - 1 else "j")
@@ -386,7 +512,7 @@ def build(who):
     sk.fill("body", "bottom", lambda i, j, w, h: "q")
 
     # ---- 몸 바깥 레이어: 겉옷만 (V 자 안쪽은 비움 -> 겉옷이 속옷 위로 살짝 떠 보인다)
-    sk.grid("jacket", "front", jacket_only(BODY_FRONT))
+    sk.grid("jacket", "front", jacket_only(body_front))
     sk.grid("jacket", "back", BODY_BACK)
     sk.fill("jacket", "right", lambda i, j, w, h: "q" if i == 0 or j == h - 1 else "j")
     sk.fill("jacket", "left", lambda i, j, w, h: "q" if i == w - 1 or j == h - 1 else "j")
@@ -421,12 +547,36 @@ def build(who):
     return sk
 
 
+def project_part(base, part):
+    """몸통 부품의 여섯 면을 머리 UV 로 옮긴 스킨 사본을 만든다."""
+    sk = Skin(base.palette)
+    sk.img = base.img.copy()
+    sk.img.paste((0, 0, 0, 0), (32, 0, 64, 16))  # 부품 스킨에서는 모자(바깥 머리) 레이어를 지운다
+    source = {"body": "body", "arm": "right_arm", "leg": "right_leg"}[part]
+    for face in ("top", "bottom"):
+        sx, sy, w, h = face_rect(source, face)
+        patch = sk.img.crop((sx, sy, sx + w, sy + h)).resize((8, 8), Image.NEAREST)
+        dx, dy, _, _ = face_rect("head", face)
+        sk.img.paste(patch, (dx, dy))
+    sk.grid("head", "front", MODEL_FRONTS[part])
+    side = MODEL_VERTICALS[part]["side"]
+    sk.grid("head", "right", side)
+    sk.grid("head", "left", flip(side))
+    sk.grid("head", "back", MODEL_VERTICALS[part]["back"])
+    return sk
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
     out.mkdir(parents=True, exist_ok=True)
-    for who in ("principal", "vice_principal"):
-        path = out / f"{who}.png"
-        build(who).img.save(path)
+    build("principal").img.save(out / "principal.png")
+    print(out / "principal.png")
+    vice = build("vice_principal")
+    vice.img.save(out / "vice_principal.png")
+    print(out / "vice_principal.png")
+    for part in MODEL_FRONTS:
+        path = out / f"vice_{part}.png"
+        project_part(vice, part).img.save(path)
         print(path)
 
 

@@ -29,7 +29,9 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 
 - 대부분의 NPC는 `skin`에 적은 마인크래프트 닉네임의 스킨을 씁니다. (없으면 기본 모습)
 - `principal`(교장선생님)과 `vice_principal`(교감선생님)은 직접 그린 스킨을 씁니다. 원본 PNG와 생성 스크립트는 [`tools/npc-skins/`](../tools/npc-skins/)에 있고, `npcs.yml`에는 Mojang 서명 값(`skin-texture`, `skin-signature`)이 적혀 있습니다.
-- `vice_principal`은 웅크린 자세(`sneaking: true`)로 서 있어 다른 NPC보다 키가 낮습니다.
+- 사람 NPC는 필요하면 `sneaking: true`로 웅크리게 할 수 있습니다. 웅크리면 이름표가 흐려지고 벽 너머로는 보이지 않습니다.
+- `vice_principal`은 웅크림 대신 `model: vice_principal`을 씁니다. 플러그인이 여섯 개의 플레이어 머리 큐브로 만드는 전용 체형이라 기본 사람보다 낮고 넓으며 똑바로 서 있습니다. 별도 리소스팩은 필요 없고, 클릭과 대화는 가운데 숨겨진 원래 사람 NPC가 그대로 처리합니다.
+- 전용 체형의 머리는 `npcs.yml`의 서명 스킨을 따르고, 몸·팔·다리 스킨과 크기는 플러그인 jar 안 `vice-model.json`에 들어 있습니다. 그래서 이 파일이 들어간 같은 버전의 jar로 서버를 실행해야 합니다. 기본 체형으로 돌리려면 `model` 줄을 지우고 `/설정리로드`를 입력합니다.
 - 다른 NPC에 직접 그린 스킨을 넣는 방법은 [기획팀_가이드.md](기획팀_가이드.md)의 "직접 그린 스킨 쓰기"를 참고합니다.
 
 ## 삭제된 NPC

@@ -49,13 +49,21 @@ public final class NpcManager {
     static final String BQ_FILE = "npcs_generated.yml";
 
     private final IshsMinecraftRpg plugin;
+    private final List<ViceDisplay> models = new ArrayList<>();
 
     public NpcManager(IshsMinecraftRpg plugin) {
         this.plugin = plugin;
     }
 
+    /** 교감선생님 모형이 쓰던 표시 엔티티를 지우고 원래 NPC 몸을 다시 보이게 한다. */
+    public void removeModels() {
+        for (ViceDisplay model : models) model.remove();
+        models.clear();
+    }
+
     /** @return 반영된 NPC 수. Citizens 가 없으면 -1 */
     public int sync() {
+        removeModels();
         if (!Bukkit.getPluginManager().isPluginEnabled("Citizens")) {
             plugin.getLogger().warning("[npcs.yml] Citizens 플러그인이 없어 NPC 를 만들지 못했습니다.");
             return -1;
@@ -98,8 +106,8 @@ public final class NpcManager {
                 }
             }
 
-            // 이름을 항상 홀로그램으로 그리게 하는 값은 쓰지 않는다. (예전 버전이 저장해 둔 값을 되돌린다. 홀로그램 이름은 검은 배경이 없다)
-            npc.setAlwaysUseNameHologram(false);
+            // 교감선생님 모형은 원래 몸을 감추므로 이름만 홀로그램으로 남긴다. 일반 NPC 는 예전 저장값을 되돌린다.
+            npc.setAlwaysUseNameHologram(def.viceModel);
 
             if (!npc.isSpawned()) {
                 npc.spawn(loc);
@@ -115,6 +123,7 @@ public final class NpcManager {
             }
             if (def.type == EntityType.CAT) applyCat(npc, def);
             ids.put(def.key, npc.getId());
+            if (def.viceModel) models.add(new ViceDisplay(plugin, npc, def));
             } catch (RuntimeException e) {
                 // 한 NPC 의 오류가 다른 NPC 와 BetonQuest 연결까지 막지 않도록 그 NPC 만 건너뛴다
                 plugin.getLogger().warning("[npcs.yml] '" + def.key + "' 를 만드는 중 오류로 건너뜁니다: " + e);

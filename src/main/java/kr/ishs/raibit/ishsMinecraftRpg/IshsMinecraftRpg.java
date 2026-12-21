@@ -219,6 +219,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (npcManager != null) npcManager.removeModels();
         rankingBoard.remove();
         playerManager.saveAll();
     }

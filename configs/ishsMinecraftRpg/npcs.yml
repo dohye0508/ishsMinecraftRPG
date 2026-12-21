@@ -23,6 +23,7 @@
 #    variant        type 이 CAT 일 때 고양이 무늬: TABBY, BLACK, RED, SIAMESE, BRITISH_SHORTHAIR, CALICO, PERSIAN, RAGDOLL, WHITE, JELLIE, ALL_BLACK
 #    sitting        true면 앉은 자세 (고양이 등, 기본 false)
 #    sneaking       true면 웅크린 자세 (사람 NPC, 기본 false). 크기는 그대로 두고 키만 낮아 보입니다. 이름표가 흐려지고 벽 너머로는 보이지 않습니다.
+#    model          vice_principal 이면 교감선생님 전용 체형을 씁니다 (PLAYER + 직접 그린 스킨 필요). 줄을 지우면 기본 체형입니다.
 #    world          NPC가 있는 월드 이름. 없으면 기본 월드(오버월드)
 #    location       x, y, z 좌표와 바라보는 방향 yaw (0 남쪽, 90 서쪽, 180 북쪽, 270 동쪽)
 #    look-at-player true면 가까이 온 플레이어를 바라봄 (기본 true)
@@ -50,9 +51,9 @@ npcs:
 
   vice_principal:
     name: "&e교감선생님"
-    skin-texture: "ewogICJ0aW1lc3RhbXAiIDogMTc5NzgxNzA2ODM4MCwKICAicHJvZmlsZUlkIiA6ICJlZmI1ZWQ2YjVjOTU0ODBlYWFmMjAyZDIxOWVmNjBjNSIsCiAgInByb2ZpbGVOYW1lIiA6ICJNaWtlSHdhazAwMSIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9mMzI1MjA1NzdlY2FmNDg3ZWY3Y2JkYTI4YjVmMzY3YzRlNDUwODNkMzYyZGNhZDg2MDgxNGU1MzFiMDRhOWU3IgogICAgfQogIH0KfQ=="
-    skin-signature: "VWc9PqcmdaO53GgP+k2TzBNbX7dFQLb/4+DUndJb6R3tiNvV9yeTZzHGfksQoCAxC+f1KX2Bc5POSjeVauINYLhTsb+1WVIKzN/kEF7oBqtSUrod+ulN/5F2kdTzYjZCTKLlZraFtTbzQB6EKUM7V7CfYOr/PD1Ozz4+Tgp89mG+sAelbbv0/DBs/6GO2hxC6zDFIInx/JoHjUnftQ8NOk8sYvdSTFXyTvLnCWI4WUpfmfEYlc6oSrUEO7YhgC+HeyktLDGTSJ+TxVkKp55RBxUxWn5oBh5TGh61phsWyDyS79t9rOF2p5MQDDrWX8h1yO4la4m6AVvd+VIFgw4m166YI5/ghTnzzYrnIH9pnfQAnuK/MEkyxF6WD9Ib9seYa+UHWGNcbasydlquKJwZ3D2m7vAqqQylbeHU8Zw/Gkm3n2lUAXuwzeKOyrzPDwi0UvUZvLsux3SwgDtEytwW5YV+tB3pBfEduvWvVRBNIAvOIj5YfYdnWF7Uw0mNy3ROpaeAnScnkZFC1IFWP1Dkgu+CSkW0TF8i5GEaYMfmPNCnH8x9AdWFgfqnkWqiaYxhccnypDGNY1AH5sYiiximwKfanmeuKRdnpEM7Zhq9kIAbubNgB7XoBwJDBrAKgIXw5eGs5siB+L44YDlBxSBstNmXRCRSaC93jk7jfGaDnww="
-    sneaking: true
+    skin-texture: "ewogICJ0aW1lc3RhbXAiIDogMTc5NzgyMDQwMjk0NiwKICAicHJvZmlsZUlkIiA6ICJkMjU0ZjQxMDkyNTE0NTdlYmU5NGM5NDQ2ZmIzZTc3YyIsCiAgInByb2ZpbGVOYW1lIiA6ICJUcmFzaEFwcCIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS8zMTZjYzA1YzRiMmY3MDAyZmNjY2ViZDMwMDBlOTMzMjhkYTczOTA1ZjE1ZGQ3ZGMwMWJhOWRkNWEwN2Q0Nzc5IgogICAgfQogIH0KfQ=="
+    skin-signature: "EKkCK1qmlfpjmdBiE/J/s5x434DQaxKvARB17Vr+JRg+hxGi3dTG98AdSGfiFaAdwqr/kSqyuUkjZdBxC3ZZLGEfdJvgm2jabIfqLh8VkNk+BaYkFcnVKQYwpk825o8EBKA8EK5g9c0tRq+sSjLD+RdVVh2J5Bjap80EUFJ63Y5jFwFUhAmZaYcQi2cA0M6JDdEjblbdYzvkw789OnDrIS6j5MyzkFJGxsRc1zyS6lKu72n54bLpyqE/yqcZ9cO39mvaO6QGLwu7obxUa4zhuVr4rpA1/43TJBw4bqPWBTWazgnNnjau/DkmP/CkSiboGFlbF6FbW48AECMtIcTMkwPm4x/rksPVR1y7VRs1nAdTK+UhuyGCGO1eEKeQ184q+CAFm8Sn4B1GRAcOorVvKWzb03FhZv6IR5n5dHBEj1OtGjPSFARFTXx6PDAkOP1dX2zjoECkW7uqrcgUuthy9eyyGx74nTImnco2ZfNd2fkdbfzt1uIVHTLazCkbmXSEMqRqQGqs6z+NbSf8PoMSmw9u8GDeFo5+IkIvkdCk1JwImg8npsMRgOEVghATycq8fYB7vaGPy0ZBxLzcA2150oDOIo8F4qlExhI4hXjtAIg+UWfii7X7DnaMH5rstjy+SRMr6e7ACvTZp6ITeqOdhd1gSf/ZPSvQWiQryfMgIxo="
+    model: vice_principal
     location: {x: 309.5, y: -61, z: 160.5, yaw: 0}
     look-at-player: true
     conversation: vice_principal
