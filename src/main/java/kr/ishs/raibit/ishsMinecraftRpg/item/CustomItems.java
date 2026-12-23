@@ -32,18 +32,30 @@ public class CustomItems {
     /** items.yml에서 읽은 아이템 정의 (ID는 소문자) */
     private static Map<String, Def> definitions = Map.of();
 
+    /** IDs whose texture is in the resource pack. New copies of these items use the pack's item model. */
+    private static Set<String> textured = Set.of();
+
+    /** Namespace of the item models and textures in the plugin's resource pack. */
+    public static final String MODEL_NAMESPACE = "ishsrpg";
+
+    /** What the resource pack needs to know about one item. {@code name} keeps its color codes. */
+    public record Appearance(String id, Material material, String name, boolean handheld) {}
+
     private static class Def {
         final Material material;
         final String name;
         final List<String> lore;
         final boolean unbreakable;
+        final boolean handheld;
         final List<ItemEffect> effects;
 
-        Def(Material material, String name, List<String> lore, boolean unbreakable, List<ItemEffect> effects) {
+        Def(Material material, String name, List<String> lore, boolean unbreakable, boolean handheld,
+                List<ItemEffect> effects) {
             this.material = material;
             this.name = name;
             this.lore = lore;
             this.unbreakable = unbreakable;
+            this.handheld = handheld;
             this.effects = effects;
         }
     }
@@ -101,7 +113,8 @@ public class CustomItems {
                 if (effect != null) effects.add(effect);
             }
 
-            next.put(id.toLowerCase(Locale.ROOT), new Def(material, name, lore, section.getBoolean("unbreakable", false), effects));
+            next.put(id.toLowerCase(Locale.ROOT), new Def(material, name, lore, section.getBoolean("unbreakable", false),
+                    section.getBoolean("handheld", false), effects));
         }
         return next;
     }
@@ -116,6 +129,24 @@ public class CustomItems {
     /** 지급 가능한 아이템 ID 목록 */
     public static List<String> getIds() {
         return new ArrayList<>(definitions.keySet());
+    }
+
+    /** Material, name and grip of every item, for building the resource pack. */
+    public static List<Appearance> appearances() {
+        List<Appearance> list = new ArrayList<>();
+        definitions.forEach((id, def) -> list.add(new Appearance(id, def.material, def.name, def.handheld)));
+        return list;
+    }
+
+    /** Items created after this call use the resource pack's model when their ID is in {@code ids}. */
+    public static void setTextured(Set<String> ids) {
+        textured = Set.copyOf(ids);
+    }
+
+    /** The item model a new copy of this item gets, or null when it keeps the plain Minecraft look. */
+    public static NamespacedKey itemModel(String id) {
+        if (id == null || !textured.contains(id.toLowerCase(Locale.ROOT))) return null;
+        return new NamespacedKey(MODEL_NAMESPACE, id.toLowerCase(Locale.ROOT));
     }
 
     public static ItemStack create(String id) {
@@ -139,6 +170,8 @@ public class CustomItems {
         meta.setUnbreakable(def.unbreakable);
         // 일반 바닐라 아이템과 구별되도록 마법부여 반짝임 테두리 효과를 부여 (실제 마법부여는 없음)
         meta.setEnchantmentGlintOverride(true);
+        NamespacedKey model = itemModel(id);
+        if (model != null) meta.setItemModel(model);
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
         item.setItemMeta(meta);
         return item;

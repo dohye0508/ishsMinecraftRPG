@@ -58,6 +58,8 @@ public class ReloadCommand implements CommandExecutor {
         Messages.send(sender, "reload.content",
                 "items", CustomItems.getIds().size(), "achievements", AchievementConfig.all().size(), "clubs", ClubConfig.all().size(),
                 "skills", kr.ishs.raibit.ishsMinecraftRpg.skill.SkillConfig.skillCount());
+        if (plugin.itemPacks() != null && !plugin.itemPacks().summary().isEmpty())
+            sender.sendMessage(plugin.itemPacks().summary());
         int npcs = plugin.reloadNpcs();
         if (npcs >= 0) Messages.send(sender, "reload.npc", "count", npcs);
         else Messages.send(sender, "reload.npc-missing");
