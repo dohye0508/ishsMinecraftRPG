@@ -248,6 +248,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
     public void onDisable() {
         // 스킬 일시 상태(임시 게임모드, 조종, 소환물 등)를 먼저 되돌린 뒤 저장한다
         if (skillService != null) skillService.shutdown();
+        if (npcManager != null) npcManager.removeModels();
         rankingBoard.remove();
         playerManager.saveAll();
         if (festival != null) festival.siege.shutdown();

@@ -4,11 +4,13 @@ import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
 
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import net.citizensnpcs.Settings;
 import net.citizensnpcs.api.CitizensAPI;
 import net.citizensnpcs.api.npc.NPC;
 import net.citizensnpcs.api.npc.NPCRegistry;
 import net.citizensnpcs.api.trait.trait.MobType;
 import net.citizensnpcs.trait.LookClose;
+import net.citizensnpcs.trait.SneakTrait;
 import net.citizensnpcs.trait.SkinTrait;
 import net.citizensnpcs.trait.versioned.CatTrait;
 import org.bukkit.Bukkit;
@@ -42,16 +44,26 @@ import kr.ishs.raibit.ishsMinecraftRpg.config.Constants;
 public final class NpcManager {
 
     static final String DATA_KEY = "ishsrpg-key";
+    /** 직접 만든 스킨(skin-texture)을 이 플러그인이 넣었다는 표시. 스킨을 지웠을 때 되돌리는 데 쓴다. */
+    static final String CUSTOM_SKIN_KEY = "ishsrpg-custom-skin";
     static final String BQ_FILE = "npcs_generated.yml";
 
     private final IshsMinecraftRpg plugin;
+    private final List<ViceDisplay> models = new ArrayList<>();
 
     public NpcManager(IshsMinecraftRpg plugin) {
         this.plugin = plugin;
     }
 
+    /** 교감선생님 모형이 쓰던 표시 엔티티를 지우고 원래 NPC 몸을 다시 보이게 한다. */
+    public void removeModels() {
+        for (ViceDisplay model : models) model.remove();
+        models.clear();
+    }
+
     /** @return 반영된 NPC 수. Citizens 가 없으면 -1 */
     public int sync() {
+        removeModels();
         if (!Bukkit.getPluginManager().isPluginEnabled("Citizens")) {
             plugin.getLogger().warning("[npcs.yml] Citizens 플러그인이 없어 NPC 를 만들지 못했습니다.");
             return -1;
@@ -94,8 +106,8 @@ public final class NpcManager {
                 }
             }
 
-            // 이름을 항상 홀로그램으로 그리게 하는 값은 쓰지 않는다. (예전 버전이 저장해 둔 값을 되돌린다. 홀로그램 이름은 검은 배경이 없다)
-            npc.setAlwaysUseNameHologram(false);
+            // 교감선생님 모형은 원래 몸을 감추므로 이름만 홀로그램으로 남긴다. 일반 NPC 는 예전 저장값을 되돌린다.
+            npc.setAlwaysUseNameHologram(def.viceModel);
 
             if (!npc.isSpawned()) {
                 npc.spawn(loc);
@@ -104,11 +116,14 @@ public final class NpcManager {
             }
 
             npc.getOrAddTrait(LookClose.class).lookClose(def.lookAtPlayer);
-            if (def.type == EntityType.PLAYER && !def.skin.isEmpty()) {
-                npc.getOrAddTrait(SkinTrait.class).setSkinName(def.skin);
+            if (def.type == EntityType.PLAYER) applySkin(npc, def);
+            // 웅크린 자세는 사람 NPC 에만. 껐을 때 되돌릴 수 있게 이미 붙은 경우에도 값을 맞춘다
+            if (def.sneaking || npc.hasTrait(SneakTrait.class)) {
+                npc.getOrAddTrait(SneakTrait.class).setSneaking(def.sneaking && def.type == EntityType.PLAYER);
             }
             if (def.type == EntityType.CAT) applyCat(npc, def);
             ids.put(def.key, npc.getId());
+            if (def.viceModel) models.add(new ViceDisplay(plugin, npc, def));
             } catch (RuntimeException e) {
                 // 한 NPC 의 오류가 다른 NPC 와 BetonQuest 연결까지 막지 않도록 그 NPC 만 건너뛴다
                 plugin.getLogger().warning("[npcs.yml] '" + def.key + "' 를 만드는 중 오류로 건너뜁니다: " + e);
@@ -117,6 +132,34 @@ public final class NpcManager {
 
         writeBetonQuestBindings(ids, defs);
         return ids.size();
+    }
+
+    /**
+     * 사람 NPC 의 스킨. skin-texture/skin-signature 가 있으면 그 텍스처를 저장해 두고 쓴다(인터넷 조회 없음).
+     * 없으면 skin 닉네임의 스킨을 Citizens 가 가져온다.
+     */
+    private void applySkin(NPC npc, NpcConfig.Npc def) {
+        if (def.hasCustomSkin()) {
+            SkinTrait skin = npc.getOrAddTrait(SkinTrait.class);
+            // 같은 값이면 다시 넣지 않는다 (/설정리로드 할 때마다 스킨을 다시 보내지 않도록)
+            if (!def.skinTexture.equals(skin.getTexture()) || !def.skinSignature.equals(skin.getSignature())) {
+                skin.setSkinPersistent(def.key, def.skinSignature, def.skinTexture);
+            }
+            npc.data().setPersistent(CUSTOM_SKIN_KEY, true);
+            return;
+        }
+        if (npc.data().has(CUSTOM_SKIN_KEY)) {
+            // 직접 만든 스킨을 지웠다: 저장된 텍스처를 지우고 닉네임 스킨(없으면 기본 모습)으로 돌아간다
+            SkinTrait skin = npc.getOrAddTrait(SkinTrait.class);
+            skin.clearTexture();
+            skin.setShouldUpdateSkins(Settings.Setting.NPC_SKIN_USE_LATEST.asBoolean());
+            npc.data().remove(CUSTOM_SKIN_KEY);
+            if (!def.skin.isEmpty()) skin.setSkinName(def.skin, true);
+            return;
+        }
+        if (!def.skin.isEmpty()) {
+            npc.getOrAddTrait(SkinTrait.class).setSkinName(def.skin);
+        }
     }
 
     /** 고양이 NPC 의 무늬와 자세. variant 는 Cat.Type 이름(예: BRITISH_SHORTHAIR) */

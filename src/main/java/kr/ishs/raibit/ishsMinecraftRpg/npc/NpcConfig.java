@@ -4,7 +4,9 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.EntityType;
 import org.bukkit.configuration.file.FileConfiguration;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,22 +31,31 @@ public final class NpcConfig {
         public final String name;
         public final EntityType type;      // NPC 형태 (기본 PLAYER, 예: CAT)
         public final String skin;          // 비어 있으면 스킨 지정 없음 (PLAYER 형태에만 적용)
+        public final String skinTexture;   // 직접 만든 스킨의 Mojang 서명 텍스처 값(base64). 비어 있으면 skin 닉네임을 쓴다
+        public final String skinSignature; // skinTexture 의 서명(base64). skinTexture 와 항상 함께 있다
         public final String variant;       // 형태별 세부 종류 (CAT 의 무늬 등). 비어 있으면 지정 없음
         public final boolean sitting;      // 앉아 있는 자세 (CAT 등)
+        public final boolean sneaking;     // 웅크린 자세 (PLAYER). 크기는 그대로, 키만 낮아진다
+        public final boolean viceModel;    // 교감선생님 전용 작고 넓은 모형. 켜지면 웅크림 대신 쓴다
         public final String world;         // 비어 있으면 기본 월드
         public final double x, y, z;
         public final float yaw, pitch;
         public final boolean lookAtPlayer;
         public final String conversation;  // BetonQuest 대화 이름 (conversations/<이름>.yml)
 
-        Npc(String key, String name, EntityType type, String skin, String variant, boolean sitting, String world,
+        Npc(String key, String name, EntityType type, String skin, String skinTexture, String skinSignature,
+            String variant, boolean sitting, boolean sneaking, boolean viceModel, String world,
             double x, double y, double z, float yaw, float pitch, boolean lookAtPlayer, String conversation) {
             this.key = key;
             this.name = name;
             this.type = type;
             this.skin = skin;
+            this.skinTexture = skinTexture;
+            this.skinSignature = skinSignature;
             this.variant = variant;
             this.sitting = sitting;
+            this.sneaking = sneaking;
+            this.viceModel = viceModel;
             this.world = world;
             this.x = x;
             this.y = y;
@@ -53,6 +64,11 @@ public final class NpcConfig {
             this.pitch = pitch;
             this.lookAtPlayer = lookAtPlayer;
             this.conversation = conversation;
+        }
+
+        /** skin-texture 와 skin-signature 가 둘 다 올바르게 적혀 있으면 true (닉네임 skin 보다 우선한다) */
+        public boolean hasCustomSkin() {
+            return !skinTexture.isEmpty();
         }
     }
 
@@ -86,13 +102,24 @@ public final class NpcConfig {
                 warn(log, key, "location 의 x, y, z 가 필요합니다.");
                 continue;
             }
+            String[] custom = parseCustomSkin(s, key, log);
+            EntityType type = parseType(s.getString("type", "PLAYER"), key, log);
+            String model = s.getString("model", "");
+            boolean viceModel = model.equals("vice_principal") && type == EntityType.PLAYER && !custom[0].isEmpty();
+            if (!model.isEmpty() && !viceModel && log != null) {
+                log.warning("[npcs.yml] '" + key + "' 의 model을 쓸 수 없어 기본 체형으로 표시합니다. (vice_principal, PLAYER, 직접 그린 스킨 필요)");
+            }
             out.put(key, new Npc(
                     key,
                     s.getString("name", key),
-                    parseType(s.getString("type", "PLAYER"), key, log),
+                    type,
                     s.getString("skin", ""),
+                    custom[0],
+                    custom[1],
                     s.getString("variant", ""),
                     s.getBoolean("sitting", false),
+                    !viceModel && s.getBoolean("sneaking", false),
+                    viceModel,
                     s.getString("world", ""),
                     s.getDouble("location.x") + ox,
                     s.getDouble("location.y") + oy,
@@ -119,6 +146,57 @@ public final class NpcConfig {
         sb.append("npc_conversations:\n");
         for (String k : keys) sb.append("  ").append(k).append(": ").append(defs.get(k).conversation).append("\n");
         return sb.toString();
+    }
+
+    /**
+     * 직접 만든 스킨(skin-texture, skin-signature). 둘 중 하나만 있거나 형식이 틀리면 경고하고 무시한다.
+     * (NPC 는 그대로 만들고, skin 닉네임이 있으면 그것을 쓴다)
+     *
+     * @return {텍스처, 서명}. 쓰지 않으면 둘 다 빈 문자열
+     */
+    private static String[] parseCustomSkin(ConfigurationSection s, String key, Logger log) {
+        String texture = compact(s.getString("skin-texture", ""));
+        String signature = compact(s.getString("skin-signature", ""));
+        if (texture.isEmpty() && signature.isEmpty()) return new String[] {"", ""};
+        String problem = checkCustomSkin(texture, signature);
+        if (problem != null) {
+            if (log != null) log.warning("[npcs.yml] '" + key + "' 의 직접 만든 스킨을 쓰지 않습니다. " + problem);
+            return new String[] {"", ""};
+        }
+        return new String[] {texture, signature};
+    }
+
+    /**
+     * skin-texture / skin-signature 쌍이 Citizens 에 넣을 수 있는 모양인지 확인한다. (서명이 진짜인지는 게임이 확인한다)
+     *
+     * @return 문제가 없으면 null, 있으면 기획팀이 읽을 설명
+     */
+    public static String checkCustomSkin(String texture, String signature) {
+        if (texture.isEmpty()) return "skin-signature 만 있고 skin-texture 가 없습니다. (둘 다 적어야 합니다)";
+        if (signature.isEmpty()) return "skin-texture 만 있고 skin-signature 가 없습니다. (둘 다 적어야 합니다)";
+        byte[] value = decode(texture);
+        if (value == null) return "skin-texture 가 base64 글자가 아닙니다. (MineSkin 의 value 를 그대로 붙여 넣으세요)";
+        String json = new String(value, StandardCharsets.UTF_8);
+        if (!json.contains("\"textures\"") || !json.contains("\"SKIN\"")) {
+            return "skin-texture 안에 스킨 주소(textures.SKIN)가 없습니다. (MineSkin 의 value 를 그대로 붙여 넣으세요)";
+        }
+        byte[] sig = decode(signature);
+        if (sig == null) return "skin-signature 가 base64 글자가 아닙니다. (MineSkin 의 signature 를 그대로 붙여 넣으세요)";
+        if (sig.length < 256) return "skin-signature 가 너무 짧습니다. 중간이 잘리지 않았는지 확인하세요.";
+        return null;
+    }
+
+    private static byte[] decode(String base64) {
+        try {
+            return Base64.getDecoder().decode(base64);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** 긴 값을 여러 줄로 적어도 되도록 공백과 줄바꿈을 지운다. */
+    private static String compact(String raw) {
+        return raw == null ? "" : raw.replaceAll("\\s+", "");
     }
 
     /** 형태 이름(EntityType). 알 수 없거나 NPC 로 쓸 수 없으면 경고하고 PLAYER. */
