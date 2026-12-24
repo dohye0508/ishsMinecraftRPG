@@ -130,6 +130,32 @@ class SchoolSupplyTest {
     }
 
     @Test
+    void aPaidRewardWaitsForItsTeamThroughARestartAndIsHandedOverOnce() throws Exception {
+        Path file = dir.resolve("supply.yml");
+        SchoolSupply s = started(file);
+        assertThrows(IllegalStateException.class, () -> s.claim("changbong_club_piece", "TNT"), "재료를 내지 않으면 받을 것이 없다");
+        s.record("changbong_club_piece", "TNT", a, START);
+        assertEquals(0, s.unclaimed("WIN", "changbong_club_piece"), "다른 팀은 가져갈 수 없다");
+
+        SchoolSupply restored = new SchoolSupply(file);
+        restored.load();
+        restored.follow(1, true, START + MIN);
+        assertEquals(1, restored.unclaimed("TNT", "changbong_club_piece"), "재시작해도 낸 재료가 남는다");
+        restored.claim("changbong_club_piece", "TNT");
+        // Another quest's record must not forget the claim.
+        restored.record("school_ramen", "TNT", b, START + MIN);
+
+        SchoolSupply again = new SchoolSupply(file);
+        again.load();
+        assertEquals(0, again.unclaimed("TNT", "changbong_club_piece"), "재시작으로 두 번 받을 수 없다");
+        assertEquals(1, again.teamUsed("TNT", "changbong_club_piece"));
+        assertThrows(IllegalStateException.class, () -> again.claim("changbong_club_piece", "TNT"));
+        again.reset(2);
+        again.record("changbong_club_piece", "TNT", a, START);
+        assertEquals(1, again.unclaimed("TNT", "changbong_club_piece"), "새 경기는 가져간 기록도 0에서 센다");
+    }
+
+    @Test
     void aCountThatCannotBeSavedDoesNotTakeEffect() throws Exception {
         Path folder = dir.resolve("state");
         SchoolSupply s = new SchoolSupply(folder.resolve("supply.yml"));

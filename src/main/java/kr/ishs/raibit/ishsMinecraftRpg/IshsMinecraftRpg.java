@@ -259,7 +259,10 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         if (npcManager != null) npcManager.removeModels();
         rankingBoard.remove();
         playerManager.saveAll();
-        if (festival != null) festival.siege.shutdown();
+        if (festival != null) {
+            festival.quests.clearScenes();
+            festival.siege.shutdown();
+        }
         if (itemPacks != null) itemPacks.shutdown();
     }
 

@@ -85,6 +85,8 @@ public final class SchoolSupply {
     private Map<String, Map<String, Integer>> teamCount = new HashMap<>();
     private Map<String, Map<String, Long>> teamLast = new HashMap<>();
     private Map<UUID, Map<String, Integer>> playerCount = new HashMap<>();
+    /** Completions whose reward was already picked up, for quests that hand it over later ({@link Lure}). */
+    private Map<String, Map<String, Integer>> teamClaimed = new HashMap<>();
 
     public SchoolSupply(Path file) {
         this.file = file;
@@ -110,6 +112,8 @@ public final class SchoolSupply {
                     long last = quests.getLong(quest + ".last", 0);
                     if (count > 0) teamCount.computeIfAbsent(team, k -> new HashMap<>()).put(quest, count);
                     if (last > 0) teamLast.computeIfAbsent(team, k -> new HashMap<>()).put(quest, last);
+                    int claimed = quests.getInt(quest + ".claimed", 0);
+                    if (claimed > 0) teamClaimed.computeIfAbsent(team, k -> new HashMap<>()).put(quest, claimed);
                 }
             }
         ConfigurationSection players = yaml.getConfigurationSection("players");
@@ -176,6 +180,7 @@ public final class SchoolSupply {
         teamCount = new HashMap<>();
         teamLast = new HashMap<>();
         playerCount = new HashMap<>();
+        teamClaimed = new HashMap<>();
     }
 
     public int teamUsed(String team, String quest) {
@@ -184,6 +189,20 @@ public final class SchoolSupply {
 
     public int playerUsed(UUID player, String quest) {
         return playerCount.getOrDefault(player, Map.of()).getOrDefault(quest, 0);
+    }
+
+    /** Completions {@code team} has paid for without picking up the reward yet. */
+    public int unclaimed(String team, String quest) {
+        return Math.max(0, teamUsed(team, quest) - teamClaimed.getOrDefault(team, Map.of()).getOrDefault(quest, 0));
+    }
+
+    /** Marks one reward as picked up. Like {@link #record}, call it before handing the reward over. */
+    public void claim(String quest, String team) {
+        if (unclaimed(team, quest) < 1) throw new IllegalStateException("받을 보상이 없습니다: " + quest);
+        var claimed = deepCopy(teamClaimed);
+        claimed.computeIfAbsent(team, k -> new HashMap<>()).merge(quest, 1, Integer::sum);
+        write(round, startedAt, teamCount, teamLast, playerCount, claimed);
+        teamClaimed = claimed;
     }
 
     /** Seconds since the round started, or -1 before it starts. */
@@ -223,7 +242,7 @@ public final class SchoolSupply {
         counts.computeIfAbsent(team, k -> new HashMap<>()).merge(quest, 1, Integer::sum);
         lasts.computeIfAbsent(team, k -> new HashMap<>()).put(quest, now);
         players.computeIfAbsent(player, k -> new HashMap<>()).merge(quest, 1, Integer::sum);
-        write(round, startedAt, counts, lasts, players);
+        write(round, startedAt, counts, lasts, players, teamClaimed);
         teamCount = counts;
         teamLast = lasts;
         playerCount = players;
@@ -236,7 +255,7 @@ public final class SchoolSupply {
     }
 
     private void save() {
-        write(round, startedAt, teamCount, teamLast, playerCount);
+        write(round, startedAt, teamCount, teamLast, playerCount, teamClaimed);
     }
 
     private void write(
@@ -244,12 +263,14 @@ public final class SchoolSupply {
             long startedAt,
             Map<String, Map<String, Integer>> teamCount,
             Map<String, Map<String, Long>> teamLast,
-            Map<UUID, Map<String, Integer>> playerCount) {
+            Map<UUID, Map<String, Integer>> playerCount,
+            Map<String, Map<String, Integer>> teamClaimed) {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("round", round);
         if (startedAt > 0) yaml.set("started-at", startedAt);
         teamCount.forEach((team, quests) -> quests.forEach((quest, n) -> yaml.set("teams." + team + "." + quest + ".count", n)));
         teamLast.forEach((team, quests) -> quests.forEach((quest, at) -> yaml.set("teams." + team + "." + quest + ".last", at)));
+        teamClaimed.forEach((team, quests) -> quests.forEach((quest, n) -> yaml.set("teams." + team + "." + quest + ".claimed", n)));
         playerCount.forEach((id, quests) -> quests.forEach((quest, n) -> yaml.set("players." + id + "." + quest, n)));
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
