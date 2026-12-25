@@ -227,7 +227,7 @@ public final class ItemPackBuilder {
         return (JSON.toJson(object) + "\n").getBytes(StandardCharsets.UTF_8);
     }
 
-    private static byte[] zip(Map<String, byte[]> files) {
+    public static byte[] zip(Map<String, byte[]> files) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(out)) {
             for (var e : new TreeMap<>(files).entrySet()) {
@@ -243,7 +243,7 @@ public final class ItemPackBuilder {
         return out.toByteArray();
     }
 
-    static byte[] digest(byte[] bytes) {
+    public static byte[] digest(byte[] bytes) {
         return sha1().digest(bytes);
     }
 

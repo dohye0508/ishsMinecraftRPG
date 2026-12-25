@@ -1,9 +1,9 @@
 package kr.ishs.raibit.ishsMinecraftRpg.pack;
 
-import com.sun.net.httpserver.HttpServer;
-
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
 
+import net.kyori.adventure.resource.ResourcePackInfo;
+import net.kyori.adventure.resource.ResourcePackRequest;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
@@ -19,12 +19,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.InetSocketAddress;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.logging.Logger;
@@ -33,7 +31,7 @@ import java.util.regex.Pattern;
 /**
  * Item pictures from {@code plugins/ishsMinecraftRpg/textures/<item id>.png}.
  *
- * <p>Java players download the pack from a small web server inside this plugin, at the address they
+ * <p>Java players download the pack from the web server inside this plugin ({@link PackServer}), at the address they
  * used to join and the {@code resource-pack.port} from config.yml. Bedrock and Education players get
  * theirs from Geyser, so this writes the Bedrock pack and mapping into Geyser's folders. Geyser reads
  * them only when it starts, which is why the plugin loads before Geyser.
@@ -41,6 +39,7 @@ import java.util.regex.Pattern;
 public final class ItemPacks implements Listener {
     private static final UUID PACK_ID = UUID.nameUUIDFromBytes("ishsrpg:items".getBytes(StandardCharsets.UTF_8));
     private static final String TEXTURES = "textures";
+    private static final String SERVED_AS = "items";
     private static final String GEYSER_NAME = "ishsrpg";
     private static final Set<String> FAILURES =
             Set.of("DECLINED", "FAILED_DOWNLOAD", "INVALID_URL", "FAILED_RELOAD", "DISCARDED");
@@ -50,19 +49,18 @@ public final class ItemPacks implements Listener {
     private final JavaPlugin plugin;
     private final File jar;
     private final Logger log;
+    private final PackServer server;
 
-    private HttpServer http;
-    private ExecutorService httpThreads;
     private int httpPort = -1;
     private volatile byte[] javaZip;
     private byte[] javaSha1;
-    private String address = "";
     private boolean required = true;
     private Component prompt = Component.empty();
     private boolean warnedAddress;
     private String summary = "";
 
-    public ItemPacks(JavaPlugin plugin, File jar) {
+    public ItemPacks(JavaPlugin plugin, File jar, PackServer server) {
+        this.server = server;
         this.plugin = plugin;
         this.jar = jar;
         this.log = plugin.getLogger();
@@ -73,7 +71,7 @@ public final class ItemPacks implements Listener {
         FileConfiguration cfg = plugin.getConfig();
         boolean enabled = cfg.getBoolean("resource-pack.enabled", true);
         int port = cfg.getInt("resource-pack.port", 8163);
-        address = cfg.getString("resource-pack.address", "").trim();
+        server.configure(cfg.getString("resource-pack.address", ""));
         required = cfg.getBoolean("resource-pack.required", true);
         prompt = LegacyComponentSerializer.legacyAmpersand().deserialize(cfg.getString("resource-pack.prompt", ""));
         warnedAddress = false;
@@ -95,11 +93,12 @@ public final class ItemPacks implements Listener {
             turnOff("아이템 그림을 쓰지 못했습니다. config.yml 의 resource-pack.port 를 확인하세요.");
             return;
         }
-        if (!serve(port)) {
+        if (!server.publish(SERVED_AS, packs.javaZip(), packs.javaSha1(), port)) {
             turnOff("아이템 그림을 쓰지 못했습니다. 포트 " + port + " 를 열 수 없습니다. (서버 콘솔 확인)");
             return;
         }
 
+        httpPort = port;
         boolean bedrockChanged = writeGeyser(packs);
         javaZip = packs.javaZip();
         javaSha1 = packs.javaSha1();
@@ -112,7 +111,7 @@ public final class ItemPacks implements Listener {
 
     /** Items keep the plain Minecraft look: an item model without a pack would show a missing texture. */
     private void turnOff(String reason) {
-        stop();
+        server.withdraw(SERVED_AS);
         javaZip = null;
         javaSha1 = null;
         CustomItems.setTextured(Set.of());
@@ -125,7 +124,7 @@ public final class ItemPacks implements Listener {
     }
 
     public void shutdown() {
-        stop();
+        server.withdraw(SERVED_AS);
     }
 
     @EventHandler
@@ -145,23 +144,17 @@ public final class ItemPacks implements Listener {
     private void send(Player p) {
         byte[] sha = javaSha1;
         if (javaZip == null || sha == null || isBedrock(p)) return;
-        String host = address;
-        if (host.isEmpty()) {
-            InetSocketAddress joined = p.getConnection().getVirtualHost();
-            host = joined == null ? "" : joined.getHostString();
-            int nul = host.indexOf('\0'); // modded clients append markers after a NUL
-            if (nul >= 0) host = host.substring(0, nul);
-            if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
-        }
-        if (host.isEmpty()) {
+        String address = server.addressFor(p);
+        if (address == null) {
             if (!warnedAddress)
                 log.warning("[아이템 그림] 플레이어가 접속한 주소를 알 수 없습니다. config.yml 의 resource-pack.address 에 서버 주소를 적으세요.");
             warnedAddress = true;
             return;
         }
-        if (host.indexOf(':') >= 0 && !host.startsWith("[")) host = "[" + host + "]";
-        String url = "http://" + host + ":" + httpPort + "/" + HexFormat.of().formatHex(sha) + ".zip";
-        p.setResourcePack(PACK_ID, url, sha, prompt, required);
+        // replace(false): leave the on-screen map's pack alone. The same PACK_ID still replaces its own old version.
+        p.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
+                .packs(ResourcePackInfo.resourcePackInfo(PACK_ID, URI.create("http://" + address + PackServer.path(sha)), HexFormat.of().formatHex(sha)))
+                .prompt(prompt).required(required).replace(false).build());
     }
 
     /** Bedrock and Education players come through Floodgate and get Geyser's pack instead. */
@@ -263,50 +256,4 @@ public final class ItemPacks implements Listener {
         }
     }
 
-    private boolean serve(int port) {
-        if (http != null && httpPort == port) return true;
-        stop();
-        try {
-            HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
-            server.createContext("/", exchange -> {
-                try {
-                    byte[] body = javaZip;
-                    String method = exchange.getRequestMethod();
-                    if (body == null || !("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method))) {
-                        exchange.sendResponseHeaders(404, -1);
-                        return;
-                    }
-                    exchange.getResponseHeaders().set("Content-Type", "application/zip");
-                    boolean head = "HEAD".equalsIgnoreCase(method);
-                    exchange.sendResponseHeaders(200, head ? -1 : body.length);
-                    if (!head) exchange.getResponseBody().write(body);
-                } finally {
-                    exchange.close();
-                }
-            });
-            ExecutorService threads = Executors.newFixedThreadPool(4, r -> {
-                Thread t = new Thread(r, "ishsrpg-item-pack");
-                t.setDaemon(true);
-                return t;
-            });
-            server.setExecutor(threads);
-            server.start();
-            http = server;
-            httpThreads = threads;
-            httpPort = port;
-            return true;
-        } catch (IOException | RuntimeException e) {
-            log.severe("[아이템 그림] 포트 " + port + " 에서 리소스팩 서버를 열지 못했습니다: " + e.getMessage()
-                    + " (다른 프로그램이 쓰는 포트인지 확인하고 config.yml 의 resource-pack.port 를 바꾸세요)");
-            return false;
-        }
-    }
-
-    private void stop() {
-        if (http != null) http.stop(0);
-        if (httpThreads != null) httpThreads.shutdownNow();
-        http = null;
-        httpThreads = null;
-        httpPort = -1;
-    }
 }

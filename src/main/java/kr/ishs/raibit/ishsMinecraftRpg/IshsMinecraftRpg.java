@@ -17,6 +17,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcManager;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcStartupListener;
 import kr.ishs.raibit.ishsMinecraftRpg.pack.ItemPacks;
+import kr.ishs.raibit.ishsMinecraftRpg.pack.PackServer;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingBoard;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingConfig;
@@ -84,7 +85,8 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         // 커스텀 아이템 태그 초기화
         CustomItems.init(this);
         // 아이템 그림(리소스팩). 설정을 읽을 때(reloadAll) 함께 만든다
-        itemPacks = new ItemPacks(this, getFile());
+        PackServer packServer = new PackServer(getLogger()); // 아이템 그림과 화면 지도의 리소스팩을 내려준다
+        itemPacks = new ItemPacks(this, getFile(), packServer);
         getServer().getPluginManager().registerEvents(itemPacks, this);
 
         // 모든 설정 파일 로드 (없는 파일은 기본 파일을 만들어 둔다)
