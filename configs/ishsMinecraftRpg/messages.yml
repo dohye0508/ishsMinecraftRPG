@@ -234,6 +234,11 @@ club-score:
   reset-all: "&a[동아리 점수] 모든 동아리를 0점으로 초기화했습니다."
 
 
+# ---- 들어갈 수 없는 구역 (zones.yml 의 enter: false) ----
+zone:
+  blocked: "&c{zone}에는 들어갈 수 없습니다."        # {zone} 구역 이름
+
+
 # ---- 맵 경계 켜기/끄기 (/맵경계, 관리자 전용) ----
 map-border:
   usage:

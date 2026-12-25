@@ -6,6 +6,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillDef;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
 import kr.ishs.raibit.ishsMinecraftRpg.task.RpgUpdateTask;
+import kr.ishs.raibit.ishsMinecraftRpg.zone.Zones;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -43,6 +44,11 @@ public class PlaceholderHook extends PlaceholderExpansion {
         if (player == null) {
             return "";
         }
+
+        // %ishsrpg_zone% 지금 있는 구역 ID (main, school_outside, outside ... zones.yml 참고)
+        // %ishsrpg_zone_name% 그 구역의 이름
+        if (params.equalsIgnoreCase("zone")) return Zones.of(player).id();
+        if (params.equalsIgnoreCase("zone_name")) return Zones.of(player).name();
 
         PlayerData pd = PlayerManager.getInstance().getPlayerData(player.getUniqueId());
         if (pd == null) {

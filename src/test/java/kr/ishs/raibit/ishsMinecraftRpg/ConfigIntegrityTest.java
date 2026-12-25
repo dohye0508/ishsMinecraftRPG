@@ -63,6 +63,7 @@ class ConfigIntegrityTest {
         put("stat.actionbar-cooldown", "seconds");
         put("quest.entry", "name", "left");
         put("item.id-list", "ids");
+        put("zone.blocked", "zone");
         put("item.player-not-found", "player");
         put("item.unknown-item", "id");
         put("item.received", "item");
@@ -186,6 +187,7 @@ class ConfigIntegrityTest {
             SkillConfig.parse(club, TestSupport.plugin(SkillConfig.pathFor(club)), log);
         }
         MapConfig.load(TestSupport.plugin("config.yml"), log);
+        kr.ishs.raibit.ishsMinecraftRpg.zone.Zones.load(TestSupport.plugin("zones.yml"), log);
 
         assertTrue(warnings.isEmpty(), "설정 파일을 읽는 중 경고: " + warnings);
     }

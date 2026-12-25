@@ -31,6 +31,8 @@ import kr.ishs.raibit.ishsMinecraftRpg.skill.club.ClubSkills;
 import kr.ishs.raibit.ishsMinecraftRpg.stat.StatCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.stat.StatManager;
 import kr.ishs.raibit.ishsMinecraftRpg.task.RpgUpdateTask;
+import kr.ishs.raibit.ishsMinecraftRpg.zone.ZoneListener;
+import kr.ishs.raibit.ishsMinecraftRpg.zone.Zones;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -124,6 +126,9 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         MapBorderListener mapBorderListener = new MapBorderListener(authManager, festival);
         getServer().getPluginManager().registerEvents(mapBorderListener, this);
         mapBorderListener.startVisualTask(this); // 플레이어별 가상 월드보더로 직사각형 경계를 파란 벽으로 표시
+        ZoneListener zoneListener = new ZoneListener(this); // 맵 경계 다음에 등록해야 한다
+        getServer().getPluginManager().registerEvents(zoneListener, this);
+        zoneListener.start();
         getServer().getPluginManager().registerEvents(new StatListener(playerManager, statManager), this);
         getServer().getPluginManager().registerEvents(new ClubListener(), this);
         // 스킬 리스너는 RpgListener(PvP 규칙) 다음에 등록해야 같은 priority 에서 PvP 규칙이 먼저 적용된다
@@ -216,10 +221,11 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         return config;
     }
 
-    /** config.yml 과 모든 설정 파일(messages, gameplay, clubs, items, achievements, help, skills/*)을 다시 읽습니다. */
+    /** config.yml 과 모든 설정 파일(zones, messages, gameplay, clubs, items, achievements, help, skills/*)을 다시 읽습니다. */
     public void reloadAll() {
         reloadConfig();
         MapConfig.load(getConfig(), getLogger());
+        Zones.load(loadYaml("zones.yml"), getLogger());
         BedrockConfig.load(getConfig());
         QuestCommand.loadQuestNames(getConfig());
         reloadContent();
