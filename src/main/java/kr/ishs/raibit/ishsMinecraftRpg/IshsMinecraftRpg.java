@@ -18,6 +18,8 @@ import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcManager;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcStartupListener;
 import kr.ishs.raibit.ishsMinecraftRpg.pack.ItemPacks;
 import kr.ishs.raibit.ishsMinecraftRpg.pack.PackServer;
+import kr.ishs.raibit.ishsMinecraftRpg.plan.FloorMap;
+import kr.ishs.raibit.ishsMinecraftRpg.plan.FloorPlans;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingBoard;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingConfig;
@@ -58,6 +60,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
     private RankingBoard rankingBoard;
     private FestivalGame festival;
     private ItemPacks itemPacks;
+    private FloorMap floorMap;
 
     public FestivalGame festival() { return festival; }
 
@@ -131,6 +134,9 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         ZoneListener zoneListener = new ZoneListener(this); // 맵 경계 다음에 등록해야 한다
         getServer().getPluginManager().registerEvents(zoneListener, this);
         zoneListener.start();
+        floorMap = new FloorMap(this, packServer); // 학교 지도 (실 안내도)
+        getServer().getPluginManager().registerEvents(floorMap, this);
+        floorMap.start();
         getServer().getPluginManager().registerEvents(new StatListener(playerManager, statManager), this);
         getServer().getPluginManager().registerEvents(new ClubListener(), this);
         // 스킬 리스너는 RpgListener(PvP 규칙) 다음에 등록해야 같은 priority 에서 PvP 규칙이 먼저 적용된다
@@ -159,6 +165,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getCommand("입장허용").setExecutor(new EntryGateCommand(rpgListener));
         getCommand("엔피씨").setExecutor(new NpcCommand(this));
         getCommand("랭킹판").setExecutor(new RankingCommand(this));
+        getCommand("지도").setExecutor(floorMap);
         getCommand("맵경계").setExecutor(new MapBorderCommand(this, mapBorderListener));
         getCommand("동아리점수").setExecutor(new ClubScoreCommand());
         getCommand("스탯조정").setExecutor(new PlayerAdjustCommand(this));
@@ -223,14 +230,22 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         return config;
     }
 
-    /** config.yml 과 모든 설정 파일(zones, messages, gameplay, clubs, items, achievements, help, skills/*)을 다시 읽습니다. */
+    /** 플러그인 폴더의 파일을 엽니다. 거기에 없으면 jar 안의 기본 파일, 그것도 없으면 null */
+    private InputStream openDataFile(String path) throws IOException {
+        File file = new File(getDataFolder(), path);
+        return file.isFile() ? new java.io.FileInputStream(file) : getResource(path);
+    }
+
+    /** config.yml 과 모든 설정 파일(zones, plans, messages, gameplay, clubs, items, achievements, help, skills/*)을 다시 읽습니다. */
     public void reloadAll() {
         reloadConfig();
         MapConfig.load(getConfig(), getLogger());
         Zones.load(loadYaml("zones.yml"), getLogger());
+        FloorPlans.load(loadYaml("plans.yml"), this::openDataFile, getLogger());
         BedrockConfig.load(getConfig());
         QuestCommand.loadQuestNames(getConfig());
         reloadContent();
+        if (floorMap != null) floorMap.reload();
     }
 
     /** npcs.yml 을 다시 읽어 게임 안 NPC 를 그 내용대로 만들고, 옮기고, 지웁니다. @return 반영된 NPC 수 (Citizens 가 없으면 -1) */
@@ -265,6 +280,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         // 스킬 일시 상태(임시 게임모드, 조종, 소환물 등)를 먼저 되돌린 뒤 저장한다
         if (skillService != null) skillService.shutdown();
         if (npcManager != null) npcManager.removeModels();
+        if (floorMap != null) floorMap.shutdown();
         rankingBoard.remove();
         playerManager.saveAll();
         if (festival != null) festival.siege.shutdown();

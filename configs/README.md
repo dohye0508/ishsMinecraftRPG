@@ -14,6 +14,7 @@ configs/
 │   ├── npcs.yml                   NPC (위치, 이름, 스킨, 연결할 대화)
 │   ├── ranking.yml                월드 동아리 랭킹판 (크기, 문구, 위치)
 │   ├── zones.yml                  구역 (건물별 경계, 들어갈 수 없는 건물)
+│   ├── plans.yml                  학교 지도 (어디에서 어느 지도가 뜨는지, 화면에서의 자리)
 │   ├── plans/                     학교 지도 그림 (tools/floor-plans 로 그림)
 │   ├── achievements.yml           도전과제 이름·설명·알림 문구
 │   ├── messages.yml               알림·안내·GUI·사이드바 문구

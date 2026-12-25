@@ -30,6 +30,10 @@ commands:
     description: 현재 진행중인 퀘스트 정보를 확인합니다.
     usage: /퀘스트
     aliases: ["quest", "q"]
+  지도:
+    description: 학교 안에서 뜨는 지도(실 안내도)를 켜거나 끄고 크기를 바꿉니다.
+    usage: /지도 [켜기|끄기|크게|보통|작게]
+    aliases: [미니맵, 안내도, minimap]
   도전과제:
     description: 달성한 도전과제 목록을 확인합니다.
     usage: /도전과제

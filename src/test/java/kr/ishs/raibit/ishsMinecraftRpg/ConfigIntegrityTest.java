@@ -64,6 +64,7 @@ class ConfigIntegrityTest {
         put("quest.entry", "name", "left");
         put("item.id-list", "ids");
         put("zone.blocked", "zone");
+        put("floor-map.resized", "size");
         put("item.player-not-found", "player");
         put("item.unknown-item", "id");
         put("item.received", "item");
