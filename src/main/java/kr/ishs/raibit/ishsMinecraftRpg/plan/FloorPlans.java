@@ -44,17 +44,27 @@ public final class FloorPlans {
     /**
      * 그림 한 벌. (x, z) 는 북서쪽 모서리, [minY, maxY) 는 뜨는 발 높이.
      *
+     * @param turned 그림이 남쪽을 위로 두고 180도 돌아가 있는지
      * @param near  제목 줄 + 한 블록이 scale 픽셀인 그림
      * @param whole 전체를 한 장에 담는 작은 그림
      */
-    record Plan(String id, int x, int z, double minY, double maxY, boolean outdoors, int scale, Picture near, Picture whole) {
+    record Plan(String id, int x, int z, double minY, double maxY, boolean outdoors, boolean turned, int scale, Picture near, Picture whole) {
         int blocksWide() { return near.width() / scale; }
 
         int blocksDeep() { return (near.height() - TITLE) / scale; }
 
+        /** 그 X 가 그림의 왼쪽 끝에서 몇 블록인지 */
+        double across(double px) { return turned ? blocksWide() - (px - x) : px - x; }
+
+        /** 그 Z 가 그림의 위쪽 끝(제목 줄 아래)에서 몇 블록인지 */
+        double down(double pz) { return turned ? blocksDeep() - (pz - z) : pz - z; }
+
+        /** 그 방향을 볼 때 화살표가 가리킬 방향 (0 = 아래) */
+        float turn(float yaw) { return turned ? yaw + 180 : yaw; }
+
         /** 그 자리가 그림 안(건물 안)인지 */
         boolean covers(double px, double pz) {
-            int gx = (int) Math.floor((px - x) * scale), gz = (int) Math.floor((pz - z) * scale);
+            int gx = (int) Math.floor(across(px) * scale), gz = (int) Math.floor(down(pz) * scale);
             return gz >= 0 && near.at(gx, gz + TITLE) != 0;
         }
     }
@@ -111,7 +121,7 @@ public final class FloorPlans {
         if (near.width() < SIZE || near.height() <= TITLE) throw new IllegalArgumentException(id + ".png 가 너무 작습니다");
         if (whole.width() > SIZE || whole.height() > VIEW) throw new IllegalArgumentException(id + "_all.png 가 지도 한 장보다 큽니다");
         return new Plan(id, corner.get(0), corner.get(1), outdoors ? Double.NEGATIVE_INFINITY : y.get(0),
-                outdoors ? Double.POSITIVE_INFINITY : y.get(1), outdoors, scale, near, whole);
+                outdoors ? Double.POSITIVE_INFINITY : y.get(1), outdoors, section.getBoolean(id + ".turned"), scale, near, whole);
     }
 
     private static Picture picture(Files files, String path, Map<Integer, Byte> palette) throws IOException {
@@ -164,7 +174,7 @@ public final class FloorPlans {
     /** 가까이 볼 때는 내 위치가 가운데 오되 그림 끝에서는 멈춘다. 전체를 볼 때는 들어가는 만큼 키워 가운데에 놓는다. */
     static Frame frame(Plan p, boolean whole, double x, double z) {
         if (!whole) {
-            double mx = (x - p.x()) * p.scale(), my = (z - p.z()) * p.scale();
+            double mx = p.across(x) * p.scale(), my = p.down(z) * p.scale();
             int left = scroll(mx, SIZE, p.near().width()), top = scroll(my, VIEW, p.near().height() - TITLE);
             return new Frame(p.near(), TITLE, left, top, 1, mx - left, my - top + TITLE);
         }
@@ -172,7 +182,7 @@ public final class FloorPlans {
         int zoom = Math.max(1, Math.min(SIZE / small.width(), VIEW / small.height()));
         int left = -(SIZE - small.width() * zoom) / 2, top = -(VIEW - small.height() * zoom) / 2;
         double perBlock = (double) small.width() * zoom / p.blocksWide();
-        return new Frame(small, 0, left, top, zoom, (x - p.x()) * perBlock - left, (z - p.z()) * perBlock - top + TITLE);
+        return new Frame(small, 0, left, top, zoom, p.across(x) * perBlock - left, p.down(z) * perBlock - top + TITLE);
     }
 
     private static int scroll(double mark, int view, int size) {

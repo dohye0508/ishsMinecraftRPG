@@ -35,10 +35,11 @@ screen:
   url: "https://github.com/dohye0508/ishsMinecraftRPG/releases/download/school-map/school-map.zip"
 
 # 아래의 키가 그림 파일 이름입니다. <이름>.png 는 가까이 본 그림, <이름>_all.png 는 전체 그림
-#   corner   그림의 왼쪽 위(북서쪽) 모서리의 블록 [X, Z]
+#   corner   북서쪽 모서리의 블록 [X, Z]
 #   y        이 그림이 뜨는 발 높이 [부터, 미만]
 #   outdoors true 면 층이 아니라 실외 지도입니다. 학교 구역(zones.yml) 안에서 맞는 층이 없을 때 뜹니다.
 #   scale    가까이 본 그림에서 한 블록이 몇 픽셀인지 (생략하면 4)
+#   turned   true 면 남쪽이 위로 오게 180도 돌린 그림입니다. make_plans.py 의 turn 과 같아야 합니다. 나머지는 모두 북쪽이 위입니다.
 plans:
   main_1: {corner: [236, 105], y: [-36, -30]}
   main_2: {corner: [236, 105], y: [-30, -25]}
@@ -51,5 +52,5 @@ plans:
   lab_1: {corner: [226, 64], y: [-30, -25]}
   lab_2: {corner: [226, 64], y: [-25, -20]}
   lab_3: {corner: [226, 64], y: [-20, -14]}
-  cafeteria: {corner: [378, 90], y: [-27, -19]}
+  cafeteria: {corner: [378, 90], y: [-27, -19], turned: true}
   campus: {corner: [118, 26], outdoors: true, scale: 1}

@@ -35,7 +35,8 @@ gh release upload school-map <서버 폴더>/plugins/ishsMinecraftRpg/school-map
 | 표 | 내용 |
 |---|---|
 | `FLOORS` | 층마다 바닥 블록의 Y, 건물 둘레, 계단과 승강기, 이름표가 없는 방 |
-| `NAMES` | 이름표의 글을 지도에 어떻게 적을지. 빈칸에서 줄을 바꿉니다 |
+| `FLOORS`의 `turn=True` | 그림을 180도 돌려 남쪽을 위로 둡니다. `plans.yml`에도 `turned: true`를 적습니다 |
+| `NAMES` | 이름표의 글을 지도에 어떻게 적을지. 빈칸에서 줄을 바꾸고, 비워 두면 이름을 적지 않습니다 |
 | `BRIDGES`, `PLACES` | 실외 지도의 다리와 글자 |
 
 건물을 옮기거나 층을 더했으면 `plans.yml`의 `corner`와 `y`도 고칩니다. `corner` 값은 도구를 실행하면 화면에 나옵니다. 실외 지도의 건물 둘레는 `zones.yml`을 따릅니다.

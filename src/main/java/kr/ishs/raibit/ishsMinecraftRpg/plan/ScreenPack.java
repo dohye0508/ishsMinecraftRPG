@@ -182,7 +182,7 @@ final class ScreenPack {
 
     /** 플레이어의 자리가 지도 왼쪽 위에서 몇 칸인지 {x, y} */
     static int[] position(FloorPlans.Plan p, Sheet sheet, Size size, double x, double z) {
-        double px = MARGIN + (x - p.x()) * p.scale(), py = MARGIN + FloorPlans.TITLE + (z - p.z()) * p.scale();
+        double px = MARGIN + p.across(x) * p.scale(), py = MARGIN + FloorPlans.TITLE + p.down(z) * p.scale();
         int w = size.cells(sheet.width()), h = size.cells(sheet.cellHeight());
         return new int[]{Math.max(0, Math.min(w - 1, (int) Math.floor(px * size.eighths / 8))),
                 Math.max(0, Math.min(h - 1, (int) Math.floor(py * size.eighths / 8)))};

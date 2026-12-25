@@ -33,7 +33,7 @@ final class FloorMapRenderer extends MapRenderer {
         frame = next;
 
         MapCursorCollection cursors = new MapCursorCollection();
-        cursors.addCursor(new MapCursor(coordinate(next.markX()), coordinate(next.markY()), direction(at.getYaw()),
+        cursors.addCursor(new MapCursor(coordinate(next.markX()), coordinate(next.markY()), direction(now.turn(at.getYaw())),
                 MapCursor.Type.RED_MARKER, true));
         canvas.setCursors(cursors);
     }

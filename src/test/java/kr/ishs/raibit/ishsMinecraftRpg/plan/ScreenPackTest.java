@@ -121,7 +121,7 @@ class ScreenPackTest {
                         Glyph g = glyphs.get(glyph);
                         // 둘째 보스바 이름은 첫째보다 19칸 아래. 그림 위쪽 9칸에 화살표가 있다
                         double x = startOf(text, glyph) + LEFT + 4.5, y = 19 + 7 - g.ascent() + 4.5;
-                        double px = (4 + (bx + 0.5) * p.scale()) * size.eighths / 8, py = (4 + FloorPlans.TITLE + (bz + 0.5) * p.scale()) * size.eighths / 8;
+                        double px = (4 + p.across(p.x() + bx + 0.5) * p.scale()) * size.eighths / 8, py = (4 + FloorPlans.TITLE + p.down(p.z() + bz + 0.5) * p.scale()) * size.eighths / 8;
                         assertEquals(px, x, 1, p.id() + " " + size + " x");
                         assertEquals(py, y, 1, p.id() + " " + size + " y");
                     }

@@ -230,7 +230,7 @@ final class FloorScreen {
         Location at = p.getLocation();
         int left = FloorPlans.screenLeft();
         int[] xy = ScreenPack.position(plan, sheet, size, at.getX(), at.getZ());
-        String map = ScreenPack.map(sheet, size, left), mark = ScreenPack.mark(left, xy[0], xy[1], FloorMapRenderer.direction(at.getYaw()));
+        String map = ScreenPack.map(sheet, size, left), mark = ScreenPack.mark(left, xy[0], xy[1], FloorMapRenderer.direction(plan.turn(at.getYaw())));
         Shown s = shown.get(p.getUniqueId());
         boolean fresh = s == null;
         if (fresh) shown.put(p.getUniqueId(), s = new Shown());

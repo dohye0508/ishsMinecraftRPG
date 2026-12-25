@@ -87,12 +87,32 @@ class FloorPlansTest {
                                 p.id() + " 화살표가 지도 밖: " + mx + ", " + my);
                         if (whole) continue;
                         FloorPlans.draw(p, f, out);
-                        assertEquals(p.near().at((int) ((bx + 0.5) * p.scale()), (int) ((bz + 0.5) * p.scale()) + FloorPlans.TITLE),
+                        assertEquals(p.near().at((int) (p.across(x) * p.scale()), (int) (p.down(z) * p.scale()) + FloorPlans.TITLE),
                                 out[my * FloorPlans.SIZE + mx], p.id() + " " + x + ", " + z);
                     }
                 }
             }
         }
+    }
+
+    /** 식당 지도는 남쪽(현관)이 위로 오게 돌려 놓았다. 그림과 화살표가 함께 돌아야 한다 */
+    @Test
+    void theCafeteriaIsTurnedUpsideDown() {
+        FloorPlans.Plan p = FloorPlans.at(395.5, -25, 110.5);
+        assertTrue(p.turned());
+        assertEquals(4, FloorPlans.all().stream().filter(q -> q.id().startsWith("main_") && !q.turned()).count());
+        assertTrue(p.down(141.5) < 5, "현관(남쪽)이 위");
+        assertTrue(p.across(411.5) < 5, "조리실(동쪽)이 왼쪽");
+        byte porch = colorAt(p, 385.5, 139.5), hall = colorAt(p, 385.5, 100.5);
+        assertNotEquals(porch, hall);
+        assertEquals(porch, p.near().at(p.near().width() / 2 + 20, FloorPlans.TITLE + 10), "그림의 위쪽이 현관");
+        assertEquals(hall, p.near().at(p.near().width() - 30, p.near().height() - 30), "그림의 아래쪽이 식당");
+        assertEquals(FloorMapRenderer.direction(180), FloorMapRenderer.direction(p.turn(0)), "남쪽을 보면 위");
+        assertEquals(FloorMapRenderer.direction(90), FloorMapRenderer.direction(p.turn(-90)), "동쪽을 보면 왼쪽");
+    }
+
+    private static byte colorAt(FloorPlans.Plan p, double x, double z) {
+        return p.near().at((int) (p.across(x) * p.scale()), (int) (p.down(z) * p.scale()) + FloorPlans.TITLE);
     }
 
     @Test
