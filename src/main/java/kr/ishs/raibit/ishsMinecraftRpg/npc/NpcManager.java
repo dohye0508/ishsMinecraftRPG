@@ -17,6 +17,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Cat;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
@@ -53,6 +54,14 @@ public final class NpcManager {
 
     public NpcManager(IshsMinecraftRpg plugin) {
         this.plugin = plugin;
+    }
+
+    /** npcs.yml 의 키로 지금 게임에 서 있는 NPC 를 찾는다. Citizens 가 없거나 아직 나타나지 않았으면 null */
+    public static Entity entity(String key) {
+        if (!Bukkit.getPluginManager().isPluginEnabled("Citizens")) return null;
+        for (NPC npc : CitizensAPI.getNPCRegistry())
+            if (key.equals(npc.data().get(DATA_KEY))) return npc.isSpawned() ? npc.getEntity() : null;
+        return null;
     }
 
     /** 교감선생님 모형이 쓰던 표시 엔티티를 지우고 원래 NPC 몸을 다시 보이게 한다. */

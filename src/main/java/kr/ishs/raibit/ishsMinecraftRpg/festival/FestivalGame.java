@@ -125,7 +125,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
         var stations = plugin.loadYaml("npcs.yml").getConfigurationSection("npcs");
         if (stations == null) throw new IllegalArgumentException("npcs.yml의 npcs 항목을 확인하세요");
         var questConfig = plugin.loadYaml("festival-quests.yml");
-        quests.load(questConfig, itemIds, stations.getKeys(false));
+        quests.load(questConfig, itemIds, stations.getKeys(false), next);
         settings = next;
         checkPacing(questConfig.getConfigurationSection("pacing"));
         if (wild != null) FestivalArena.refreshLibrary(mainWorld(), settings, hintBook);
@@ -645,6 +645,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
         match.reset();
         // Only once the reset is saved, so a failed write leaves the running round untouched.
         siege.clear();
+        quests.clearScenes();
         recalls.values().forEach(BukkitTask::cancel);
         recalls.clear();
         lastSecondsLeft = -1;
@@ -870,7 +871,8 @@ public final class FestivalGame implements CommandExecutor, Listener {
             } else if (op.equals("설치")) {
                 try {
                     FestivalArena.install(mainWorld(), settings, hintBook);
-                    sender.sendMessage("여섯 섬과 포털, 지혜의 샘 독서대를 준비했습니다.");
+                    quests.installScenes(mainWorld());
+                    sender.sendMessage("여섯 섬과 포털, 지혜의 샘 독서대, 전설 장면의 냄비와 책장을 준비했습니다.");
                 } catch (IllegalArgumentException e) {
                     sender.sendMessage(e.getMessage());
                 }
@@ -898,6 +900,9 @@ public final class FestivalGame implements CommandExecutor, Listener {
                     // A book from an older setting could name the hidden legend.
                     if (!FestivalArena.refreshLibrary(mainWorld(), settings, hintBook))
                         sender.sendMessage("지혜의 샘 독서대가 없거나 다른 책이 꽂혀 있어 단서 책을 넣지 못했습니다. 독서대를 확인하세요.");
+                    List<String> missing = quests.missingSceneBlocks(mainWorld());
+                    if (!missing.isEmpty())
+                        sender.sendMessage("전설 장면에 쓸 블록이 없어 그 조각을 얻을 수 없습니다. 이 자리에 블록을 놓으세요: " + String.join(" / ", missing));
                     SkillService skills = SkillService.get();
                     if (skills != null) skills.refreshAll();
                     Bukkit.broadcastMessage(

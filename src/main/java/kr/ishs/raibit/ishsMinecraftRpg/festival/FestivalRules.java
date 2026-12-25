@@ -245,8 +245,15 @@ public final class FestivalRules implements Listener {
                 e.setUseInteractedBlock(Event.Result.DENY);
             else opensBlock = clicked != null && clicked.getType().isInteractable();
         }
-        if (e.getHand() != EquipmentSlot.HAND) return;
         boolean isBuilder = builder(p);
+        Block used = e.getAction() == Action.RIGHT_CLICK_BLOCK ? e.getClickedBlock() : null;
+        if (used != null && !isBuilder && FestivalGame.isMain(used.getWorld()) && game.quests.isSceneBlock(used)) {
+            // Both hands, so the off hand cannot open or fill the block either.
+            e.setCancelled(true);
+            if (e.getHand() == EquipmentSlot.HAND) game.quests.useScene(p, used);
+            return;
+        }
+        if (e.getHand() != EquipmentSlot.HAND) return;
         if (e.getAction() == Action.RIGHT_CLICK_BLOCK && e.getClickedBlock() != null) {
             Block b = e.getClickedBlock();
             if (!FestivalGame.isMain(b.getWorld()) || isBuilder) return;
