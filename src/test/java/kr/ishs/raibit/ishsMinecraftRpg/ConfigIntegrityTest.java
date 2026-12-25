@@ -65,6 +65,10 @@ class ConfigIntegrityTest {
         put("item.id-list", "ids");
         put("zone.blocked", "zone");
         put("floor-map.resized", "size");
+        put("floor-map.intro-screen", "key", "sizes");
+        put("floor-map.intro", "key");
+        put("floor-map.turned-on-screen", "sizes");
+        put("floor-map.turned-off", "key");
         put("item.player-not-found", "player");
         put("item.unknown-item", "id");
         put("item.received", "item");

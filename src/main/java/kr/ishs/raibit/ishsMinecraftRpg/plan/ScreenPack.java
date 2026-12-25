@@ -43,19 +43,19 @@ final class ScreenPack {
     static final String NAMESPACE = "ishsrpg";
     static final String FONT = "map";
 
-    /** 지도의 크기. 그림 한 픽셀이 화면의 몇 칸인지 (numerator/8) */
+    /** 지도의 크기. 그림 한 픽셀이 화면의 몇 칸인지 (sixteenths/16). 전체 화면 1920 x 1080 에서는 보통이 그림 그대로의 크기다 */
     enum Size {
-        LARGE("크게", 4), MEDIUM("보통", 3), SMALL("작게", 2);
+        LARGE("크게", 6), MEDIUM("보통", 4), SMALL("작게", 3);
 
         final String label;
-        final int eighths;
+        final int sixteenths;
 
-        Size(String label, int eighths) {
+        Size(String label, int sixteenths) {
             this.label = label;
-            this.eighths = eighths;
+            this.sixteenths = sixteenths;
         }
 
-        int cells(int pixels) { return pixels * eighths / 8; }
+        int cells(int pixels) { return pixels * sixteenths / 16; }
 
         static Size of(String label) {
             for (Size s : values()) if (s.label.equals(label)) return s;
@@ -78,7 +78,7 @@ final class ScreenPack {
 
     // 보스바 글자의 자리: 첫 줄의 글자는 화면 위에서 3칸, 다음 줄은 19칸 아래. 글자 그림은 줄보다 (7 - ascent)칸 아래에서 시작한다
     private static final int BASELINE = 7, LINE_GAP = 19;
-    private static final int MARK = 9, MARK_PIXELS = MARK * 2, DIRECTIONS = 16, MARK_ROWS = 125;
+    private static final int MARK = 5, MARK_PIXELS = MARK * 4, DIRECTIONS = 16, MARK_ROWS = 94;
 
     private static final int FIRST_SHEET = 0xE000, FIRST_MARK = 0xE100, SPACE_RIGHT = 0xF000, SPACE_LEFT = 0xF010, SPACE_BITS = 10;
 
@@ -100,10 +100,12 @@ final class ScreenPack {
             if (sheet.cellHeight() > MAX_CELL) throw new IllegalArgumentException(p.id() + " 지도가 화면에 띄우기에는 너무 깁니다");
             sheets.put(p.id(), sheet);
             files.put("assets/" + NAMESPACE + "/textures/map/" + p.id() + ".png", png(image));
+            // 작게는 게임이 픽셀을 건너뛰며 줄이면 글자가 깨지므로 미리 부드럽게 줄인 그림을 쓴다
+            files.put("assets/" + NAMESPACE + "/textures/map/" + p.id() + "_small.png", png(threeQuarters(image)));
             for (Size size : Size.values()) {
                 StringBuilder row = new StringBuilder();
                 for (int c = 0; c < sheet.columns(); c++) row.append((char) next++);
-                providers.add(bitmap(p.id(), size.cells(sheet.cellHeight()), BASELINE, row.toString()));
+                providers.add(bitmap(size == Size.SMALL ? p.id() + "_small" : p.id(), size.cells(sheet.cellHeight()), BASELINE, row.toString()));
             }
         }
         if (next > FIRST_MARK) throw new IllegalArgumentException("지도가 너무 많습니다");
@@ -184,8 +186,8 @@ final class ScreenPack {
     static int[] position(FloorPlans.Plan p, Sheet sheet, Size size, double x, double z) {
         double px = MARGIN + p.across(x) * p.scale(), py = MARGIN + FloorPlans.TITLE + p.down(z) * p.scale();
         int w = size.cells(sheet.width()), h = size.cells(sheet.cellHeight());
-        return new int[]{Math.max(0, Math.min(w - 1, (int) Math.floor(px * size.eighths / 8))),
-                Math.max(0, Math.min(h - 1, (int) Math.floor(py * size.eighths / 8)))};
+        return new int[]{Math.max(0, Math.min(w - 1, (int) Math.floor(px * size.sixteenths / 16))),
+                Math.max(0, Math.min(h - 1, (int) Math.floor(py * size.sixteenths / 16)))};
     }
 
     private static String space(int cells) {
@@ -228,11 +230,11 @@ final class ScreenPack {
 
     private static int roundUp(int n, int unit) { return (n + unit - 1) / unit * unit; }
 
-    /** 반투명한 판 위에 제목과 지도를 올린다. 어느 크기로 줄여도 칸이 딱 떨어지게 8의 배수로 맞춘다 */
+    /** 반투명한 판 위에 제목과 지도를 올린다. 어느 크기로 줄여도 칸이 딱 떨어지게 16의 배수로 맞춘다 */
     private static BufferedImage panel(FloorPlans.Plan p) {
         FloorPlans.Picture near = p.near();
-        int w = near.width() + MARGIN * 2, h = roundUp(near.height() + MARGIN * 2, 8);
-        w = roundUp(w, 8 * columns(roundUp(w, 8)));
+        int w = near.width() + MARGIN * 2, h = roundUp(near.height() + MARGIN * 2, 16);
+        w = roundUp(w, 16 * columns(roundUp(w, 16)));
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) out.setRGB(x, y, x < 2 || y < 2 || x >= w - 2 || y >= h - 2 ? EDGE : PANEL);
@@ -245,6 +247,29 @@ final class ScreenPack {
                 boolean title = y < FloorPlans.TITLE;
                 if (c == 0 || title && (c == plain || x >= FloorPlans.SIZE)) continue;
                 out.setRGB(x + (title ? shift : MARGIN), y + MARGIN, color(c));
+            }
+        }
+        return out;
+    }
+
+    /** 가로세로를 3/4 로 줄인다. 자바 버전이 달라도 같은 그림이 나오게 직접 계산한다 */
+    private static BufferedImage threeQuarters(BufferedImage in) {
+        int w = in.getWidth() * 3 / 4, h = in.getHeight() * 3 / 4;
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                // 새 픽셀 하나가 원래 픽셀 4/3 개를 덮는다. 3등분해서 재면 네 조각씩이다
+                int a = 0, r = 0, g = 0, b = 0;
+                for (int sy = y * 4; sy < y * 4 + 4; sy++) {
+                    for (int sx = x * 4; sx < x * 4 + 4; sx++) {
+                        int c = in.getRGB(sx / 3, sy / 3), alpha = c >>> 24;
+                        a += alpha;
+                        r += (c >> 16 & 255) * alpha;
+                        g += (c >> 8 & 255) * alpha;
+                        b += (c & 255) * alpha;
+                    }
+                }
+                if (a > 0) out.setRGB(x, y, a / 16 << 24 | r / a << 16 | g / a << 8 | b / a);
             }
         }
         return out;
@@ -263,15 +288,15 @@ final class ScreenPack {
         for (int d = 0; d < DIRECTIONS; d++) {
             Path2D arrow = new Path2D.Double();
             arrow.moveTo(0, half - 2);
-            arrow.lineTo(5.2, -half + 3.2);
-            arrow.lineTo(0, -half + 6);
-            arrow.lineTo(-5.2, -half + 3.2);
+            arrow.lineTo(6, -half + 3.5);
+            arrow.lineTo(0, -half + 6.5);
+            arrow.lineTo(-6, -half + 3.5);
             arrow.closePath();
             AffineTransform at = AffineTransform.getTranslateInstance(d * MARK_PIXELS + half, half);
             at.rotate(Math.toRadians(d * 360.0 / DIRECTIONS)); // 0 = 남쪽(아래), 90도 = 서쪽(왼쪽)
             java.awt.Shape shape = at.createTransformedShape(arrow);
             g.setColor(Color.WHITE);
-            g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setStroke(new BasicStroke(3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.draw(shape);
             g.setColor(new Color(224, 32, 32));
             g.fill(shape);

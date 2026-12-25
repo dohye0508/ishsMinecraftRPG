@@ -1,13 +1,20 @@
 package kr.ishs.raibit.ishsMinecraftRpg.plan;
 
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
 import kr.ishs.raibit.ishsMinecraftRpg.pack.PackServer;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextReplacementConfig;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -39,13 +46,16 @@ import org.bukkit.map.MapView;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -56,12 +66,14 @@ import java.util.UUID;
  */
 public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
 
-    private static final long CHECK_TICKS = 5L, SCREEN_TICKS = 2L;
+    private static final long CHECK_TICKS = 5L, SCREEN_TICKS = 2L, INTRO_DELAY_TICKS = 60L;
     private static final int OFF_HAND = 40;
 
     private final IshsMinecraftRpg plugin;
     private final FloorScreen screen;
-    private final NamespacedKey mark, on, size, hinted, screenHinted, pool;
+    private final NamespacedKey mark, on, size, introduced, screenIntroduced, pool;
+    /** 처음 안내를 곧 받을 사람 */
+    private final Set<UUID> introducing = new HashSet<>();
     /** 지금 지도를 들고 있는 사람과 그 사람의 지도 */
     private final Map<UUID, MapView> showing = new HashMap<>();
     /** 쓰지 않는 지도. 지도는 만들 때마다 월드에 파일로 남으므로 번호를 월드에 적어 두고 서버를 껐다 켜도 다시 쓴다 */
@@ -74,8 +86,8 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
         mark = new NamespacedKey(plugin, "floor_map");
         on = new NamespacedKey(plugin, "floor_map_on");
         size = new NamespacedKey(plugin, "floor_map_size");
-        hinted = new NamespacedKey(plugin, "floor_map_hinted");
-        screenHinted = new NamespacedKey(plugin, "floor_map_screen_hinted");
+        introduced = new NamespacedKey(plugin, "floor_map_introduced");
+        screenIntroduced = new NamespacedKey(plugin, "floor_map_screen_introduced");
         pool = new NamespacedKey(plugin, "floor_map_ids");
     }
 
@@ -106,13 +118,18 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
     }
 
     private boolean wants(Player p) {
-        return !p.isDead() && p.getGameMode() != GameMode.SPECTATOR && isOn(p)
+        return isOn(p) && hasPlan(p);
+    }
+
+    /** 지금 있는 곳에서 지도를 볼 수 있는지 (꺼 두었더라도) */
+    private boolean hasPlan(Player p) {
+        return !p.isDead() && p.getGameMode() != GameMode.SPECTATOR
                 && plugin.getAuthManager().isAuthenticated(p) && FloorPlans.at(p.getLocation()) != null;
     }
 
     private ScreenPack.Size sizeOf(Player p) {
         ScreenPack.Size chosen = ScreenPack.Size.of(p.getPersistentDataContainer().getOrDefault(size, PersistentDataType.STRING, ""));
-        return chosen == null ? ScreenPack.Size.LARGE : chosen;
+        return chosen == null ? ScreenPack.Size.MEDIUM : chosen;
     }
 
     private void updateScreen(Player p) {
@@ -122,7 +139,7 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
             return;
         }
         screen.show(p, plan, sizeOf(p));
-        hint(p, screenHinted, "floor-map.hint-screen");
+        introduce(p, true);
     }
 
     private void update(Player p) {
@@ -139,7 +156,7 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
             return;
         }
         inv.setItemInOffHand(item(showing.computeIfAbsent(p.getUniqueId(), id -> borrow())));
-        hint(p, hinted, "floor-map.hint");
+        introduce(p, false);
     }
 
     /** 왼손이 아닌 곳에 있는 지도를 지운다 (크리에이티브에서 옮긴 것 등) */
@@ -159,12 +176,57 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
         if (view != null) free.push(view);
     }
 
-    /** 처음 한 번만 알려 준다 */
-    private void hint(Player p, NamespacedKey told, String message) {
-        PersistentDataContainer data = p.getPersistentDataContainer();
-        if (data.has(told)) return;
-        data.set(told, PersistentDataType.BOOLEAN, true);
-        Messages.send(p, message);
+    // ===== 안내 =====
+
+    /** 지도가 처음 떴을 때 한 번만, 무엇이고 어떻게 끄는지 알려 준다. 접속 인사에 묻히지 않게 조금 뒤에 보낸다 */
+    private void introduce(Player p, boolean fixed) {
+        NamespacedKey told = fixed ? screenIntroduced : introduced;
+        if (p.getPersistentDataContainer().has(told) || !introducing.add(p.getUniqueId())) return;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            introducing.remove(p.getUniqueId());
+            if (!p.isOnline() || !wants(p) || screen.handles(p) != fixed || p.getPersistentDataContainer().has(told)) return;
+            p.getPersistentDataContainer().set(told, PersistentDataType.BOOLEAN, true);
+            boolean bedrock = BedrockSupport.typeOf(p).isBedrockFamily();
+            p.showTitle(Title.title(text(Messages.get("floor-map.intro-title"), bedrock),
+                    text(Messages.get(fixed ? "floor-map.intro-subtitle-screen" : "floor-map.intro-subtitle"), bedrock),
+                    Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(4), Duration.ofMillis(700))));
+            tell(p, fixed ? "floor-map.intro-screen" : "floor-map.intro");
+            p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
+        }, INTRO_DELAY_TICKS);
+    }
+
+    private static void tell(Player p, String message, Object... pairs) {
+        for (String line : Messages.list(message, pairs)) p.sendMessage(text(line, BedrockSupport.typeOf(p).isBedrockFamily()));
+    }
+
+    /**
+     * 문구의 {key} 를 지도를 켜고 끄는 방법으로, {sizes} 를 눌러서 크기를 바꾸는 단추로 바꾼다.
+     * 자바에서는 키를 바꿔 쓰는 사람에게도 자기가 정한 키로 보인다. 베드락에는 F 에 해당하는 키가 없어 명령만 알려 준다.
+     */
+    static Component text(String message, boolean bedrock) {
+        Component key = bedrock ? Component.text("/지도")
+                : Component.keybind("key.sneak").append(Component.text(" + ")).append(Component.keybind("key.swapOffhand"));
+        Component sizes = Component.empty();
+        for (ScreenPack.Size s : ScreenPack.Size.values()) {
+            sizes = sizes.append(Component.text("[" + s.label + "]").clickEvent(ClickEvent.runCommand("/지도 " + s.label))).append(Component.text(" "));
+        }
+        return LegacyComponentSerializer.legacySection().deserialize(message)
+                .replaceText(TextReplacementConfig.builder().matchLiteral("{key}").replacement(key).build())
+                .replaceText(TextReplacementConfig.builder().matchLiteral("{sizes}").replacement(sizes).build());
+    }
+
+    // ===== 켜고 끄는 키 =====
+
+    /**
+     * 웅크리고 F: 학교 안에서 지도를 켜고 끈다. 스킬 아이템을 들고 있어도 되도록, 손 바꾸기가 이미 막혔는지는 보지 않는다.
+     * 지도가 없는 곳에서는 원래대로 손을 바꾼다.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onKey(PlayerSwapHandItemsEvent event) {
+        Player p = event.getPlayer();
+        if (!p.isSneaking() || !hasPlan(p)) return;
+        event.setCancelled(true);
+        turn(p, !isOn(p), null, true);
     }
 
     // ===== 지도 아이템 =====
@@ -294,6 +356,7 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         take(event.getPlayer());
+        introducing.remove(event.getPlayer().getUniqueId());
         screen.forget(event.getPlayer());
     }
 
@@ -317,25 +380,30 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
             Messages.send(sender, "common.players-only");
             return true;
         }
-        PersistentDataContainer data = p.getPersistentDataContainer();
         ScreenPack.Size chosen = args.length == 0 ? null : ScreenPack.Size.of(args[0]);
         boolean next = chosen != null || (args.length == 0 ? !isOn(p) : switch (args[0]) {
             case "켜기", "on" -> true;
             case "끄기", "off" -> false;
             default -> !isOn(p);
         });
+        turn(p, next, chosen, false);
+        return true;
+    }
+
+    /** @param byKey 키로 켰으면 지도가 바로 뜨는 것이 보이므로 따로 말하지 않는다 */
+    private void turn(Player p, boolean next, ScreenPack.Size chosen, boolean byKey) {
+        PersistentDataContainer data = p.getPersistentDataContainer();
         data.set(on, PersistentDataType.BOOLEAN, next);
         if (chosen != null) data.set(size, PersistentDataType.STRING, chosen.label);
         if (next) screen.offer(p);
         boolean fixed = screen.handles(p);
-        data.set(fixed ? screenHinted : hinted, PersistentDataType.BOOLEAN, true);
         update(p);
         if (screen.ready(p)) updateScreen(p);
-        if (!next) Messages.send(p, "floor-map.turned-off");
+        boolean seen = screen.ready(p) || showing.containsKey(p.getUniqueId());
+        if (!next) tell(p, "floor-map.turned-off");
         else if (fixed && chosen != null) Messages.send(p, "floor-map.resized", "size", chosen.label);
-        else Messages.send(p, fixed ? "floor-map.turned-on-screen" : "floor-map.turned-on");
-        if (next && !fixed && wants(p) && !showing.containsKey(p.getUniqueId())) Messages.send(p, "floor-map.hand-full");
-        return true;
+        else if (!byKey || !seen) tell(p, fixed ? "floor-map.turned-on-screen" : "floor-map.turned-on");
+        if (next && !fixed && wants(p) && !seen) Messages.send(p, "floor-map.hand-full");
     }
 
     @Override
