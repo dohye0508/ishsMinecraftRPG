@@ -48,6 +48,26 @@ public final class FestivalSettings {
     public record Base(Point core, Point home, Material color) {}
 
     /**
+     * The rounded outline of the main island from festival.yml {@code island}: the points where
+     * {@code |dx/radiusX|^roundness + |dz/radiusZ|^roundness <= 1}. Roundness 2 is an ellipse; larger
+     * values fill out the corners.
+     */
+    public record Shape(int centerX, int centerZ, int radiusX, int radiusZ, double roundness) {
+        public boolean contains(int x, int z) {
+            return Math.pow(Math.abs(x - centerX) / (double) radiusX, roundness)
+                            + Math.pow(Math.abs(z - centerZ) / (double) radiusZ, roundness)
+                    <= 1.0;
+        }
+    }
+
+    /**
+     * The sea from festival.yml {@code sea}: {@code area} is filled with water up to {@code level}
+     * (the Y of the top water block). The sea is about {@code depth} blocks deep and its floor is
+     * mostly {@code floor}; see {@link FestivalSeabed}.
+     */
+    public record Sea(Area area, int level, int depth, Material floor) {}
+
+    /**
      * The 지혜의 샘 secret from festival.yml {@code library-secret}. Right-clicking the library lectern
      * with {@code item} during a match unlocks the quests marked {@code secret} for that player.
      * {@code item} is a material name (upper case) or an items.yml ID (lower case).
@@ -64,6 +84,10 @@ public final class FestivalSettings {
     public final NamespacedKey wildKey;
     public final Point portal, library;
     public final Area school, arena;
+    /** {@code null} when festival.yml has no {@code island}: the land keeps its shape. */
+    public final Shape island;
+    /** {@code null} when festival.yml has no {@code sea}: /축제 바다 is off. */
+    public final Sea sea;
     public final Map<String, Base> bases = new LinkedHashMap<>();
     public final Map<String, String> weapons = new HashMap<>();
     public final Set<String> legendary;
@@ -97,6 +121,9 @@ public final class FestivalSettings {
                 || !arena.contains(school.minX, school.minZ)
                 || !arena.contains(school.maxX, school.maxZ))
             throw new IllegalArgumentException("학교, 포털, 전장 범위가 어긋납니다");
+        island = readShape(cfg);
+        sea = readSea(cfg, arena);
+        if (island != null && sea == null) throw new IllegalArgumentException("island 를 쓰려면 sea 도 적어야 합니다");
         Set<Point> points = new HashSet<>();
         for (String team : FestivalMatch.TEAMS) {
             ConfigurationSection s = cfg.getConfigurationSection("bases." + team);
@@ -109,7 +136,12 @@ public final class FestivalSettings {
             for (Point p : List.of(base.core, base.home)) {
                 if (!points.add(p) || school.contains(p.x, p.z) || !arena.contains(p.x, p.z))
                     throw new IllegalArgumentException(team + " 거점은 학교 밖 전장에 따로 지정하세요");
+                if (island != null && island.contains(p.x, p.z))
+                    throw new IllegalArgumentException(team + " 거점이 본섬(island) 안에 있습니다. 바다 쪽으로 옮기세요");
             }
+            if (sea != null && base.core.y != sea.level() + 2)
+                throw new IllegalArgumentException(
+                        team + " 거점 core 의 높이는 수면보다 두 칸 위(" + (sea.level() + 2) + ")여야 섬이 물 위에 놓입니다");
             bases.put(team, base);
             List<String> teamWeapons = s.getStringList("weapons");
             if (teamWeapons.isEmpty())
@@ -186,6 +218,34 @@ public final class FestivalSettings {
         drops = materials(cfg, "resource-drops");
         bridges = materials(cfg, "bridge-blocks");
         layout = readLayout(cfg);
+    }
+
+    static Shape readShape(ConfigurationSection cfg) {
+        if (!cfg.isSet("island")) return null;
+        List<Integer> center = cfg.getIntegerList("island.center");
+        List<Integer> radius = cfg.getIntegerList("island.radius");
+        double roundness = cfg.getDouble("island.roundness", 2.0);
+        if (center.size() != 2 || radius.size() != 2 || radius.get(0) < 1 || radius.get(1) < 1)
+            throw new IllegalArgumentException("island 의 center [X, Z] 와 radius [가로, 세로] 를 확인하세요");
+        if (roundness < 1.0 || roundness > 20.0)
+            throw new IllegalArgumentException("island.roundness 는 1 이상 20 이하여야 합니다 (2 = 타원)");
+        return new Shape(center.get(0), center.get(1), radius.get(0), radius.get(1), roundness);
+    }
+
+    static Sea readSea(ConfigurationSection cfg, Area arena) {
+        if (!cfg.isSet("sea")) return null;
+        Area area = Area.read(cfg, "sea.area");
+        if (!area.contains(arena.minX, arena.minZ) || !area.contains(arena.maxX, arena.maxZ))
+            throw new IllegalArgumentException("sea.area 는 arena-area 전체를 덮어야 합니다");
+        String name = cfg.getString("sea.floor", "SAND");
+        Material floor = Material.getMaterial(name);
+        // Whether it is a solid block is asked when the sea is made: that needs a running server.
+        if (floor == null || floor.isLegacy())
+            throw new IllegalArgumentException("sea.floor 블록 이름을 확인하세요 (대문자 영어 이름): " + name);
+        if (!cfg.isInt("sea.level")) throw new IllegalArgumentException("sea.level 에 수면 높이(Y)를 정수로 적으세요");
+        int depth = cfg.getInt("sea.depth", 11);
+        if (depth < 4 || depth > 40) throw new IllegalArgumentException("sea.depth 는 4~40 이어야 합니다");
+        return new Sea(area, cfg.getInt("sea.level"), depth, floor);
     }
 
     static Map<String, Object> readLayout(ConfigurationSection cfg) {

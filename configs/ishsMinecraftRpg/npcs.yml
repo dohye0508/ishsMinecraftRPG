@@ -45,7 +45,7 @@ npcs:
     name: "&6교장선생님"
     skin-texture: "ewogICJ0aW1lc3RhbXAiIDogMTc5NzgxNzA0ODQyNSwKICAicHJvZmlsZUlkIiA6ICJhNjJmNGM0MWY5Y2M0ZDRhOGEyZjFkY2NjZjZkZmE5NyIsCiAgInByb2ZpbGVOYW1lIiA6ICJCMDBLWSIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS80YmIxMGQxYzJhMmJkNDI3ZmFlODA2ZWFlNmIxMDBiY2Q0ZTc0ZTczNzcxYjgxYzRjNjBiNjVjZDNkZmNlZTIyIgogICAgfQogIH0KfQ=="
     skin-signature: "BJUzgkzj/79eQvqmZ8/cstGzgHJhXK7z/MX5p/nJx3l/9qLRNOghYr8wjjekE+fUTu15luc1LgTsDLvBKxIfBd8XWFfwD+ANfp/eJZKjXfSOhQY/mrHt7Hf1e2iHUxkXbGj2YS/WGrY86gb9fiijdJJQoXnzhXpwvNbLKq9TQ0k5+z8OE6TpJlOgxwED5HAjOraeN2stFHz0JhjC8ZopRGxhfWMZ6K7J34jf66oZNRfWzHAd+ix++3gM4/cwM8I7KjDbOQZubVgMrA/g238A/E1GoRCf5AfM0yJESZB1uU7FGnVeEWSg/ZpdYPI/RZ5buwDnyyvC7C1TGImypmDv4AV/+keRdT6gesbq3JVgbAdp4hHu2HGmB6JIxj4oivZbFSRMIdiIHL8Q5yJSJK0+cAiTbSbDNWAWda02ADgSJbvkBycgHgckQy+KmmTK6nqzuFbFgBKvfnYQWysi/pU/NwM/r/wBO69UWxlERJZfRrv31PsSICZyV3QU3mpYQJXt/Q1XlxBhdjosDTUUdBYxlBexdFQ8eY+omybDM3yX/b/BE97G/FPqDV03upNy8ovXzuWh6SxrjtDBeugoiGACGAa9LtrAOh9LyMMdIQ0UO9p1VkZaaKNfoltNsScaOGxEYPP/7qrFIUxfnr3S80h2W+xBX1oo+RA3Ji/4v2gwXSk="
-    location: {x: 305.26, y: -61.00, z: 153.34, yaw: -178}
+    location: {x: 305.26, y: -34.00, z: 153.34, yaw: -178}
     look-at-player: true
     conversation: principal
 
@@ -54,7 +54,7 @@ npcs:
     skin-texture: "ewogICJ0aW1lc3RhbXAiIDogMTc5NzgyMDQwMjk0NiwKICAicHJvZmlsZUlkIiA6ICJkMjU0ZjQxMDkyNTE0NTdlYmU5NGM5NDQ2ZmIzZTc3YyIsCiAgInByb2ZpbGVOYW1lIiA6ICJUcmFzaEFwcCIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS8zMTZjYzA1YzRiMmY3MDAyZmNjY2ViZDMwMDBlOTMzMjhkYTczOTA1ZjE1ZGQ3ZGMwMWJhOWRkNWEwN2Q0Nzc5IgogICAgfQogIH0KfQ=="
     skin-signature: "EKkCK1qmlfpjmdBiE/J/s5x434DQaxKvARB17Vr+JRg+hxGi3dTG98AdSGfiFaAdwqr/kSqyuUkjZdBxC3ZZLGEfdJvgm2jabIfqLh8VkNk+BaYkFcnVKQYwpk825o8EBKA8EK5g9c0tRq+sSjLD+RdVVh2J5Bjap80EUFJ63Y5jFwFUhAmZaYcQi2cA0M6JDdEjblbdYzvkw789OnDrIS6j5MyzkFJGxsRc1zyS6lKu72n54bLpyqE/yqcZ9cO39mvaO6QGLwu7obxUa4zhuVr4rpA1/43TJBw4bqPWBTWazgnNnjau/DkmP/CkSiboGFlbF6FbW48AECMtIcTMkwPm4x/rksPVR1y7VRs1nAdTK+UhuyGCGO1eEKeQ184q+CAFm8Sn4B1GRAcOorVvKWzb03FhZv6IR5n5dHBEj1OtGjPSFARFTXx6PDAkOP1dX2zjoECkW7uqrcgUuthy9eyyGx74nTImnco2ZfNd2fkdbfzt1uIVHTLazCkbmXSEMqRqQGqs6z+NbSf8PoMSmw9u8GDeFo5+IkIvkdCk1JwImg8npsMRgOEVghATycq8fYB7vaGPy0ZBxLzcA2150oDOIo8F4qlExhI4hXjtAIg+UWfii7X7DnaMH5rstjy+SRMr6e7ACvTZp6ITeqOdhd1gSf/ZPSvQWiQryfMgIxo="
     model: vice_principal
-    location: {x: 309.5, y: -61, z: 160.5, yaw: 0}
+    location: {x: 309.5, y: -34, z: 160.5, yaw: 0}
     look-at-player: true
     conversation: vice_principal
 
@@ -62,7 +62,7 @@ npcs:
     name: "&0인천과학고양이"
     type: CAT
     variant: BRITISH_SHORTHAIR
-    location: {x: 315.24, y: -61.06, z: 172.16, yaw: 17}
+    location: {x: 315.24, y: -34.06, z: 172.16, yaw: 17}
     look-at-player: true
     conversation: incheon_science_cat
 
@@ -70,102 +70,102 @@ npcs:
     name: "&3지혜의 샘 사서"
     type: VILLAGER
     world: world
-    location: {x: 319.5, y: -61, z: 158.5, yaw: 180}
+    location: {x: 319.5, y: -34, z: 158.5, yaw: 180}
     conversation: festival_librarian
 
   win_judge:
     name: "&cWIN의 검정"
-    location: {x: 296.5, y: -61, z: 164.5, yaw: 180}
+    location: {x: 296.5, y: -34, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: win_judge
 
   quasar_observer:
     name: "&5QUASAR 관측부원"
-    location: {x: 298.5, y: -61, z: 164.5, yaw: 180}
+    location: {x: 298.5, y: -34, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: quasar_observer
 
   tnt_analyst:
     name: "&eTNT 녹물 분석가"
-    location: {x: 300.5, y: -61, z: 164.5, yaw: 180}
+    location: {x: 300.5, y: -34, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: tnt_analyst
 
   plu_junk:
     name: "&7고물상 주인"
-    location: {x: 302.5, y: -61, z: 164.5, yaw: 180}
+    location: {x: 302.5, y: -34, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: plu_junk
 
   logic_dealer:
     name: "&bLOGIC 로지노 딜러"
-    location: {x: 304.5, y: -61, z: 164.5, yaw: 180}
+    location: {x: 304.5, y: -34, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: logic_dealer
 
   lottol_teacher:
     name: "&a은퇴한 선생님"
-    location: {x: 306.5, y: -61, z: 164.5, yaw: 180}
+    location: {x: 306.5, y: -34, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: lottol_teacher
 
   lee_changbong:
     name: "&6이창봉 선생님"
-    location: {x: 308.5, y: -61, z: 164.5, yaw: 180}
+    location: {x: 308.5, y: -34, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: lee_changbong
 
   kim_gyuwon:
     name: "&6학생회장 김규원"
-    location: {x: 310.5, y: -61, z: 164.5, yaw: 180}
+    location: {x: 310.5, y: -34, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: kim_gyuwon
 
   park_yeonggyo:
     name: "&6박영교 선생님"
-    location: {x: 312.5, y: -61, z: 164.5, yaw: 180}
+    location: {x: 312.5, y: -34, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: park_yeonggyo
 
   park_yeonggwon:
     name: "&6왕사감 박영권"
-    location: {x: 314.5, y: -61, z: 164.5, yaw: 180}
+    location: {x: 314.5, y: -34, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: park_yeonggwon
 
   ahn_jihye:
     name: "&6안지혜 선생님"
-    location: {x: 316.5, y: -61, z: 164.5, yaw: 180}
+    location: {x: 316.5, y: -34, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: ahn_jihye
 
   park_jihye:
     name: "&6박지혜 선생님"
-    location: {x: 318.5, y: -61, z: 164.5, yaw: 180}
+    location: {x: 318.5, y: -34, z: 164.5, yaw: 180}
     look-at-player: true
     conversation: park_jihye
 
   # 학교 특수 자원 NPC. 좌표는 임시값입니다. 건축팀이 교실, 생태연못, 화학실, 급식실 자리로 옮겨 주세요. (/엔피씨 이동 [키])
   ramen_senior:
     name: "&f야자실 라면 선배"
-    location: {x: 296.5, y: -61, z: 168.5, yaw: 180}
+    location: {x: 296.5, y: -34, z: 168.5, yaw: 180}
     look-at-player: true
     conversation: ramen_senior
 
   pond_keeper:
     name: "&2생태연못 지킴이"
-    location: {x: 298.5, y: -61, z: 168.5, yaw: 180}
+    location: {x: 298.5, y: -34, z: 168.5, yaw: 180}
     look-at-player: true
     conversation: pond_keeper
 
   lab_assistant:
     name: "&b화학실 조교"
-    location: {x: 300.5, y: -61, z: 168.5, yaw: 180}
+    location: {x: 300.5, y: -34, z: 168.5, yaw: 180}
     look-at-player: true
     conversation: lab_assistant
 
   cafeteria_cook:
     name: "&6급식실 조리사님"
-    location: {x: 302.5, y: -61, z: 168.5, yaw: 180}
+    location: {x: 302.5, y: -34, z: 168.5, yaw: 180}
     look-at-player: true
     conversation: cafeteria_cook

@@ -3,6 +3,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.Lectern;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BookMeta;
@@ -20,40 +21,86 @@ public final class FestivalArena {
 
     private FestivalArena() {}
 
-    public static void install(World world, FestivalSettings settings, NamespacedKey hintBook) {
-        Map<Block, Material> blocks = new LinkedHashMap<>();
-        for (FestivalSettings.Base base : settings.bases.values()) {
+    /**
+     * The blocks of the six base islands. With a sea they are the islands of {@link FestivalIsland};
+     * without one, the plain floating pads of the first rehearsals.
+     */
+    private static Map<Block, BlockData> islands(World world, FestivalSettings settings) {
+        Map<Block, BlockData> blocks = new LinkedHashMap<>();
+        for (var entry : settings.bases.entrySet()) {
+            FestivalSettings.Base base = entry.getValue();
             var c = base.core();
+            if (settings.sea != null) {
+                // The jetty points at the main island, or at the school when no outline is set.
+                double towardX, towardZ;
+                if (settings.island != null) {
+                    towardX = settings.island.centerX() - c.x();
+                    towardZ = settings.island.centerZ() - c.z();
+                } else {
+                    towardX = (settings.school.minX() + settings.school.maxX()) / 2.0 - c.x();
+                    towardZ = (settings.school.minZ() + settings.school.maxZ()) / 2.0 - c.z();
+                }
+                FestivalIsland.plan(entry.getKey(), base.color().name(), towardX, towardZ, settings.sea.depth())
+                        .forEach(
+                                (at, text) ->
+                                        blocks.put(
+                                                world.getBlockAt(c.x() + at.x(), c.y() + at.y(), c.z() + at.z()),
+                                                Bukkit.createBlockData(text)));
+                continue;
+            }
             for (int dx = -5; dx <= 5; dx++)
                 for (int dz = -5; dz <= 5; dz++) {
                     int distance = dx * dx + dz * dz;
                     if (distance > 30) continue;
                     blocks.put(
                             world.getBlockAt(c.x() + dx, c.y() - 1, c.z() + dz),
-                            distance >= 22 ? base.color() : Material.SMOOTH_STONE);
+                            (distance >= 22 ? base.color() : Material.SMOOTH_STONE).createBlockData());
                     if (distance <= 16)
                         blocks.put(
                                 world.getBlockAt(c.x() + dx, c.y() - 2, c.z() + dz),
-                                Material.STONE);
+                                Material.STONE.createBlockData());
                     if (distance <= 5)
                         blocks.put(
                                 world.getBlockAt(c.x() + dx, c.y() - 3, c.z() + dz),
-                                Material.ANDESITE);
+                                Material.ANDESITE.createBlockData());
                 }
-            blocks.put(c.block(world), Material.BEACON);
+            blocks.put(c.block(world), Material.BEACON.createBlockData());
         }
-        blocks.put(settings.portal.block(world), Material.LODESTONE);
-        blocks.put(settings.library.block(world), Material.LECTERN);
+        return blocks;
+    }
+
+    public static void install(World world, FestivalSettings settings, NamespacedKey hintBook) {
+        Map<Block, BlockData> blocks = islands(world, settings);
+        blocks.put(settings.portal.block(world), Material.LODESTONE.createBlockData());
+        blocks.put(settings.library.block(world), Material.LECTERN.createBlockData());
+        // Only air and sea water are built over.
         for (var entry : blocks.entrySet()) {
             Block b = entry.getKey();
-            if (!b.getType().isAir() && b.getType() != entry.getValue())
+            Material type = b.getType();
+            if (!type.isAir() && type != Material.WATER && type != entry.getValue().getMaterial())
                 throw new IllegalArgumentException(
                         "기존 블록과 겹칩니다. 위치 " + b.getX() + " " + b.getY() + " " + b.getZ());
         }
         for (var entry : blocks.entrySet())
-            if (entry.getKey().getType() != entry.getValue())
-                entry.getKey().setType(entry.getValue(), false);
+            if (entry.getKey().getType() != entry.getValue().getMaterial())
+                entry.getKey().setBlockData(entry.getValue(), false);
         refreshLibrary(world, settings, hintBook);
+    }
+
+    /**
+     * Takes the six base islands away again, leaving the school portal and the lectern. Only blocks
+     * that still are what {@link #install} placed are removed. Returns how many.
+     */
+    public static int remove(World world, FestivalSettings settings) {
+        int removed = 0;
+        for (var entry : islands(world, settings).entrySet()) {
+            Block b = entry.getKey();
+            if (b.getType() != entry.getValue().getMaterial()) continue;
+            boolean underwater = settings.sea != null && b.getY() <= settings.sea.level();
+            b.setType(underwater ? Material.WATER : Material.AIR, false);
+            removed++;
+        }
+        return removed;
     }
 
     /**

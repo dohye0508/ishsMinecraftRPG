@@ -18,7 +18,7 @@ public final class MapConfig {
     // ---- 리로스쿨 인증 ----
     public static boolean authEnabled = true;
     public static double authX = 231.5;
-    public static double authY = -61.0;
+    public static double authY = -43.0;
     public static double authZ = 363.5;
     /** 인증 중 이동 가능 범위: 대기소 중심에서 상하좌우로 이만큼 (한 변 길이의 절반) */
     public static double authLockHalf = 7.5;
@@ -39,7 +39,7 @@ public final class MapConfig {
 
     // ---- 최초 스폰 ----
     public static double spawnX = 305.5;
-    public static double spawnY = -61.0;
+    public static double spawnY = -34.0;
     public static double spawnZ = 156.5;
 
     // ---- 맵 경계 (직사각형) ----
@@ -70,7 +70,7 @@ public final class MapConfig {
     public static void load(FileConfiguration c, java.util.logging.Logger log) {
         authEnabled = c.getBoolean("auth.enabled", true);
         authX = c.getInt("auth.room.x", 231) + 0.5;
-        authY = c.getDouble("auth.room.y", -61.0);
+        authY = c.getDouble("auth.room.y", -43.0);
         authZ = c.getInt("auth.room.z", 363) + 0.5;
         authLockHalf = Math.max(1.0, c.getDouble("auth.lock-size", 15.0) / 2.0);
 
@@ -88,7 +88,7 @@ public final class MapConfig {
         testAccountGeneration = c.getString("auth.test-account.generation", "");
 
         spawnX = c.getInt("spawn.first.x", 305) + 0.5;
-        spawnY = c.getDouble("spawn.first.y", -61.0);
+        spawnY = c.getDouble("spawn.first.y", -34.0);
         spawnZ = c.getInt("spawn.first.z", 156) + 0.5;
 
         borderEnabled = c.getBoolean("border.enabled", true);

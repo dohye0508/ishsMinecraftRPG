@@ -1,11 +1,28 @@
 # 학교 안전구역과 경기장 외곽은 [최소 X, 최소 Z, 최대 X, 최대 Z]입니다.
 # 코어와 귀환은 [X, Y, Z]입니다. 본맵은 기본 오버월드, 야생은 별도 일반 지형입니다.
-# /축제 설치는 빈 공간에만 리허설용 섬과 표식을 만듭니다. 건축팀 맵은 같은 좌표를 직접 꾸며도 됩니다.
+# /축제 설치는 빈 공간과 바닷물에만 거점 섬과 표식을 만듭니다. 건축팀 맵은 같은 좌표를 직접 꾸며도 됩니다.
 wild-world: ishsrpg:wild
 school-area: [20, 15, 550, 220]
-arena-area: [-80, -115, 655, 325]
-portal: [312, -61, 156]
-library: [319, -61, 156]
+arena-area: [-96, -96, 674, 495]
+# 본섬(학교가 있는 땅)의 둥근 윤곽과 그 주변 바다입니다. /축제 바다 확인 이 이 값대로 맵을 바꿉니다.
+#   island  center [X, Z] 를 중심으로 가로 반지름, 세로 반지름인 둥근 모양. 이 밖의 땅과 건물은 깎여서 바다가 됩니다.
+#           roundness 2 는 타원이고, 숫자가 클수록 모서리가 통통해져 사각형에 가까워집니다.
+#   sea     area [최소 X, 최소 Z, 최대 X, 최대 Z] 를 바다로 만듭니다. level 은 맨 위 물 블록의 Y 이고 학교 땅 높이와 같습니다.
+#           depth 는 보통 깊이(칸)입니다. 바닥은 여기서 3칸까지 오르내리고, 본섬 해안으로 갈수록 얕아집니다.
+#           바닥은 주로 floor 블록이고 해초 밭, 다시마 숲, 얕은 곳의 산호, 깊은 곳의 마그마 분출구가 군데군데 놓입니다.
+#           level 은 월드 맨 아래(Y -64)보다 depth + 6 칸 이상 높아야 합니다. area 는 arena-area 보다 넓게 잡으세요.
+#   깎인 땅은 되돌릴 수 없습니다. 값을 바꿔 다시 실행하기 전에 꼭 월드를 백업하세요. (docs/기획팀_가이드.md "본섬과 바다")
+island:
+  center: [289, 197]
+  radius: [267, 200]
+  roundness: 2.3
+sea:
+  area: [-176, -176, 735, 527]
+  level: -46
+  depth: 11
+  floor: SAND
+portal: [312, -34, 156]
+library: [319, -34, 156]
 # 지혜의 샘 독서대에 보이는 페이지입니다. 한 줄이 책 한 쪽이고, \n 은 줄바꿈입니다.
 # 책 한 쪽에는 14줄(한글 약 12자 × 14줄)까지만 보이니 한 쪽을 짧게 유지하세요. 넘치는 부분은 잘려서 안 보입니다.
 # 1쪽의 수리 재료와 수치는 아래 repair 값을 적은 것이고, 동아리 쪽들은 아래 siege 효과를 이야기로 풀어 쓴 것입니다.
@@ -89,35 +106,39 @@ skill-base-damage:
 resource-drops: [COAL, CHARCOAL, RAW_IRON, IRON_INGOT, RAW_GOLD, GOLD_INGOT, RAW_COPPER, COPPER_INGOT, DIAMOND, EMERALD, LAPIS_LAZULI, REDSTONE, QUARTZ, COBBLESTONE, OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG]
 bridge-blocks: [OAK_PLANKS, SPRUCE_PLANKS, BIRCH_PLANKS, JUNGLE_PLANKS, ACACIA_PLANKS, DARK_OAK_PLANKS, MANGROVE_PLANKS, CHERRY_PLANKS, PALE_OAK_PLANKS, WHITE_WOOL, COBBLESTONE]
 legendary: [legend_changbong, legend_park, legend_wisdom]
+# 여섯 거점은 본섬 중심에서 좌우·위아래로 대칭이고, 모두 해안에서 62칸 떨어진 바다 위에 있습니다.
+#   (북서 WIN, 북동 LOTTOL, 동 TNT, 남동 QUASAR, 남서 PLUTONIUM, 서 LOGIC)
+#   core 는 신호기, home 은 귀환·부활 자리입니다. core 높이는 수면(sea.level)보다 두 칸 위여야 합니다.
+#   /축제 설치가 core 둘레에 섬을 만듭니다: 동아리 색 테두리 광장, 색 광선이 나오는 신호기, 가로등, 나무, 모래사장, 본섬 쪽 선착장.
 bases:
   WIN:
-    core: [95, 5, -25]
-    home: [97, 5, -24]
+    core: [131, -44, -43]
+    home: [133, -44, -42]
     color: RED_CONCRETE
     weapons: [win_can, win_blackhole]
   QUASAR:
-    core: [295, 5, 255]
-    home: [297, 5, 256]
+    core: [447, -44, 437]
+    home: [449, -44, 438]
     color: PURPLE_CONCRETE
     weapons: [quasar_bucket, quasar_lens]
   TNT:
-    core: [588, 5, 123]
-    home: [590, 5, 124]
+    core: [618, -44, 197]
+    home: [620, -44, 198]
     color: YELLOW_CONCRETE
     weapons: [tnt_nothing, tnt_rust]
   PLUTONIUM:
-    core: [93, 5, 255]
-    home: [95, 5, 256]
+    core: [131, -44, 437]
+    home: [133, -44, 438]
     color: GRAY_CONCRETE
     weapons: [plu_car, plu_element94]
   LOGIC:
-    core: [-18, 5, 120]
-    home: [-16, 5, 121]
+    core: [-40, -44, 197]
+    home: [-38, -44, 198]
     color: LIGHT_BLUE_CONCRETE
     weapons: [logic_chip, logic_pi]
   LOTTOL:
-    core: [493, 5, -25]
-    home: [495, 5, -24]
+    core: [447, -44, -43]
+    home: [449, -44, -42]
     color: LIME_CONCRETE
     weapons: [lottol_award, lottol_pipette]
 

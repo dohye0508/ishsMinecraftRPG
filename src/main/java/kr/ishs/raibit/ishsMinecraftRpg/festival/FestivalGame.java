@@ -52,6 +52,8 @@ public final class FestivalGame implements CommandExecutor, Listener {
     private int lastSecondsLeft = -1;
     /** The bridge cleanup started by the last reset, if it is still going. */
     private BukkitTask sweep;
+    /** The /축제 바다 job, while it is still going. */
+    private BukkitTask seaJob;
     /** The last pacing estimate of the loaded settings, worked out off the main thread; null until ready. */
     private volatile PacingModel.Report pacing;
     /** Why the pacing estimate could not be made, or null. */
@@ -697,6 +699,63 @@ public final class FestivalGame implements CommandExecutor, Listener {
         p.sendMessage("새 경기를 위해 지난 경기의 가방과 의뢰 기록을 비웠습니다.");
     }
 
+    /** Cuts the land to the {@code island} outline and fills the void around it with the sea. */
+    private void makeSea(CommandSender sender, boolean confirmed) {
+        if (settings.sea == null) {
+            sender.sendMessage("festival.yml 에 sea 설정이 없습니다.");
+            return;
+        }
+        if (seaJob != null) {
+            sender.sendMessage("바다 작업이 이미 진행 중입니다.");
+            return;
+        }
+        if (!settings.sea.floor().isSolid()) {
+            sender.sendMessage("sea.floor 는 단단한 블록이어야 합니다: " + settings.sea.floor());
+            return;
+        }
+        if (!FestivalSea.fits(mainWorld(), settings)) {
+            sender.sendMessage(
+                    "월드 바닥(Y "
+                            + mainWorld().getMinHeight()
+                            + ")이 가까워서 이 깊이의 바다를 만들 수 없습니다. sea.level 은 바닥보다 "
+                            + (FestivalSeabed.deepest(settings) + FestivalSeabed.UNDER_FLOOR)
+                            + "칸 이상 높아야 합니다.");
+            return;
+        }
+        var area = settings.sea.area();
+        if (!confirmed) {
+            sender.sendMessage(
+                    "X "
+                            + area.minX()
+                            + "~"
+                            + area.maxX()
+                            + ", Z "
+                            + area.minZ()
+                            + "~"
+                            + area.maxZ()
+                            + " 범위를 수면 높이 "
+                            + settings.sea.level()
+                            + ", 깊이 약 "
+                            + settings.sea.depth()
+                            + "칸의 바다로 만듭니다."
+                            + (settings.island == null
+                                    ? ""
+                                    : " 본섬 윤곽(island) 밖의 땅과 건물은 모두 깎여 바다가 됩니다.")
+                            + " 되돌릴 수 없으니 먼저 서버를 끄고 월드를 백업하세요. 진행하려면 /축제 바다 확인");
+            return;
+        }
+        sender.sendMessage("바다 작업을 시작합니다. 끝나면 결과를 알려 드립니다.");
+        seaJob =
+                new FestivalSea(
+                                plugin,
+                                mainWorld(),
+                                settings,
+                                sender,
+                                () -> match.phase() == FestivalMatch.Phase.WAITING,
+                                () -> seaJob = null)
+                        .runTaskTimer(plugin, 1L, 1L);
+    }
+
     /** Removes the bridge blocks players placed, a few chunks per tick, until a new round starts. */
     private void sweepBridges(CommandSender sender) {
         if (sweep != null) sweep.cancel();
@@ -794,11 +853,21 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 }
                 default -> {}
             }
-            if ((op.equals("설치") || op.equals("시작")) && match.phase() != FestivalMatch.Phase.WAITING) {
+            if (List.of("설치", "시작", "철거", "바다").contains(op)
+                    && match.phase() != FestivalMatch.Phase.WAITING) {
                 sender.sendMessage("이미 시작한 경기입니다. 새 경기는 /축제 초기화 확인 뒤에 시작합니다.");
                 return true;
             }
-            if (op.equals("설치")) {
+            if (List.of("설치", "철거", "시작").contains(op) && seaJob != null) {
+                sender.sendMessage("바다 작업이 끝난 뒤에 다시 입력하세요.");
+                return true;
+            }
+            if (op.equals("철거")) {
+                int removed = FestivalArena.remove(mainWorld(), settings);
+                sender.sendMessage("리허설 섬 블록 " + removed + "개를 치웠습니다. 학교 포털과 독서대는 그대로입니다.");
+            } else if (op.equals("바다")) {
+                makeSea(sender, args.length > 1 && args[1].equals("확인"));
+            } else if (op.equals("설치")) {
                 try {
                     FestivalArena.install(mainWorld(), settings, hintBook);
                     sender.sendMessage("여섯 섬과 포털, 지혜의 샘 독서대를 준비했습니다.");
@@ -836,7 +905,9 @@ public final class FestivalGame implements CommandExecutor, Listener {
                                     + (endsAt > 0 ? " 경기 시간은 " + settings.timeLimitMinutes + "분입니다." : ""));
                     siege.refresh();
                 }
-            } else sender.sendMessage("/축제 상태 · 설치 · 시작 · 시간 <분> · 종료 · 초기화 · 속도 · 비밀초기화 <플레이어>");
+            } else
+                sender.sendMessage(
+                        "/축제 상태 · 설치 · 철거 · 바다 · 시작 · 시간 <분> · 종료 · 초기화 · 속도 · 비밀초기화 <플레이어>");
             return true;
         }
         if (sender instanceof Player p) recall(p, cmd.getName().equals("거점"));

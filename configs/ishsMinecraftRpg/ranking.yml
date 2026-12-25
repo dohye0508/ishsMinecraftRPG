@@ -27,4 +27,4 @@ background: true
 title: "&6&l동아리 랭킹"
 line: "&f{rank}위 {club} &f{score}점"
 world: "world"
-location: {x: 294.03, y: -60.49, z: 163.56, yaw: -90}
+location: {x: 294.03, y: -33.49, z: 163.56, yaw: -90}
