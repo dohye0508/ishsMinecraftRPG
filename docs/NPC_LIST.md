@@ -16,7 +16,7 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 | `plu_junk` | 고물상 주인 | `conversations/plu_junk.yml` | PLUTONIUM 특수 아이템 의뢰 |
 | `logic_dealer` | LOGIC 로지노 딜러 | `conversations/logic_dealer.yml` | LOGIC 특수 아이템 의뢰 |
 | `lottol_teacher` | 은퇴한 선생님 | `conversations/lottol_teacher.yml` | LOTTOL 특수 아이템 의뢰 |
-| `lee_changbong` | 이창봉 선생님 | `conversations/lee_changbong.yml` | 전설 조각: 이창봉도 봉이다 |
+| `lee_changbong` | 이창봉 선생님 | `conversations/lee_changbong.yml` | 전설 조각: 이창봉도 봉이다 (교실 냄비로 유인하고 교무실에서 가져옴) |
 | `kim_gyuwon` | 학생회장 김규원 | `conversations/kim_gyuwon.yml` | 전설 조각: 이봉창도 창이다 |
 | `park_yeonggyo` | 박영교 선생님 | `conversations/park_yeonggyo.yml` | 전설 조각: 연못의 파편 |
 | `park_yeonggwon` | 왕사감 박영권 | `conversations/park_yeonggwon.yml` | 전설 조각: 전설의 호스 파편 |
