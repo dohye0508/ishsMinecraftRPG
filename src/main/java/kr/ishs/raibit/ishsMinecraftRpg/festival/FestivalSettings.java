@@ -108,7 +108,7 @@ public final class FestivalSettings {
     public final int skillBaseMaxPerHit, skillBasePerMinute;
 
     public FestivalSettings(FileConfiguration cfg) {
-        wildKey = NamespacedKey.fromString(cfg.getString("wild-world", "ishsrpg:wild"));
+        wildKey = NamespacedKey.fromString(cfg.getString("wild-world", "ishsrpg:baegunsan"));
         if (wildKey == null || wildKey.getNamespace().equals("minecraft"))
             throw new IllegalArgumentException("야생 전용 월드 키가 필요합니다");
         portal = Point.read(cfg, "portal");
@@ -250,7 +250,7 @@ public final class FestivalSettings {
 
     static Map<String, Object> readLayout(ConfigurationSection cfg) {
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("wild-world", cfg.getString("wild-world", "ishsrpg:wild"));
+        result.put("wild-world", cfg.getString("wild-world", "ishsrpg:baegunsan"));
         for (String key : List.of("school-area", "arena-area", "portal", "library"))
             result.put(key, List.copyOf(cfg.getIntegerList(key)));
         for (String team : FestivalMatch.TEAMS) {

@@ -30,6 +30,8 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.*;
 
@@ -260,6 +262,11 @@ public final class FestivalGame implements CommandExecutor, Listener {
         }
         // A round that finished while the server went down still gets its ceremony and points.
         announceWinner();
+        // Without its map files the server would quietly generate a random world under this key.
+        Path files = Bukkit.getWorldContainer().toPath().resolve(mainWorld().getName())
+                .resolve(Path.of("dimensions", settings.wildKey.getNamespace(), settings.wildKey.getKey()));
+        if (!Files.isDirectory(files.resolve("region")))
+            plugin.getLogger().warning("야생 맵 파일이 없어 새 지형을 만듭니다. 서버를 끄고 맵 폴더를 넣어 주세요: " + files);
         wild =
                 WorldCreator.ofKey(settings.wildKey)
                         .environment(World.Environment.NORMAL)
