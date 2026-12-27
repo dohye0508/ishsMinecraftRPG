@@ -36,6 +36,19 @@ import java.time.Duration;
 import java.util.*;
 
 public final class FestivalGame implements CommandExecutor, Listener {
+    /** Where the travel menu, /학교 and /거점 lead. */
+    enum Trip {
+        SCHOOL("학교에 도착했습니다."),
+        BASE("자기 동아리 거점에 도착했습니다."),
+        WILD("백운산에 도착했습니다. 적팀과 교전할 수 있습니다. 돌아갈 때는 이동의 별이나 /학교, /거점");
+
+        final String arrival;
+
+        Trip(String arrival) {
+            this.arrival = arrival;
+        }
+    }
+
     final IshsMinecraftRpg plugin;
     public final FestivalMatch match;
     public final SchoolQuests quests;
@@ -367,35 +380,37 @@ public final class FestivalGame implements CommandExecutor, Listener {
         BukkitTask task = recalls.remove(player.getUniqueId());
         if (task != null) {
             task.cancel();
-            player.sendMessage("귀환이 취소되었습니다.");
+            player.sendMessage("이동이 취소되었습니다.");
         }
     }
 
-    private Location destination(Player player, boolean home) {
-        if (!home) return MapConfig.firstSpawnLocation(mainWorld());
+    /** Where {@code trip} ends, or {@code null} when the player cannot go there now. */
+    Location destination(Player player, Trip trip) {
+        if (trip == Trip.SCHOOL) return MapConfig.firstSpawnLocation(mainWorld());
+        if (trip == Trip.WILD) return playing(player) ? wildSpawn : null;
         String team = match.team(player.getUniqueId());
         if (!playing(player) || match.hp(team) == 0) return null;
         return settings.bases.get(team).home().center(mainWorld());
     }
 
-    private void recall(Player p, boolean home) {
+    void travel(Player p, Trip trip) {
         if (!auth(p)) {
             p.sendMessage("인증 후 이동할 수 있습니다.");
             return;
         }
-        if (destination(p, home) == null) {
-            p.sendMessage("귀환할 수 있는 자기 동아리 거점이 없습니다.");
+        if (destination(p, trip) == null) {
+            p.sendMessage(trip == Trip.BASE ? "귀환할 수 있는 자기 동아리 거점이 없습니다." : "진행 중인 경기의 참가자가 이용할 수 있습니다.");
             return;
         }
         long until =
                 p.getPersistentDataContainer()
                         .getOrDefault(lastCombat, PersistentDataType.LONG, 0L);
         if (until > System.currentTimeMillis() || p.isInsideVehicle()) {
-            p.sendMessage("전투가 끝나고 탈것에서 내린 뒤 귀환하세요.");
+            p.sendMessage("전투가 끝나고 탈것에서 내린 뒤 이동하세요.");
             return;
         }
         if (recalls.containsKey(p.getUniqueId())) return;
-        p.sendMessage(settings.warmupSeconds + "초간 제자리에 있으면 귀환합니다.");
+        p.sendMessage(settings.warmupSeconds + "초간 제자리에 있으면 이동합니다.");
         recalls.put(
                 p.getUniqueId(),
                 Bukkit.getScheduler()
@@ -403,14 +418,14 @@ public final class FestivalGame implements CommandExecutor, Listener {
                                 plugin,
                                 () -> {
                                     recalls.remove(p.getUniqueId());
-                                    Location target = destination(p, home);
+                                    Location target = destination(p, trip);
                                     if (target != null
                                             && p.isOnline()
                                             && auth(p)
                                             && !p.isDead()
                                             && !p.isInsideVehicle()
                                             && p.teleport(target))
-                                        p.sendMessage(home ? "자기 동아리 거점에 도착했습니다." : "학교에 도착했습니다.");
+                                        p.sendMessage(trip.arrival);
                                 },
                                 Math.max(1, settings.warmupSeconds * 20L)));
     }
@@ -421,7 +436,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
             return;
         }
         cancelRecall(p);
-        if (p.teleport(wildSpawn)) p.sendMessage("야생에 도착했습니다. 적팀과 교전할 수 있습니다. 귀환은 /학교 또는 /거점");
+        if (p.teleport(wildSpawn)) p.sendMessage(Trip.WILD.arrival);
     }
 
     public void attack(Player p, String target, ItemStack item) {
@@ -918,7 +933,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
                         "/축제 상태 · 설치 · 철거 · 바다 · 시작 · 시간 <분> · 종료 · 초기화 · 속도 · 비밀초기화 <플레이어>");
             return true;
         }
-        if (sender instanceof Player p) recall(p, cmd.getName().equals("거점"));
+        if (sender instanceof Player p) travel(p, cmd.getName().equals("거점") ? Trip.BASE : Trip.SCHOOL);
         return true;
     }
 }
