@@ -12,7 +12,7 @@
 | 포트 | 자바 **25565/TCP**, 베드락·교육용 **19132/TCP + 19132/UDP** (교육용은 TCP 가 막히면 접속 실패) |
 | Citizens | 자동으로 받을 수 없어 직접 받습니다: <https://ci.citizensnpcs.co/job/Citizens2/> 에서 26.2 를 지원하는 jar 를 받아 `server/manual-plugins/` 에 넣기 (2.0.43-b4231 로 확인) |
 | EduGeyser 새 빌드 | 베드락 **26.7x** 기기가 있으면 필요합니다. 아래 [EduGeyser 새 빌드 넣기](#edugeyser-새-빌드-넣기)를 봅니다 |
-| 학교 맵 | 건축팀 월드 폴더를 `server/run/world` 로 복사 (없으면 새 월드가 생기고 `/축제 설치`로 리허설 섬을 만들 수 있음) |
+| 학교 맵 | 건축팀 월드 폴더를 `server/run/world` 로 복사. 백운산은 그 안의 `dimensions/ishsrpg/baegunsan` 에 있습니다 (없으면 새 월드가 생기고 `/축제 설치`로 리허설 섬을 만들 수 있음) |
 
 ## 2. 설치 (한 번)
 

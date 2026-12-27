@@ -101,11 +101,15 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getServer().getPluginManager().registerEvents(festivalRules, this);
         getServer().getPluginManager().registerEvents(festival.siege, this);
         getServer().getPluginManager().registerEvents(festival.quests, this);
+        getServer().getPluginManager().registerEvents(new TreasureChests(festival), this);
+        TravelStar travelStar = new TravelStar(festival);
+        getServer().getPluginManager().registerEvents(travelStar, this);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             festival.tick();
             festival.siege.refresh();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (!festival.auth(p)) continue;
+                travelStar.keep(p);
                 festivalRules.returnKeptItems(p);
                 if (FestivalGame.isMain(p.getWorld())) FestivalArena.showBoundary(p, festival.settings());
             }

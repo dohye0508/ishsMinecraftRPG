@@ -1,0 +1,136 @@
+package kr.ishs.raibit.ishsMinecraftRpg.festival;
+
+import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
+import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Allay;
+import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The nether star in the last hotbar slot of everyone who plays the round. Right-clicking it opens
+ * the travel menu. SkillListener keeps it in place together with the skill items.
+ */
+public final class TravelStar implements Listener {
+    private static final NamespacedKey KEY = new NamespacedKey("ishsminecraftrpg", "travel_star");
+    private static final int SLOT = 8;
+    private static final Map<Integer, FestivalGame.Trip> MENU =
+            Map.of(2, FestivalGame.Trip.WILD, 4, FestivalGame.Trip.BASE, 6, FestivalGame.Trip.SCHOOL);
+
+    private final FestivalGame game;
+
+    public TravelStar(FestivalGame game) {
+        this.game = game;
+    }
+
+    public static boolean is(ItemStack item) {
+        return item != null
+                && item.getType() == Material.NETHER_STAR
+                && item.hasItemMeta()
+                && item.getItemMeta().getPersistentDataContainer().has(KEY);
+    }
+
+    /** Gives the star to a player of the round and takes it from everyone else. */
+    public void keep(Player p) {
+        PlayerInventory inv = p.getInventory();
+        boolean playing = game.playing(p) && !p.isDead();
+        for (int slot = 0; slot < inv.getSize(); slot++)
+            if ((slot != SLOT || !playing) && is(inv.getItem(slot))) inv.setItem(slot, null);
+        if (!playing) return;
+        ItemStack held = inv.getItem(SLOT);
+        if (is(held)) return;
+        if (held != null && !held.isEmpty()) {
+            // The staff kit has skills in this slot. Anything else moves over once there is room.
+            SkillService skills = SkillService.get();
+            int free = inv.firstEmpty();
+            if (free < 0 || (skills != null && skills.hotbar().isSkillItem(held))) return;
+            inv.setItem(free, held);
+        }
+        ItemStack star = icon(Material.NETHER_STAR, "이동의 별", NamedTextColor.AQUA, "우클릭하면 갈 곳을 고릅니다.");
+        star.editMeta(meta -> {
+            meta.setMaxStackSize(1);
+            meta.getPersistentDataContainer().set(KEY, PersistentDataType.BYTE, (byte) 1);
+        });
+        inv.setItem(SLOT, star);
+    }
+
+    private static ItemStack icon(Material material, String name, NamedTextColor color, String line) {
+        ItemStack item = new ItemStack(material);
+        item.editMeta(meta -> {
+            meta.displayName(Component.text(name, color).decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
+        });
+        return item;
+    }
+
+    private void open(Player p) {
+        if (!game.playing(p)) return;
+        Inventory menu = PluginGui.create(PluginGui.Type.TRAVEL, 9, "어디로 갈까요?");
+        MENU.forEach((slot, trip) -> menu.setItem(slot, switch (trip) {
+            case WILD -> icon(Material.IRON_PICKAXE, "백운산", NamedTextColor.GREEN, "자원 채집, 몬스터 사냥");
+            case BASE -> game.destination(p, trip) == null
+                    ? icon(Material.BARRIER, "동아리 거점", NamedTextColor.RED, "거점이 함락되어 갈 수 없습니다.")
+                    : icon(Material.BEACON, "동아리 거점", NamedTextColor.GOLD, "우리 동아리의 섬");
+            case SCHOOL -> icon(Material.BOOKSHELF, "학교", NamedTextColor.AQUA, "본관 앞");
+        }));
+        p.openInventory(menu);
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void use(PlayerInteractEvent e) {
+        if (!e.getAction().isRightClick() || !is(e.getItem())) return;
+        // FestivalRules cancels clicks on the portal and the beacons, which denies the item too. The block
+        // alone is also denied when the click went through the air and Paper found a block behind it.
+        boolean handled = e.useItemInHand() == Event.Result.DENY;
+        e.setCancelled(true);
+        if (e.getHand() == EquipmentSlot.HAND && !handled) open(e.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void give(PlayerInteractEntityEvent e) {
+        if ((e.getRightClicked() instanceof ItemFrame || e.getRightClicked() instanceof Allay)
+                && is(e.getPlayer().getInventory().getItem(e.getHand()))) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void drag(InventoryDragEvent e) {
+        if (PluginGui.is(e, PluginGui.Type.TRAVEL)) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void choose(InventoryClickEvent e) {
+        if (!PluginGui.is(e, PluginGui.Type.TRAVEL)) return;
+        e.setCancelled(true);
+        FestivalGame.Trip trip = MENU.get(e.getRawSlot());
+        if (trip == null || !(e.isLeftClick() || e.isRightClick())) return;
+        Player p = (Player) e.getWhoClicked();
+        Bukkit.getScheduler().runTask(game.plugin, () -> {
+            p.closeInventory();
+            game.travel(p, trip);
+        });
+    }
+}

@@ -1,7 +1,8 @@
 # 학교 안전구역과 경기장 외곽은 [최소 X, 최소 Z, 최대 X, 최대 Z]입니다.
-# 코어와 귀환은 [X, Y, Z]입니다. 본맵은 기본 오버월드, 야생은 별도 일반 지형입니다.
+# 코어와 귀환은 [X, Y, Z]입니다. 본맵은 기본 오버월드입니다.
 # /축제 설치는 빈 공간과 바닷물에만 거점 섬과 표식을 만듭니다. 건축팀 맵은 같은 좌표를 직접 꾸며도 됩니다.
-wild-world: ishsrpg:wild
+# 야생은 백운산 맵입니다. 월드 폴더의 dimensions/ishsrpg/baegunsan 에 있어야 합니다. 바꾸면 서버를 다시 켜야 적용됩니다.
+wild-world: ishsrpg:baegunsan
 school-area: [20, 15, 550, 220]
 arena-area: [-96, -96, 674, 495]
 # 본섬(학교가 있는 땅)의 둥근 윤곽과 그 주변 바다입니다. /축제 바다 확인 이 이 값대로 맵을 바꿉니다.
@@ -200,3 +201,118 @@ siege:
   # LOTTOL: 전국특상의 기운, 마이크로피펫으로 체력 빼 오기
   lottol_award: {type: RALLY, damage: 5, radius: 10, seconds: 8}
   lottol_pipette: {type: DRAIN, damage: 15, heal: 15}
+
+# ============================================================
+#  보물상자
+# ============================================================
+# 맵에 놓인 보물상자는 경기마다 처음 여는 순간 아래 목록으로 새로 채워집니다. 경기 참가자만 경기 중에 열 수 있습니다.
+#   island   학교 섬의 상자          sea   수면(sea.level)보다 낮은 바닷속 상자
+#   stacks   상자 하나에 들어가는 칸 수 [최소, 최대]. 상자는 27칸입니다
+#   loot     나올 수 있는 아이템. 한 칸마다 weight 에 비례해 하나를 뽑습니다. (weight 가 두 배면 두 배 자주 나옵니다)
+#     item      아이템 이름 (대문자 영어 이름)
+#     amount    개수 [최소, 최대]. 생략하면 1개
+#     potion    물약과 물약 화살의 종류. 예) HEALING, STRONG_HEALING, SWIFTNESS
+#     enchants  마법 부여 {이름: 레벨}. 예) {SHARPNESS: 2}
+treasure-chests:
+  island:
+    stacks: [15, 22]
+    loot:
+      - {item: REDSTONE, amount: [1, 12], weight: 86}
+      - {item: COBBLESTONE, amount: [1, 22], weight: 65}
+      - {item: TORCH, amount: [1, 16], weight: 63}
+      - {item: WHITE_WOOL, amount: [1, 20], weight: 62}
+      - {item: OAK_PLANKS, amount: [1, 26], weight: 58}
+      - {item: COPPER_INGOT, amount: [1, 8], weight: 56}
+      - {item: COAL, amount: [1, 9], weight: 54}
+      - {item: ARROW, amount: [1, 16], weight: 53}
+      - {item: WHEAT_SEEDS, amount: [1, 8], weight: 51}
+      - {item: GLASS_BOTTLE, amount: [1, 5], weight: 46}
+      - {item: PAPER, amount: [1, 6], weight: 40}
+      - {item: SUGAR, amount: [1, 5], weight: 37}
+      - {item: GLASS, amount: [1, 9], weight: 33}
+      - {item: RAW_IRON, amount: [1, 5], weight: 32}
+      - {item: SPECTRAL_ARROW, amount: [1, 5], weight: 31}
+      - {item: IRON_INGOT, amount: [1, 5], weight: 27}
+      - {item: GOLDEN_APPLE, weight: 26}
+      - {item: LAPIS_LAZULI, amount: [1, 10], weight: 24}
+      - {item: INK_SAC, amount: [1, 2], weight: 15}
+      - {item: BOWL, amount: [1, 2], weight: 14}
+      - {item: POTION, potion: HEALING, weight: 11}
+      - {item: LEATHER, amount: [1, 3], weight: 11}
+      - {item: APPLE, amount: [1, 3], weight: 10}
+      - {item: IRON_PICKAXE, enchants: {EFFICIENCY: 1}, weight: 9}
+      - {item: SHIELD, weight: 8}
+      - {item: OAK_BOAT, weight: 8}
+      - {item: SPLASH_POTION, potion: HEALING, weight: 7}
+      - {item: IRON_AXE, weight: 7}
+      - {item: CHAINMAIL_HELMET, weight: 5}
+      - {item: IRON_SWORD, weight: 5}
+      - {item: POTION, potion: NIGHT_VISION, weight: 4}
+      - {item: POTION, potion: SWIFTNESS, weight: 4}
+      - {item: DIAMOND, weight: 3}
+      - {item: CHAINMAIL_CHESTPLATE, weight: 3}
+      - {item: BOW, weight: 3}
+      - {item: POTION, potion: LEAPING, weight: 3}
+      - {item: CHAINMAIL_LEGGINGS, weight: 2}
+      - {item: EMERALD, weight: 2}
+      - {item: CHAINMAIL_BOOTS, weight: 1}
+  sea:
+    stacks: [15, 22]
+    loot:
+      - {item: IRON_INGOT, amount: [1, 8], weight: 112}
+      - {item: LAPIS_LAZULI, amount: [1, 12], weight: 94}
+      - {item: GOLD_INGOT, amount: [1, 5], weight: 88}
+      - {item: RAW_GOLD, amount: [1, 4], weight: 62}
+      - {item: COPPER_INGOT, amount: [1, 12], weight: 62}
+      - {item: GOLDEN_APPLE, amount: [1, 2], weight: 61}
+      - {item: BLACK_DYE, amount: [1, 4], weight: 59}
+      - {item: COD, amount: [1, 5], weight: 55}
+      - {item: ARROW, amount: [1, 24], weight: 52}
+      - {item: DIAMOND, amount: [1, 2], weight: 51}
+      - {item: OAK_PLANKS, amount: [1, 32], weight: 51}
+      - {item: WHITE_WOOL, amount: [1, 32], weight: 43}
+      - {item: INK_SAC, amount: [1, 3], weight: 41}
+      - {item: SPECTRAL_ARROW, amount: [1, 10], weight: 40}
+      - {item: LEATHER, amount: [1, 4], weight: 39}
+      - {item: TIPPED_ARROW, amount: [1, 6], potion: POISON, weight: 27}
+      - {item: APPLE, amount: [1, 3], weight: 27}
+      - {item: TIPPED_ARROW, amount: [1, 8], potion: SLOWNESS, weight: 19}
+      - {item: POTION, potion: SWIFTNESS, weight: 17}
+      - {item: REDSTONE, amount: [1, 16], weight: 17}
+      - {item: EMERALD, amount: [1, 2], weight: 15}
+      - {item: POTION, potion: WATER_BREATHING, weight: 12}
+      - {item: POTION, potion: STRONG_HEALING, weight: 11}
+      - {item: POTION, potion: HEALING, weight: 11}
+      - {item: SPLASH_POTION, potion: HARMING, weight: 11}
+      - {item: SPLASH_POTION, potion: SLOWNESS, weight: 10}
+      - {item: BOW, enchants: {POWER: 2}, weight: 8}
+      - {item: POTION, potion: REGENERATION, weight: 8}
+      - {item: POTION, potion: LEAPING, weight: 7}
+      - {item: IRON_SWORD, enchants: {KNOCKBACK: 1}, weight: 7}
+      - {item: IRON_BOOTS, enchants: {DEPTH_STRIDER: 2}, weight: 7}
+      - {item: TURTLE_HELMET, enchants: {RESPIRATION: 2}, weight: 7}
+      - {item: BOW, enchants: {PUNCH: 1}, weight: 7}
+      - {item: POTION, potion: FIRE_RESISTANCE, weight: 6}
+      - {item: IRON_BOOTS, enchants: {DEPTH_STRIDER: 1}, weight: 6}
+      - {item: POTION, potion: STRENGTH, weight: 6}
+      - {item: SPLASH_POTION, potion: HEALING, weight: 5}
+      - {item: IRON_PICKAXE, enchants: {EFFICIENCY: 3}, weight: 5}
+      - {item: IRON_SWORD, enchants: {SHARPNESS: 1}, weight: 5}
+      - {item: IRON_CHESTPLATE, enchants: {PROTECTION: 2}, weight: 4}
+      - {item: CROSSBOW, enchants: {QUICK_CHARGE: 1}, weight: 4}
+      - {item: IRON_HELMET, enchants: {PROTECTION: 2}, weight: 4}
+      - {item: BOW, enchants: {POWER: 1}, weight: 4}
+      - {item: IRON_LEGGINGS, enchants: {PROTECTION: 1}, weight: 4}
+      - {item: TOTEM_OF_UNDYING, weight: 4}
+      - {item: IRON_PICKAXE, enchants: {EFFICIENCY: 2}, weight: 4}
+      - {item: IRON_SWORD, enchants: {SHARPNESS: 2}, weight: 3}
+      - {item: TURTLE_HELMET, enchants: {RESPIRATION: 1}, weight: 3}
+      - {item: SHIELD, enchants: {UNBREAKING: 1}, weight: 3}
+      - {item: IRON_LEGGINGS, enchants: {PROTECTION: 2}, weight: 2}
+      - {item: IRON_CHESTPLATE, enchants: {PROTECTION: 1}, weight: 2}
+      - {item: CROSSBOW, enchants: {QUICK_CHARGE: 2}, weight: 2}
+      - {item: IRON_HELMET, enchants: {PROTECTION: 1}, weight: 2}
+      - {item: IRON_BOOTS, enchants: {PROTECTION: 1}, weight: 2}
+      - {item: IRON_AXE, enchants: {SHARPNESS: 1}, weight: 1}
+      - {item: IRON_BOOTS, enchants: {PROTECTION: 2}, weight: 1}
+      - {item: SHIELD, enchants: {UNBREAKING: 2}, weight: 1}

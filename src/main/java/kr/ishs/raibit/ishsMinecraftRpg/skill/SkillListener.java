@@ -115,7 +115,7 @@ public final class SkillListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     public void onArmorStand(PlayerArmorStandManipulateEvent event) {
-        if (hotbar.isSkillItem(event.getPlayerItem())) event.setCancelled(true);
+        if (hotbar.isFixed(event.getPlayerItem())) event.setCancelled(true);
     }
 
     private void use(Player p) {
@@ -142,41 +142,41 @@ public final class SkillListener implements Listener {
         service.tryCast(p, def);
     }
 
-    // ===== 스킬 아이템 보호 =====
+    // ===== 스킬 아이템과 이동의 별 보호 =====
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onDrop(PlayerDropItemEvent event) {
-        if (hotbar.isSkillItem(event.getItemDrop().getItemStack())) event.setCancelled(true);
+        if (hotbar.isFixed(event.getItemDrop().getItemStack())) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player p)) return;
         // 레시피 책/거래 자동 채우기로 제작 칸이나 거래 칸에 들어간 스킬 아이템: 결과를 못 가져가게 막고 치운다 (복사/분실 방지)
-        if (hotbar.containsSkillItem(foreignTop(event.getView()))) {
+        if (hotbar.containsFixed(foreignTop(event.getView()))) {
             event.setCancelled(true);
             queueRepair(p);
             return;
         }
-        boolean locked = hotbar.isSkillItem(event.getCurrentItem()) || hotbar.isSkillItem(event.getCursor());
+        boolean locked = hotbar.isFixed(event.getCurrentItem()) || hotbar.isFixed(event.getCursor());
         if (!locked && event.getClick() == ClickType.NUMBER_KEY && event.getHotbarButton() >= 0) {
-            locked = hotbar.isSkillItem(p.getInventory().getItem(event.getHotbarButton()));
+            locked = hotbar.isFixed(p.getInventory().getItem(event.getHotbarButton()));
         }
         if (!locked && event.getClick() == ClickType.SWAP_OFFHAND) {
-            locked = hotbar.isSkillItem(p.getInventory().getItemInOffHand());
+            locked = hotbar.isFixed(p.getInventory().getItemInOffHand());
         }
         if (locked) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onDrag(InventoryDragEvent event) {
-        if (hotbar.isSkillItem(event.getOldCursor())) event.setCancelled(true);
+        if (hotbar.isFixed(event.getOldCursor())) event.setCancelled(true);
     }
 
     /** 레시피 책 자동 채우기로 제작 칸에 스킬 아이템이 들어가면 결과를 없앤다 */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPrepareCraft(PrepareItemCraftEvent event) {
-        if (!hotbar.containsSkillItem(event.getInventory())) return;
+        if (!hotbar.containsFixed(event.getInventory())) return;
         event.getInventory().setResult(null);
         for (HumanEntity h : event.getViewers()) if (h instanceof Player p) queueRepair(p);
     }
@@ -197,7 +197,7 @@ public final class SkillListener implements Listener {
     /** 어떤 경로로든 스킬 아이템이 바닥에 떨어지려 하면 없앤다 (주운 사람이 쓰거나 복사하지 못하게) */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onItemSpawn(ItemSpawnEvent event) {
-        if (hotbar.isSkillItem(event.getEntity().getItemStack())) event.setCancelled(true);
+        if (hotbar.isFixed(event.getEntity().getItemStack())) event.setCancelled(true);
     }
 
     /**
@@ -217,14 +217,14 @@ public final class SkillListener implements Listener {
             repairQueued.remove(p.getUniqueId());
             if (!p.isOnline()) return;
             hotbar.purge(foreignTop(p.getOpenInventory()));
-            if (hotbar.isSkillItem(p.getItemOnCursor())) p.setItemOnCursor(null);
+            if (hotbar.isFixed(p.getItemOnCursor())) p.setItemOnCursor(null);
             service.refresh(p);
         });
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onSwapHands(PlayerSwapHandItemsEvent event) {
-        if (hotbar.isSkillItem(event.getMainHandItem()) || hotbar.isSkillItem(event.getOffHandItem())) event.setCancelled(true);
+        if (hotbar.isFixed(event.getMainHandItem()) || hotbar.isFixed(event.getOffHandItem())) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -261,7 +261,7 @@ public final class SkillListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
-        event.getDrops().removeIf(hotbar::isSkillItem);
+        event.getDrops().removeIf(hotbar::isFixed);
         service.cleanup(event.getEntity(), CleanupReason.DEATH);
     }
 

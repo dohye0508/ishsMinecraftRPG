@@ -37,7 +37,7 @@ public final class FestivalRules implements Listener {
         keptItems = new NamespacedKey(game.plugin, KEPT_ITEMS);
     }
 
-    private boolean builder(Player p) {
+    static boolean builder(Player p) {
         return p.getGameMode() == GameMode.CREATIVE && p.hasPermission("ishsrpg.festival.admin");
     }
 

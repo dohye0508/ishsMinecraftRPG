@@ -2,6 +2,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.skill;
 
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.festival.TravelStar;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
 import org.bukkit.Material;
@@ -36,25 +37,30 @@ public final class SkillHotbar {
         return skillKeyOf(item) != null;
     }
 
+    /** 핫바에 고정된 아이템인지: 스킬 아이템과 이동의 별. 버리기/옮기기/상자 넣기 등을 막을 때 쓴다 */
+    public boolean isFixed(ItemStack item) {
+        return isSkillItem(item) || TravelStar.is(item);
+    }
+
     /** 아이템 정보(책 편집 전 정보 등)에 스킬 표시가 있는지 */
     public boolean isSkillMeta(ItemMeta meta) {
         return meta != null && meta.getPersistentDataContainer().has(skillKey, PersistentDataType.STRING);
     }
 
-    /** inv 안에 스킬 아이템이 하나라도 있는지 */
-    public boolean containsSkillItem(org.bukkit.inventory.Inventory inv) {
+    /** inv 안에 고정 아이템이 하나라도 있는지 */
+    public boolean containsFixed(org.bukkit.inventory.Inventory inv) {
         if (inv == null) return false;
-        for (ItemStack it : inv.getContents()) if (isSkillItem(it)) return true;
+        for (ItemStack it : inv.getContents()) if (isFixed(it)) return true;
         return false;
     }
 
-    /** inv 안의 스킬 아이템을 모두 지운다 (제작대/거래 칸 등에 들어간 것. 핫바는 refresh 가 다시 만든다). @return 지운 것이 있으면 true */
+    /** inv 안의 고정 아이템을 모두 지운다 (제작대/거래 칸 등에 들어간 것. 핫바는 refresh 와 TravelStar.keep 이 다시 만든다). @return 지운 것이 있으면 true */
     public boolean purge(org.bukkit.inventory.Inventory inv) {
         if (inv == null) return false;
         boolean any = false;
         ItemStack[] contents = inv.getContents();
         for (int i = 0; i < contents.length; i++) {
-            if (isSkillItem(contents[i])) {
+            if (isFixed(contents[i])) {
                 inv.setItem(i, null);
                 any = true;
             }

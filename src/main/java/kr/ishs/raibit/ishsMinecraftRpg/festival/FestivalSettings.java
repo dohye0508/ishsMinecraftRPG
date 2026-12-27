@@ -95,6 +95,7 @@ public final class FestivalSettings {
     /** {@code null} when festival.yml has no {@code library-secret}: secret quests are then shown to everyone. */
     public final LibrarySecret librarySecret;
     public final Set<Material> drops, bridges;
+    private final TreasureLoot islandTreasure, seaTreasure;
     public final int health, damage, combatSeconds, warmupSeconds;
     /** Siege effect of each club special item. Items without a {@code siege} entry deal {@link #damage}. */
     public final Map<String, SiegeAbility> siege = new HashMap<>();
@@ -108,7 +109,7 @@ public final class FestivalSettings {
     public final int skillBaseMaxPerHit, skillBasePerMinute;
 
     public FestivalSettings(FileConfiguration cfg) {
-        wildKey = NamespacedKey.fromString(cfg.getString("wild-world", "ishsrpg:wild"));
+        wildKey = NamespacedKey.fromString(cfg.getString("wild-world", "ishsrpg:baegunsan"));
         if (wildKey == null || wildKey.getNamespace().equals("minecraft"))
             throw new IllegalArgumentException("야생 전용 월드 키가 필요합니다");
         portal = Point.read(cfg, "portal");
@@ -217,7 +218,20 @@ public final class FestivalSettings {
             throw new IllegalArgumentException("skill-base-damage.max-per-hit 은 per-player-per-minute 보다 클 수 없습니다");
         drops = materials(cfg, "resource-drops");
         bridges = materials(cfg, "bridge-blocks");
+        islandTreasure = TreasureLoot.read(cfg, "treasure-chests.island");
+        seaTreasure = TreasureLoot.read(cfg, "treasure-chests.sea");
         layout = readLayout(cfg);
+    }
+
+    /** The loot of a treasure chest at height {@code y}: below the water surface it is a sea chest. */
+    public TreasureLoot treasureAt(int y) {
+        return sea != null && y < sea.level() ? seaTreasure : islandTreasure;
+    }
+
+    /** Checks the names only a running server knows. */
+    void checkTreasure() {
+        islandTreasure.check();
+        seaTreasure.check();
     }
 
     static Shape readShape(ConfigurationSection cfg) {
@@ -250,7 +264,7 @@ public final class FestivalSettings {
 
     static Map<String, Object> readLayout(ConfigurationSection cfg) {
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("wild-world", cfg.getString("wild-world", "ishsrpg:wild"));
+        result.put("wild-world", cfg.getString("wild-world", "ishsrpg:baegunsan"));
         for (String key : List.of("school-area", "arena-area", "portal", "library"))
             result.put(key, List.copyOf(cfg.getIntegerList(key)));
         for (String team : FestivalMatch.TEAMS) {
