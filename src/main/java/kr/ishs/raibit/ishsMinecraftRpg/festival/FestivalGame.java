@@ -119,6 +119,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 throw new IllegalArgumentException(
                         "library-secret.item 은 손에 들 수 있는 일반 아이템이나 items.yml 의 아이템 ID여야 합니다: " + key);
         }
+        next.checkTreasure();
         Set<String> missing = new TreeSet<>(next.weapons.keySet());
         missing.addAll(next.legendary);
         missing.removeAll(itemIds);
