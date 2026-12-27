@@ -4,30 +4,30 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 
 ## 현재 NPC
 
-| 키 | 이름 | 대화 파일 | 역할 |
-| :--- | :--- | :--- | :--- |
-| `principal` | 교장선생님 | `conversations/principal.yml` | 전쟁을 부추기는 최종 통제자. PvP용 일반 아이템 교환 |
-| `vice_principal` | 교감선생님 | `conversations/vice_principal.yml` | 입학 안내, 전설 아이템 단서 안내, 특수 자원: 교무실 결재 도장 |
-| `incheon_science_cat` | 인천과학고양이 (고양이 모습) | `conversations/incheon_science_cat.yml` | 학교의 마스코트. 특수 자원: 인곽냥이 발도장 |
-| `festival_librarian` | 지혜의 샘 사서 | `conversations/festival_librarian.yml` | 전설 조각 둘을 합쳐 줌, 특수 자원: 도서관 낡은 책장 |
-| `win_judge` | WIN의 검정 | `conversations/win_judge.yml` | WIN 특수 아이템 의뢰 |
-| `quasar_observer` | QUASAR 관측부원 | `conversations/quasar_observer.yml` | QUASAR 특수 아이템 의뢰 |
-| `tnt_analyst` | TNT 녹물 분석가 | `conversations/tnt_analyst.yml` | TNT 특수 아이템 의뢰 |
-| `plu_junk` | 고물상 주인 | `conversations/plu_junk.yml` | PLUTONIUM 특수 아이템 의뢰 |
-| `logic_dealer` | LOGIC 로지노 딜러 | `conversations/logic_dealer.yml` | LOGIC 특수 아이템 의뢰 |
-| `lottol_teacher` | 은퇴한 선생님 | `conversations/lottol_teacher.yml` | LOTTOL 특수 아이템 의뢰 |
-| `lee_changbong` | 이창봉 선생님 | `conversations/lee_changbong.yml` | 전설 조각: 이창봉도 봉이다 |
-| `kim_gyuwon` | 학생회장 김규원 | `conversations/kim_gyuwon.yml` | 전설 조각: 이봉창도 창이다 |
-| `park_yeonggyo` | 박영교 선생님 | `conversations/park_yeonggyo.yml` | 전설 조각: 연못의 파편 |
-| `park_yeonggwon` | 왕사감 박영권 | `conversations/park_yeonggwon.yml` | 전설 조각: 전설의 호스 파편 |
-| `ahn_jihye` | 안지혜 선생님 | `conversations/ahn_jihye.yml` | 전설 조각: 안지혜이야~ |
-| `park_jihye` | 박지혜 선생님 | `conversations/park_jihye.yml` | 전설 조각: 박지혜이야~ |
-| `ramen_senior` | 야자실 라면 선배 | `conversations/ramen_senior.yml` | 특수 자원: 교실 라면 |
-| `pond_keeper` | 생태연못 지킴이 | `conversations/pond_keeper.yml` | 특수 자원: 연못 물 표본 |
-| `lab_assistant` | 화학실 조교 | `conversations/lab_assistant.yml` | 특수 자원: 실험 보고서 |
-| `cafeteria_cook` | 급식실 조리사님 | `conversations/cafeteria_cook.yml` | 특수 자원: 급식 우유 |
+| 키 | 이름 | 위치 | 대화 파일 | 역할 |
+| :--- | :--- | :--- | :--- | :--- |
+| `principal` | 교장선생님 | 본관 1층 교장실 | `conversations/principal.yml` | 전쟁을 부추기는 최종 통제자. PvP용 일반 아이템 교환 |
+| `vice_principal` | 교감선생님 | 본관 1층 현관 | `conversations/vice_principal.yml` | 입학 안내, 전설 아이템 단서 안내, 특수 자원: 교무실 결재 도장 |
+| `incheon_science_cat` | 인천과학고양이 (고양이 모습) | 본관 1층 중정 | `conversations/incheon_science_cat.yml` | 학교의 마스코트. 특수 자원: 인곽냥이 발도장 |
+| `festival_librarian` | 지혜의 샘 사서 | 본관 1층 지혜의샘 (도서관) | `conversations/festival_librarian.yml` | 전설 조각 둘을 합쳐 줌, 특수 자원: 도서관 낡은 책장 |
+| `win_judge` | WIN의 검정 | 본관 1층 무한상상실 | `conversations/win_judge.yml` | WIN 특수 아이템 의뢰 |
+| `quasar_observer` | QUASAR 관측부원 | 본관 2층 지구과학실험실Ⅰ | `conversations/quasar_observer.yml` | QUASAR 특수 아이템 의뢰 |
+| `tnt_analyst` | TNT 녹물 분석가 | 본관 1층 전자현미경실 | `conversations/tnt_analyst.yml` | TNT 특수 아이템 의뢰 |
+| `plu_junk` | 고물상 주인 | 본관 1층 공작실 | `conversations/plu_junk.yml` | PLUTONIUM 특수 아이템 의뢰 |
+| `logic_dealer` | LOGIC 로지노 딜러 | 본관 1층 수학실 (필즈실) | `conversations/logic_dealer.yml` | LOGIC 특수 아이템 의뢰 |
+| `lottol_teacher` | 은퇴한 선생님 | 본관 1층 북카페 | `conversations/lottol_teacher.yml` | LOTTOL 특수 아이템 의뢰 |
+| `lee_changbong` | 이창봉 선생님 | 본관 2층 1-4 교실 | `conversations/lee_changbong.yml` | 전설 조각: 이창봉도 봉이다 |
+| `kim_gyuwon` | 학생회장 김규원 | 본관 1층 운영위원회실 | `conversations/kim_gyuwon.yml` | 전설 조각: 이봉창도 창이다 |
+| `park_yeonggyo` | 박영교 선생님 | 최초 스폰 앞 (연못을 지으면 옮김) | `conversations/park_yeonggyo.yml` | 전설 조각: 연못의 파편 |
+| `park_yeonggwon` | 왕사감 박영권 | 기숙사 앞 정원 | `conversations/park_yeonggwon.yml` | 전설 조각: 전설의 호스 파편 |
+| `ahn_jihye` | 안지혜 선생님 | 실험동 3층 생물연구실 | `conversations/ahn_jihye.yml` | 전설 조각: 안지혜이야~ |
+| `park_jihye` | 박지혜 선생님 | 본관 1층 역사관 | `conversations/park_jihye.yml` | 전설 조각: 박지혜이야~ |
+| `ramen_senior` | 야자실 라면 선배 | 본관 4층 면학실 | `conversations/ramen_senior.yml` | 특수 자원: 교실 라면 |
+| `pond_keeper` | 생태연못 지킴이 | 최초 스폰 앞 (연못을 지으면 옮김) | `conversations/pond_keeper.yml` | 특수 자원: 연못 물 표본 |
+| `lab_assistant` | 화학실 조교 | 실험동 1층 화학실험실 | `conversations/lab_assistant.yml` | 특수 자원: 실험 보고서 |
+| `cafeteria_cook` | 급식실 조리사님 | 식당 배식대 | `conversations/cafeteria_cook.yml` | 특수 자원: 급식 우유 |
 
-> 좌표는 임시값입니다. 최초 스폰 근처에 두었으니 실제 위치로 고칩니다.
+> 의뢰 창은 NPC에서 7칸 안에서만 열립니다. 사서를 옮기면 옆 독서대(`festival.yml`의 `library`)도 함께 옮깁니다.
 
 ## 스킨
 
