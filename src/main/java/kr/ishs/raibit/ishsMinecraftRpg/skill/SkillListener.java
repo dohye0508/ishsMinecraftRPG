@@ -4,6 +4,8 @@ import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.status.Status;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Player;
@@ -91,8 +93,19 @@ public final class SkillListener implements Listener {
         boolean handled = a == Action.RIGHT_CLICK_BLOCK && event.useInteractedBlock() == Event.Result.DENY;
         // 진주 던지기, 사과 먹기, 블록 설치 등 바닐라 사용을 모두 막는다
         event.setUseItemInHand(Event.Result.DENY);
+        // 문과 상자는 스킬을 쓰지 않고 그대로 연다. 웅크리면 바닐라처럼 열지 않고 스킬을 쓴다
+        if (a == Action.RIGHT_CLICK_BLOCK && !handled && !event.getPlayer().isSneaking()
+                && opensByHand(event.getClickedBlock())) return;
         event.setUseInteractedBlock(Event.Result.DENY);
         if (event.getHand() == EquipmentSlot.HAND && !handled) use(event.getPlayer());
+    }
+
+    /** 손으로 여는 문과 상자. 철문은 손으로 열리지 않으므로 뺀다. (다락문은 _TRAPDOOR 라 해당하지 않는다) */
+    private static boolean opensByHand(Block block) {
+        if (block == null) return false;
+        Material type = block.getType();
+        String name = type.name();
+        return (name.endsWith("_DOOR") && type != Material.IRON_DOOR) || name.endsWith("CHEST");
     }
 
     @EventHandler(priority = EventPriority.LOW)
