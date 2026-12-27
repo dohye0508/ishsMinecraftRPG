@@ -111,7 +111,7 @@ npcs:
 
   lee_changbong:
     name: "&6이창봉 선생님"
-    location: {x: 298.5, y: -29, z: 144.5, yaw: 270}  # 본관 2층 1-4 교실
+    location: {x: 292.5, y: -29, z: 145.5, yaw: 180}  # 본관 2층 1학년교무실. festival-quests.yml 의 lure 와 함께 옮깁니다
     look-at-player: true
     conversation: lee_changbong
 
