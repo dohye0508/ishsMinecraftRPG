@@ -481,6 +481,23 @@ items:
         actions:
           - {type: POTION, target: SELF, potion: JUMP_BOOST, seconds: 10, level: 2}
           - {type: POTION, target: SELF, potion: RESISTANCE, seconds: 10, level: 1}
+  festival_heart:
+    material: GLISTERING_MELON_SLICE
+    name: "&a헌권쌤의 하트버튼"
+    lore: ["누르면 좋아요를 받아 체력이 회복되고 하트가 늘어납니다."]
+    effects:
+      - trigger: RIGHT_CLICK
+        cooldown: 10
+        consume: true
+        message: "&c❤ 헌권쌤이 좋아요를 눌렀습니다! &7(체력 회복 + 추가 하트 20초)"
+        sound: ENTITY_EXPERIENCE_ORB_PICKUP
+        sound-pitch: 1.4
+        particle: HEART
+        particle-count: 12
+        particle-spread: 0.6
+        actions:
+          - {type: HEAL, amount: 4}
+          - {type: POTION, target: SELF, potion: ABSORPTION, seconds: 20, level: 1}
 
 # ---- 곰솔제 학교 특수 자원 (festival-quests.yml 의 special-resources) ----
 # 야생에서는 나오지 않고, 학교 NPC 의뢰로만 받습니다. 동아리 특수 아이템과 전설 조각의 재료입니다.
