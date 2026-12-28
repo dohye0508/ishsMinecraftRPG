@@ -1,12 +1,17 @@
 package kr.ishs.raibit.ishsMinecraftRpg.item;
 
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -16,7 +21,10 @@ import org.bukkit.util.Vector;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
+import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
 
 /**
  * 커스텀 아이템 효과 실행기. 어떤 아이템이 어떤 효과를 내는지는 items.yml 의 effects 항목에 정의되어 있고,
@@ -26,6 +34,9 @@ public class CustomItemListener implements Listener {
 
     /** "플레이어ID:아이템ID:효과번호" → 마지막 발동 시각(ms) */
     private static final Map<String, Long> LAST_USED = new HashMap<>();
+
+    /** CRITICAL 효과가 끝나는 시각(ms) */
+    private static final Map<UUID, Long> CRITICAL_UNTIL = new HashMap<>();
 
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
@@ -37,6 +48,9 @@ public class CustomItemListener implements Listener {
         ItemStack item = player.getInventory().getItemInMainHand();
         String id = CustomItems.getId(item);
         if (id == null) return;
+        // 학교 의뢰 블록(서랍, 자판기 등)을 누르면 손에 든 아이템은 쓰지 않는다
+        if (event.getClickedBlock() != null && FestivalGame.isMain(player.getWorld())
+                && IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).festival().quests.isSceneBlock(event.getClickedBlock())) return;
 
         List<ItemEffect> effects = CustomItems.getEffects(id);
         boolean hasRightClick = false;
@@ -77,6 +91,35 @@ public class CustomItemListener implements Listener {
         }
     }
 
+    /** CRITICAL 효과가 있는 동안, 힘을 다 모은 근접 공격은 뛰지 않아도 치명타(1.5배)가 된다. */
+    @EventHandler(ignoreCancelled = true)
+    public void onCriticalHit(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player attacker) || !(event.getEntity() instanceof LivingEntity target)) return;
+        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || event.isCritical()) return;
+        if (CRITICAL_UNTIL.getOrDefault(attacker.getUniqueId(), 0L) <= System.currentTimeMillis()) return;
+        if (attacker.getAttackCooldown() <= 0.9f) return; // 기본 치명타와 같은 조건
+        event.setDamage(event.getDamage() * 1.5);
+        Location where = target.getLocation().add(0, target.getHeight() / 2, 0);
+        where.getWorld().spawnParticle(Particle.CRIT, where, 12, 0.3, 0.4, 0.3, 0.2);
+        where.getWorld().playSound(where, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent event) {
+        CRITICAL_UNTIL.remove(event.getEntity().getUniqueId());
+    }
+
+    private static void startCritical(Player user, int ticks) {
+        UUID id = user.getUniqueId();
+        long until = System.currentTimeMillis() + ticks * 50L;
+        CRITICAL_UNTIL.put(id, until);
+        Bukkit.getScheduler().runTaskLater(IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class), () -> {
+            if (!CRITICAL_UNTIL.remove(id, until)) return; // 죽었거나 새로 썼다
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) p.sendMessage(Messages.color("&7치명타 효과가 끝났습니다."));
+        }, ticks);
+    }
+
     /** 효과 한 건을 실행한다. target 은 HIT 일 때만 있다. */
     @SuppressWarnings("deprecation")
     private void run(ItemEffect effect, Player user, LivingEntity target) {
@@ -107,6 +150,9 @@ public class CustomItemListener implements Listener {
                     target.setVelocity(launch);
                     break;
                 }
+                case CRITICAL:
+                    startCritical(user, action.ticks);
+                    break;
                 default:
                     break;
             }

@@ -38,7 +38,9 @@ public final class ItemEffect {
         /** 맞은 대상을 사용자 반대 방향으로 밀쳐냄 (HIT 전용) */
         KNOCKBACK,
         /** 맞은 대상을 위로 띄움 (HIT 전용) */
-        LAUNCH
+        LAUNCH,
+        /** 정해진 시간 동안 뛰지 않아도 모든 근접 공격이 치명타 (RIGHT_CLICK 전용) */
+        CRITICAL
     }
 
     /** 효과 동작 한 건 */
@@ -47,7 +49,7 @@ public final class ItemEffect {
         public final double amount;          // HEAL: 회복량 (체력 1 = 반 칸)
         public final boolean onTarget;       // POTION: true면 맞은 대상, false면 사용자
         public final PotionEffectType potion; // POTION
-        public final int ticks;              // POTION: 지속시간 (틱)
+        public final int ticks;              // POTION, CRITICAL: 지속시간 (틱)
         public final int amplifier;          // POTION: 단계 - 1
         public final double strength;        // KNOCKBACK: 세기
         public final double lift;            // KNOCKBACK: 위로 뜨는 정도
@@ -172,7 +174,7 @@ public final class ItemEffect {
         try {
             type = ActionType.valueOf(a.getString("type", "").trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            log.warning(where + "action type '" + a.getString("type") + "' 이(가) 올바르지 않아 건너뜁니다. (HEAL, POTION, KNOCKBACK, LAUNCH)");
+            log.warning(where + "action type '" + a.getString("type") + "' 이(가) 올바르지 않아 건너뜁니다. (HEAL, POTION, KNOCKBACK, LAUNCH, CRITICAL)");
             return null;
         }
 
@@ -217,6 +219,14 @@ public final class ItemEffect {
                     return null;
                 }
                 return new Action(type, 0, true, null, 0, 0, 0, 0, a.getDouble("height", 1.0));
+            }
+            case CRITICAL: {
+                double seconds = a.getDouble("seconds", 0.0);
+                if (trigger != Trigger.RIGHT_CLICK || seconds <= 0.0) {
+                    log.warning(where + "CRITICAL 은 RIGHT_CLICK 에서 0보다 큰 seconds 와 함께 써야 해서 건너뜁니다.");
+                    return null;
+                }
+                return new Action(type, 0, false, null, (int) Math.round(seconds * 20.0), 0, 0, 0, 0);
             }
             default:
                 return null;

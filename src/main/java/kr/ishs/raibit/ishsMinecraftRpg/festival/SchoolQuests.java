@@ -40,7 +40,9 @@ public final class SchoolQuests implements CommandExecutor, Listener {
      * starts at {@code station}. {@code limit} says how often it may be completed in one round. {@code
      * secret} offers stay hidden until the player learns the library secret. {@code lure} is null for
      * a plain trade at the NPC. A {@code craft} offer has no NPC ({@code station} is empty): the player
-     * puts the cost into a crafting grid.
+     * puts the cost into a crafting grid, after completing the offer {@code after} in this round when
+     * that is not empty. A {@code spot} offer has no NPC either: the player right-clicks a school block.
+     * A {@code talk} offer is given by a line of the NPC's conversation and never shows in the menu.
      */
     record Offer(
             String id,
@@ -56,9 +58,17 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             SchoolSupply.Limit limit,
             boolean secret,
             Lure lure,
-            boolean craft) {
+            boolean craft,
+            String after,
+            boolean talk,
+            SchoolSpot spot) {
         boolean at(String npc) {
             return station.equals(npc) || giver.equals(npc);
+        }
+
+        /** Picked up on the way through the school, not a delivery that is accepted first. */
+        boolean found() {
+            return talk || spot != null;
         }
 
         /** A club's own titled quest: every member has it from the start of the round. */
@@ -148,10 +158,16 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return Collections.unmodifiableSet(out);
     }
 
-    /** Scene blocks must be inside the school, and each block can only mean one thing. */
+    /** Scene and spot blocks must be inside the school, and each block can only mean one thing. */
     static void checkLures(List<Offer> offers, FestivalSettings settings) {
         Set<FestivalSettings.Point> used = new HashSet<>(List.of(settings.portal, settings.library));
         for (Offer o : offers) {
+            if (o.spot != null)
+                for (var p : o.spot.blocks())
+                    if (!settings.school.contains(p.x(), p.z()) || !used.add(p))
+                        throw new IllegalArgumentException(
+                                "quests." + o.id + ".blocks 는 학교 안에서 포털, 독서대, 다른 의뢰의 블록과 겹치지 않아야 합니다: "
+                                        + p.x() + " " + p.y() + " " + p.z());
             if (o.lure == null) continue;
             for (var p : List.of(o.lure.pot(), o.lure.desk()))
                 if (!settings.school.contains(p.x(), p.z()) || !used.add(p))
@@ -177,7 +193,10 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 throw new IllegalArgumentException("의뢰의 craft 는 true 또는 false 여야 합니다: " + id);
             if (craft && !(station + giver).isEmpty())
                 throw new IllegalArgumentException("조합대에서 만드는 의뢰에는 npc 와 giver 를 적지 않습니다: " + id);
-            if ((!craft && !stationIds.contains(station))
+            SchoolSpot spot = SchoolSpot.read(s, id);
+            if (spot != null && (craft || !(station + giver).isEmpty()))
+                throw new IllegalArgumentException("blocks 가 있는 의뢰에는 npc, giver, craft 를 적지 않습니다: " + id);
+            if ((!craft && spot == null && !stationIds.contains(station))
                     || (!giver.isEmpty() && !stationIds.contains(giver))
                     || (!team.isEmpty() && !FestivalMatch.TEAMS.contains(team)))
                 throw new IllegalArgumentException("의뢰 NPC와 참가 팀을 확인하세요: " + id);
@@ -209,10 +228,26 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                     || cost.values().stream().mapToInt(Integer::intValue).sum() > 9))
                 throw new IllegalArgumentException(
                         "조합대에서 만드는 의뢰는 items.yml 의 재료 9개 이하로 하나만 만들고 lure, returns 를 쓸 수 없습니다: " + id);
+            if (!(s.get("talk", false) instanceof Boolean talk))
+                throw new IllegalArgumentException("의뢰의 talk 는 true 또는 false 여야 합니다: " + id);
+            SchoolSupply.Limit limit = SchoolSupply.Limit.read(s, id);
+            if (talk || spot != null) {
+                if (!giver.isEmpty() || lure != null || (Boolean) secret || (talk && craft))
+                    throw new IllegalArgumentException("talk 나 blocks 를 쓰는 의뢰에는 giver, lure, secret, craft 를 쓸 수 없습니다: " + id);
+                if (cost.isEmpty() && limit.perPlayer() < 1)
+                    throw new IllegalArgumentException("공짜로 주는 talk, blocks 의뢰에는 limit.per-player 가 있어야 합니다: " + id);
+            }
+            String after = s.getString("after", "");
+            if (!after.isEmpty() && !craft)
+                throw new IllegalArgumentException("after 는 craft: true 인 의뢰에만 씁니다: " + id);
             next.add(new Offer(id, station, giver.equals(station) ? "" : giver, team, s.getString("title", ""),
                     s.getString("story", ""), result, amount, cost, returns,
-                    SchoolSupply.Limit.read(s, id), (Boolean) secret, lure, craft));
+                    limit, (Boolean) secret, lure, craft, after, talk, spot));
         }
+        for (Offer offer : next)
+            // Only completions of a limited quest are counted, and the lesson has to be remembered.
+            if (!offer.after.isEmpty() && next.stream().noneMatch(o -> o.id.equals(offer.after) && !o.limit.none()))
+                throw new IllegalArgumentException("quests." + offer.id + ".after 에는 limit 이 있는 다른 의뢰의 ID를 적습니다");
         Set<String> secretResults = new HashSet<>();
         for (Offer offer : next) if (offer.secret) secretResults.add(offer.result);
         for (Offer offer : next) {
@@ -324,6 +359,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 .filter(
                         o ->
                                 o.at(station)
+                                        && !o.talk
                                         && (o.team.isEmpty() || o.team.equals(team))
                                         && (knowsSecret || !o.secret))
                 .toList();
@@ -398,9 +434,13 @@ public final class SchoolQuests implements CommandExecutor, Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
-        if (!(sender instanceof ConsoleCommandSender) || args.length != 2) return true;
+        if (!(sender instanceof ConsoleCommandSender) || args.length < 2 || args.length > 3) return true;
         Player p = BedrockSupport.findOnline(args[0]);
-        if (p != null) Bukkit.getScheduler().runTaskLater(game.plugin, () -> show(p, args[1]), 2L);
+        if (p != null)
+            Bukkit.getScheduler().runTaskLater(game.plugin, () -> {
+                if (args.length == 3) receive(p, args[1], args[2]);
+                else show(p, args[1]);
+            }, 2L);
         return true;
     }
 
@@ -435,6 +475,11 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         var npc = NpcConfig.all().get(station);
         return LegacyComponentSerializer.legacySection()
                 .deserialize(npc == null ? station : Messages.color(npc.name));
+    }
+
+    /** Where an offer is completed: its NPC, its school spot or the crafting table. */
+    private static Component where(Offer o) {
+        return o.spot == null ? stationName(o.station) : Component.text(o.spot.place());
     }
 
     private static String plainName(String station) {
@@ -503,7 +548,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                                         have >= needed ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
         Offer source = sources(id).findFirst().orElse(null);
         if (source == null) return line;
-        return line.append(Component.text(" · ", NamedTextColor.GRAY)).append(stationName(source.station));
+        return line.append(Component.text(" · ", NamedTextColor.GRAY)).append(where(source));
     }
 
     /** The offers that give {@code id}. */
@@ -587,7 +632,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             if (!(active.contains(offer.id) || offer.assignedTo(team))
                     || (offer.secret && !knowsSecret)
                     || !(offer.team.isEmpty() || offer.team.equals(team))) continue;
-            p.sendMessage(name(offer).append(Component.text(" · ")).append(stationName(offer.station)));
+            p.sendMessage(name(offer).append(Component.text(" · ")).append(where(offer)));
             showCost(p, offer.cost, stock, 1);
             SchoolSupply.Check check = check(p, offer);
             if (offer.lure != null) p.sendMessage(Component.text("  " + potText(offer), NamedTextColor.AQUA));
@@ -635,6 +680,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             for (Player p : Bukkit.getOnlinePlayers())
                 if (game.playing(p) && !Objects.equals(handedOut.put(p.getUniqueId(), game.match.round()), game.match.round()))
                     handOut(p);
+        if (game.match.running()) for (Player p : Bukkit.getOnlinePlayers()) glint(p);
         long elapsed = game.match.running() ? game.supply.elapsedSeconds(now) : -1;
         long before = lastElapsed;
         lastElapsed = elapsed;
@@ -686,7 +732,8 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             return;
         }
         String team = teamOf(p);
-        String club = clubOf(station);
+        // Anyone may talk to a club NPC who also gives something to everyone, but not trade.
+        String club = clubOf(offers.stream().filter(o -> !o.talk).toList(), station);
         if (club != null && !club.equals(team)) {
             brushOff(p, station, club);
             return;
@@ -815,6 +862,9 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         if (!game.playing(p)) return "경기 중에만 만들 수 있습니다";
         if (!o.team.isEmpty() && !o.team.equals(game.match.team(p.getUniqueId()))) return o.team + " 부원만 만들 수 있습니다";
         if (o.secret && !knowsSecret(p)) return "아직 만들 수 없습니다";
+        if (!o.after.isEmpty() && game.supply.playerUsed(p.getUniqueId(), o.after) < 1)
+            return "아직 만드는 법을 모릅니다. " + PlainTextComponentSerializer.plainText().serialize(where(byId(o.after)))
+                    + "에게 먼저 배우세요";
         SchoolSupply.Check check = check(p, o);
         return check.allowed() ? null : reason(check, o.limit) + ". 그때 재료를 다시 올려 주세요";
     }
@@ -1001,11 +1051,18 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             render(p, e.getView().getTopInventory(), menu);
             return;
         }
+        exchange(p, offer);
+        render(p, e.getView().getTopInventory(), menu);
+    }
+
+    private Offer byId(String id) {
+        return offers.stream().filter(o -> o.id.equals(id)).findFirst().orElseThrow();
+    }
+
+    /** Takes the cost and hands over the reward, or tells the player why not. Returns whether it did. */
+    private boolean exchange(Player p, Offer offer) {
         ItemStack[] items = storage(p);
-        if (!pay(p, offer, items)) {
-            render(p, e.getView().getTopInventory(), menu);
-            return;
-        }
+        if (!pay(p, offer, items)) return false;
         ItemStack reward = CustomItems.create(offer.result);
         reward.setAmount(offer.amount);
         boolean fits = add(items, reward);
@@ -1013,13 +1070,28 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             fits &= add(items, new ItemStack(Material.valueOf(back.getKey()), back.getValue()));
         if (!fits) {
             p.sendMessage(FULL);
-            return;
+            return false;
         }
         // Count it before the exchange: if the count cannot be saved, nothing changes hands.
-        if (!offer.limit.none() && !saved(p, () -> record(p, offer))) return;
+        if (!offer.limit.none() && !saved(p, () -> record(p, offer))) return false;
         p.getInventory().setStorageContents(items);
         finish(p, offer);
-        render(p, e.getView().getTopInventory(), menu);
+        return true;
+    }
+
+    /** A conversation line gives {@code id}: the console runs "/축제의뢰 플레이어 NPC 의뢰" for it. */
+    private void receive(Player p, String station, String id) {
+        Offer offer = offers.stream().filter(o -> o.talk && o.id.equals(id) && o.station.equals(station)).findFirst().orElse(null);
+        if (offer == null) {
+            game.plugin.getLogger().warning("대화가 주려는 의뢰가 festival-quests.yml 에 없습니다 (talk: true 필요): " + station + " " + id);
+            return;
+        }
+        if (!p.isOnline() || !nearby(p, station)) return;
+        if (!game.playing(p)) p.sendMessage(Component.text("경기 중에만 받을 수 있습니다.", NamedTextColor.YELLOW));
+        else if (!offer.team.isEmpty() && !offer.team.equals(game.match.team(p.getUniqueId()))) brushOff(p, station, offer.team);
+        else if (exchange(p, offer))
+            for (Offer o : offers)
+                if (o.after.equals(offer.id)) p.discoverRecipe(craftKey(o));
     }
 
     private static final String FULL = "보상을 받을 인벤토리 칸을 비워 주세요.";
@@ -1048,7 +1120,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 else item.setAmount(item.getAmount() - take);
             }
             if (remaining > 0) {
-                if (isStep(offer) || !accept(p, offer)) p.sendMessage(amount(cost.getKey(), cost.getValue(), countIngredients(p)));
+                if (offer.found() || isStep(offer) || !accept(p, offer)) p.sendMessage(amount(cost.getKey(), cost.getValue(), countIngredients(p)));
                 if (!limit.allowed()) p.sendMessage(Component.text(reason(limit, offer.limit), NamedTextColor.RED));
                 return false;
             }
@@ -1087,7 +1159,8 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     private void finish(Player p, Offer offer) {
         Set<String> active = accepted(p);
         if (active.remove(offer.id)) saveAccepted(p, active);
-        p.sendMessage(Component.text("의뢰 완료 · ").append(name(offer)));
+        if (offer.found()) p.playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1f, 1f);
+        p.sendMessage(Component.text(offer.found() ? "획득 · " : "의뢰 완료 · ").append(name(offer)));
         if (game.settings().legendary.contains(offer.result)) {
             // The secret legend keeps its name even when it is gone.
             Component item = offer.secret ? Component.text("숨겨진 전설 아이템") : display(offer.result);
@@ -1135,12 +1208,41 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return null;
     }
 
-    boolean isSceneBlock(Block b) {
-        return lureAt(b) != null;
+    private Offer spotAt(Block b) {
+        for (Offer o : offers) if (o.spot != null && o.spot.at(b)) return o;
+        return null;
     }
 
-    /** Right-click on a scene's pot or desk. */
+    public boolean isSceneBlock(Block b) {
+        return lureAt(b) != null || spotAt(b) != null;
+    }
+
+    /** Sparkles on the nearby spots where {@code p} can get something right now. */
+    private void glint(Player p) {
+        if (!game.playing(p) || !game.atSchool(p.getLocation())) return;
+        for (Offer o : offers) {
+            if (o.spot == null || (!o.team.isEmpty() && !o.team.equals(game.match.team(p.getUniqueId())))) continue;
+            List<Location> near = o.spot.blocks().stream()
+                    .map(b -> b.center(p.getWorld()).add(0, .5, 0))
+                    .filter(at -> at.distanceSquared(p.getLocation()) <= 64)
+                    .toList();
+            if (near.isEmpty() || !check(p, o).allowed()) continue;
+            Map<String, Integer> stock = countIngredients(p);
+            if (!o.cost.entrySet().stream().allMatch(c -> stock.getOrDefault(c.getKey(), 0) >= c.getValue())) continue;
+            for (Location at : near) p.spawnParticle(Particle.WAX_OFF, at, 4, .4, .4, .4, 0);
+        }
+    }
+
+    /** Right-click on a school spot, or on a scene's pot or desk. */
     void useScene(Player p, Block b) {
+        Offer found = spotAt(b);
+        if (found != null) {
+            if (!game.playing(p)) p.sendMessage("경기 참가자만 경기 중에 쓸 수 있습니다.");
+            else if (!found.team.isEmpty() && !found.team.equals(game.match.team(p.getUniqueId())))
+                p.sendMessage(found.team + " 부원만 쓸 수 있습니다.");
+            else exchange(p, found);
+            return;
+        }
         Offer offer = lureAt(b);
         String team = game.match.team(p.getUniqueId());
         if (!game.playing(p) || (!offer.team.isEmpty() && !offer.team.equals(team)) || (offer.secret && !knowsSecret(p))) {
@@ -1211,8 +1313,8 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     List<String> missingSceneBlocks(World world) {
         List<String> out = new ArrayList<>();
         for (Offer o : offers)
-            if (o.lure != null)
-                for (var at : List.of(o.lure.pot(), o.lure.desk()))
+            if (o.lure != null || o.spot != null)
+                for (var at : o.spot != null ? o.spot.blocks() : List.of(o.lure.pot(), o.lure.desk()))
                     if (at.block(world).getType().isAir()) out.add(at.x() + " " + at.y() + " " + at.z());
         return out;
     }

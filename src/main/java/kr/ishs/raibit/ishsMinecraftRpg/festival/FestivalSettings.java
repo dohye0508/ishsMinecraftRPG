@@ -15,6 +15,13 @@ public final class FestivalSettings {
             return new Point(v.get(0), v.get(1), v.get(2));
         }
 
+        /** Reads one {@code [X, Y, Z]} from a list. */
+        static Point of(Object value, String at) {
+            if (!(value instanceof List<?> v) || v.size() != 3 || !v.stream().allMatch(Integer.class::isInstance))
+                throw new IllegalArgumentException(at + " 좌표는 [X, Y, Z] 처럼 정수 세 개로 적습니다");
+            return new Point((Integer) v.get(0), (Integer) v.get(1), (Integer) v.get(2));
+        }
+
         public Location center(World world) {
             return new Location(world, x + .5, y, z + .5);
         }

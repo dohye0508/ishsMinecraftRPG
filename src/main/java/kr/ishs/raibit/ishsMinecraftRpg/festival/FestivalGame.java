@@ -912,7 +912,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
                         sender.sendMessage("지혜의 샘 독서대가 없거나 다른 책이 꽂혀 있어 단서 책을 넣지 못했습니다. 독서대를 확인하세요.");
                     List<String> missing = quests.missingSceneBlocks(mainWorld());
                     if (!missing.isEmpty())
-                        sender.sendMessage("전설 장면에 쓸 블록이 없어 그 조각을 얻을 수 없습니다. 이 자리에 블록을 놓으세요: " + String.join(" / ", missing));
+                        sender.sendMessage("학교 의뢰에 쓸 블록이 없어 그 자리에서 아이템을 얻을 수 없습니다. 이 자리에 블록을 놓으세요: " + String.join(" / ", missing));
                     Bukkit.broadcastMessage(
                             "곰솔제 동아리 거점전이 시작되었습니다!"
                                     + (endsAt > 0 ? " 경기 시간은 " + settings.timeLimitMinutes + "분입니다." : ""));

@@ -44,9 +44,9 @@ record Lure(
         for (String key : s.getKeys(false))
             if (!KEYS.contains(key))
                 throw new IllegalArgumentException(at + "." + key + " 는 알 수 없는 항목입니다 (가능: " + new TreeSet<>(KEYS) + ")");
-        FestivalSettings.Point pot = point(s.getList("pot"), at + ".pot"), desk = point(s.getList("desk"), at + ".desk");
+        FestivalSettings.Point pot = FestivalSettings.Point.of(s.getList("pot"), at + ".pot"), desk = FestivalSettings.Point.of(s.getList("desk"), at + ".desk");
         List<FestivalSettings.Point> path = new ArrayList<>();
-        for (Object p : Objects.requireNonNullElse(s.getList("path"), List.of())) path.add(point(p, at + ".path"));
+        for (Object p : Objects.requireNonNullElse(s.getList("path"), List.of())) path.add(FestivalSettings.Point.of(p, at + ".path"));
         if (path.isEmpty()) throw new IllegalArgumentException(at + ".path 에 NPC가 걸어갈 좌표를 한 곳 이상 적으세요");
         if (pot.equals(desk)) throw new IllegalArgumentException(at + " 의 pot 과 desk 좌표가 같습니다");
         if (center(path.get(path.size() - 1)).distance(center(desk)) <= SAFE_DISTANCE)
@@ -57,12 +57,6 @@ record Lure(
         return new Lure(
                 pot, desk, List.copyOf(path), away,
                 line(s, "guarded", at), line(s, "leaves", at), line(s, "arrives", at), line(s, "returns", at));
-    }
-
-    private static FestivalSettings.Point point(Object value, String at) {
-        if (!(value instanceof List<?> v) || v.size() != 3 || !v.stream().allMatch(Integer.class::isInstance))
-            throw new IllegalArgumentException(at + " 좌표는 [X, Y, Z] 처럼 정수 세 개로 적습니다");
-        return new FestivalSettings.Point((Integer) v.get(0), (Integer) v.get(1), (Integer) v.get(2));
     }
 
     private static String line(ConfigurationSection s, String key, String at) {
