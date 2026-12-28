@@ -7,10 +7,26 @@ conversations:
       trade:
         text: "&a[김경민 선생님]&f 또 은퇴하러 왔네. 칼은 가져왔나?"
         conditions: met_kim_gyeongmin
-        pointers: festival_open
+        pointers: festival_open,quiz_ask,end_ok
       start:
         text: "&a[김경민 선생님]&f 하아... 은퇴해야겠다. 철 칼 한 자루만 있으면 미련 없이 떠날 텐데. 전국특상은 자네가 가지게."
-        pointers: festival_ask,end_ok
+        pointers: festival_ask,quiz_ask,end_ok
+      # 스키마 문제. 정답 보기만 다음 문제로 이어지고, 틀리면 처음부터 다시 풉니다.
+      quiz_1:
+        text: "&a[김경민 선생님]&f 좋아, 스키마를 갖췄는지 보자. 첫 문제. 세포에서 ATP를 가장 많이 만드는 곳은?"
+        pointers: a1_wrong1,a1_right,a1_wrong2
+      quiz_2:
+        text: "&a[김경민 선생님]&f 그렇지. 두 번째. DNA에서 아데닌(A)과 짝을 이루는 염기는?"
+        pointers: a2_right,a2_wrong1,a2_wrong2
+      quiz_3:
+        text: "&a[김경민 선생님]&f 잘하네. 마지막. 마이크로피펫으로 용액을 빨아들이기 전에 버튼은 어디까지 누르지?"
+        pointers: a3_wrong1,a3_wrong2,a3_right
+      quiz_pass:
+        text: "&a[김경민 선생님]&f 완벽해. 머릿속에 스키마가 제대로 잡혔구나. 이건 네 거다."
+        pointers: quiz_take
+      quiz_fail:
+        text: "&a[김경민 선생님]&f 아니야. 스키마가 아직 덜 잡혔네. 처음부터 다시 해 볼까?"
+        pointers: quiz_ask,end_ok
       q_end:
         text: "&7[시스템]&f 대화가 종료되었습니다."
     player_options:
@@ -20,6 +36,21 @@ conversations:
       festival_ask:
         text: "[의뢰 보기]"
         actions: meet_kim_gyeongmin,festival_kim_gyeongmin
+      quiz_ask:
+        text: "[스키마 문제를 푼다]"
+        pointers: quiz_1
+      a1_wrong1: {text: "[리보솜]", pointers: quiz_fail}
+      a1_right: {text: "[미토콘드리아]", pointers: quiz_2}
+      a1_wrong2: {text: "[골지체]", pointers: quiz_fail}
+      a2_right: {text: "[티민(T)]", pointers: quiz_3}
+      a2_wrong1: {text: "[구아닌(G)]", pointers: quiz_fail}
+      a2_wrong2: {text: "[사이토신(C)]", pointers: quiz_fail}
+      a3_wrong1: {text: "[누르지 않는다]", pointers: quiz_fail}
+      a3_wrong2: {text: "[두 번째 멈춤까지]", pointers: quiz_fail}
+      a3_right: {text: "[첫 번째 멈춤까지]", pointers: quiz_pass}
+      quiz_take:
+        text: "[스키마를 받는다]"
+        actions: talk_schema
       end_ok:
         text: "[대화를 마친다]"
         pointers: q_end

@@ -34,6 +34,11 @@ actions:
   festival_park_chaewon: "command 축제의뢰 %player% park_chaewon"
   festival_jo_yongeun: "command 축제의뢰 %player% jo_yongeun"
   festival_park_yunho: "command 축제의뢰 %player% park_yunho"
+  # 대화에서 바로 주는 보상 (festival-quests.yml 에서 talk: true 인 의뢰)
+  talk_jasmine_flower: "command 축제의뢰 %player% jasmine_teacher jasmine_flower"
+  talk_schema: "command 축제의뢰 %player% kim_gyeongmin schema"
+  talk_jjangdol: "command 축제의뢰 %player% hyeonjun_teacher jjangdol"
+  talk_vending_coin: "command 축제의뢰 %player% kim_ilgyu vending_coin"
   meet_jo_hanbi: "tag add met_jo_hanbi"
   meet_jeong_taeung: "tag add met_jeong_taeung"
   meet_jeon_songhyeon: "tag add met_jeon_songhyeon"
@@ -125,6 +130,7 @@ actions:
   dorm2_give: "command give %player% experience_bottle 16"
 
 conditions:
+  bet_luck: "random 1-3"  # 김일규 선생님과의 내기에서 이길 확률. 1-3 은 셋 중 하나
   met_jo_hanbi: "tag met_jo_hanbi"
   met_jeong_taeung: "tag met_jeong_taeung"
   met_jeon_songhyeon: "tag met_jeon_songhyeon"

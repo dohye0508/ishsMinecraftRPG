@@ -155,8 +155,14 @@ class SchoolEconomyTest {
     @Test
     void onlyClubMembersTalkToAClubsOwnNpc() {
         List<SchoolQuests.Offer> offers = SchoolQuests.parse(quests(), ITEMS, STATIONS);
+        // Two club teachers also have something for everyone, so everyone may start the conversation.
+        Set<String> open = Set.of("kim_gyeongmin", "kim_ilgyu");
+        for (String teacher : open) {
+            assertNull(SchoolQuests.clubOf(offers, teacher), teacher);
+            assertTrue(SchoolQuests.visible(offers, teacher, "WIN", true).isEmpty(), teacher + " 의 동아리 의뢰는 부원만 본다");
+        }
         for (SchoolQuests.Offer o : offers)
-            if (!o.craft())
+            if (!o.station().isEmpty() && !open.contains(o.station()))
                 assertEquals(o.team().isEmpty() ? null : o.team(), SchoolQuests.clubOf(offers, o.station()), o.station());
         assertNull(SchoolQuests.clubOf(offers, "nobody"));
     }
@@ -258,7 +264,8 @@ class SchoolEconomyTest {
         ConfigurationSection actions = main.getConfigurationSection("actions");
         ConfigurationSection npcs = TestSupport.plugin("npcs.yml").getConfigurationSection("npcs");
         Set<String> stations = new TreeSet<>();
-        offers(quests()).values().forEach(o -> stations.addAll(List.of(o.station(), o.giver())));
+        offers(quests()).values().stream().filter(o -> !o.talk())
+                .forEach(o -> stations.addAll(List.of(o.station(), o.giver())));
         stations.remove("");
         for (String station : stations) {
             String action = "festival_" + station;
@@ -282,6 +289,71 @@ class SchoolEconomyTest {
                                 k -> List.of(lines.getString(k + ".pointers", "").split(",")).contains(button)),
                         conversation + " 의 " + button + " 버튼이 어느 대사에도 나오지 않습니다");
         }
+    }
+
+    /** Buttons reachable from {@code line} without pressing one of {@code without}. */
+    private static Set<String> reachable(ConfigurationSection talk, String line, Set<String> without) {
+        Set<String> buttons = new TreeSet<>(), lines = new HashSet<>();
+        Deque<String> next = new ArrayDeque<>(List.of(line));
+        while (!next.isEmpty()) {
+            String at = next.pop();
+            if (!lines.add(at)) continue;
+            for (String button : talk.getString("NPC_options." + at + ".pointers", "").split(","))
+                if (!button.isEmpty() && !without.contains(button) && buttons.add(button))
+                    for (String to : talk.getString("player_options." + button + ".pointers", "").split(","))
+                        if (!to.isEmpty()) next.push(to);
+        }
+        return buttons;
+    }
+
+    private static ConfigurationSection conversation(String npc) {
+        return TestSupport.yaml(TestSupport.betonQuest("conversations/" + npc + ".yml").toPath())
+                .getConfigurationSection("conversations." + npc);
+    }
+
+    @Test
+    void everyTalkRewardIsGivenByItsNpcsConversation() {
+        ConfigurationSection actions = TestSupport.yaml(TestSupport.betonQuest("main.yml").toPath()).getConfigurationSection("actions");
+        offers(quests()).values().stream().filter(SchoolQuests.Offer::talk).forEach(o -> {
+            String action = "talk_" + o.id();
+            assertEquals("command 축제의뢰 %player% " + o.station() + " " + o.id(), actions.getString(action), action);
+            ConfigurationSection talk = conversation(o.station());
+            assertTrue(reachable(talk, "start", Set.of()).stream().anyMatch(
+                    b -> action.equals(talk.getString("player_options." + b + ".actions"))), o.station() + " 대화에서 " + action);
+        });
+    }
+
+    @Test
+    void schemaNeedsEveryAnswerRight() {
+        ConfigurationSection talk = conversation("kim_gyeongmin");
+        for (String answer : List.of("a1_right", "a2_right", "a3_right"))
+            for (String start : List.of("start", "trade"))
+                assertFalse(reachable(talk, start, Set.of(answer)).contains("quiz_take"), answer + " 없이 스키마를 받는다");
+    }
+
+    @Test
+    void mistakesInSchoolSpotsAndTalkRewardsAreRejected() {
+        Map<String, Object> broken = new LinkedHashMap<>();
+        broken.put("quests.dumbbell_2kg.place", null);
+        broken.put("quests.dumbbell_2kg.blocks", List.of());
+        broken.put("quests.dumbbell_2kg.blocks", List.of(List.of(1, 2)));
+        broken.put("quests.dumbbell_2kg.npc", "principal");
+        broken.put("quests.dumbbell_2kg.limit", null); // free without end
+        broken.put("quests.schema.limit", null);
+        broken.put("quests.schema.talk", "yes");
+        broken.put("quests.festival_tea.after", "nobody");
+        broken.put("quests.festival_heart.after", "jasmine_flower"); // only crafting can be learned
+        broken.forEach((path, value) -> {
+            YamlConfiguration q = quests();
+            q.set(path, value);
+            assertThrows(IllegalArgumentException.class, () -> SchoolQuests.parse(q, ITEMS, STATIONS), path + " = " + value);
+        });
+        YamlConfiguration twice = quests();
+        twice.set("quests.dumbbell_2kg.blocks", twice.getList("quests.ai_glasses.blocks"));
+        FestivalSettings settings = new FestivalSettings(TestSupport.plugin("festival.yml"));
+        SchoolQuests.checkLures(SchoolQuests.parse(quests(), ITEMS, STATIONS), settings);
+        assertThrows(IllegalArgumentException.class,
+                () -> SchoolQuests.checkLures(SchoolQuests.parse(twice, ITEMS, STATIONS), settings));
     }
 
     @Test

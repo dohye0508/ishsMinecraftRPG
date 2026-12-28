@@ -58,10 +58,11 @@ class PacingModelTest {
 
     @Test
     void theOldCheapEconomyBreaksTheTargets() {
-        // Six club items for four raw iron, no limits anywhere.
+        // Six club items for four raw iron, no limits on anything that costs something.
         List<String> old = problemsWith(q -> {
             ConfigurationSection all = q.getConfigurationSection("quests");
-            for (String id : all.getKeys(false)) all.set(id + ".limit", null);
+            for (String id : all.getKeys(false))
+                if (!all.contains(id + ".limit.per-player")) all.set(id + ".limit", null);
             for (String id : List.of("win_can", "quasar_bucket", "tnt_rust", "plu_rocket", "logic_chip", "lottol_award"))
                 q.createSection("quests." + id + ".cost", Map.of("RAW_IRON", 4));
         });

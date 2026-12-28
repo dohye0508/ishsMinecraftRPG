@@ -48,6 +48,8 @@
 #                lift          위로 뜨는 정도
 #          type: LAUNCH      맞은 대상을 위로 띄움 (HIT 전용)
 #                height        솟는 속도 (클수록 높이)
+#          type: CRITICAL    정해진 시간 동안 뛰지 않아도 모든 근접 공격이 치명타 (RIGHT_CLICK 전용)
+#                seconds       지속시간(초)
 #
 #  - 이름을 잘못 쓰면(재료, 효과음, 포션 등) 그 부분만 무시되고 서버 콘솔에 [items.yml] 경고가 나옵니다.
 #  - 새 아이템은 아이템 ID(영어 소문자, 띄어쓰기 없이)를 새로 만들어 추가합니다. 코드 수정은 필요 없습니다.
@@ -92,7 +94,7 @@ items:
     lore:
       - "&7향이 좋아 찻집에서 눈독 들이는 꽃."
       - ""
-      - "&d자스민 티의 재료"
+      - "&d자스민쌤에게 배우면 조합대에서 자스민 티로 우려낼 수 있다"
     unbreakable: false
 
   schema:
@@ -567,7 +569,7 @@ items:
     material: WOODEN_AXE
     handheld: true
     name: "&a짱@돌"
-    lore: ["학교에서 제일 센 돌. 본인이 그렇게 주장합니다."]
+    lore: ["학교에서 제일 센 돌. 본인이 그렇게 주장합니다.", "&7지구과학실험실Ⅱ 수조에서 갈면 날카로워집니다."]
     unbreakable: true
   jjangdol_processed:
     material: STONE_AXE
@@ -587,18 +589,22 @@ items:
         actions:
           - {type: POTION, target: SELF, potion: REGENERATION, seconds: 5, level: 1}
           - {type: POTION, target: SELF, potion: SPEED, seconds: 15, level: 1}
+  vending_coin:
+    material: GOLD_NUGGET
+    name: "&e자판기 동전"
+    lore: ["김일규 선생님과의 내기에서 딴 동전. 식당 입구 자판기에 들어갑니다."]
   ai_glasses:
     material: HEART_OF_THE_SEA
     name: "&aAI 안경"
-    lore: ["렌즈에 '풀이 보기'가 떠 있습니다. 시험장 반입은 금지입니다."]
+    lore: ["렌즈에 '풀이 보기'가 떠 있습니다. 시험장 반입은 금지입니다.", "&b우클릭하면 60초 동안 뛰지 않아도 모두 치명타"]
     effects:
       - trigger: RIGHT_CLICK
-        cooldown: 120
+        cooldown: 60
         consume: true
-        message: "&b👓 정답이 보입니다! &7(힘 II 60초)"
+        message: "&b👓 정답이 보입니다! &7(60초 동안 모두 치명타)"
         sound: BLOCK_BEACON_ACTIVATE
         actions:
-          - {type: POTION, target: SELF, potion: STRENGTH, seconds: 60, level: 2}
+          - {type: CRITICAL, seconds: 60}
   heongwon_empathy:
     material: DISC_FRAGMENT_5
     name: "&a헌권쌤의 공감"

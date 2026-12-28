@@ -289,7 +289,7 @@ class ConfigIntegrityTest {
     void itemEffectsAreStructurallyValid() {
         ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
         Set<String> triggers = Set.of("RIGHT_CLICK", "HIT");
-        Set<String> actionTypes = Set.of("HEAL", "POTION", "KNOCKBACK", "LAUNCH");
+        Set<String> actionTypes = Set.of("HEAL", "POTION", "KNOCKBACK", "LAUNCH", "CRITICAL");
 
         for (String id : items.getKeys(false)) {
             ConfigurationSection item = items.getConfigurationSection(id);

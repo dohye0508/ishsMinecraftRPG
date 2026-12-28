@@ -19,14 +19,14 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 | `jeon_songhyeon` | WIN 전송현 | 본관 1층 무한상상실 | `conversations/jeon_songhyeon.yml` | **WIN 전용 상인.** 전송현의 조각 |
 | `an_ukhyeon` | PLU 짱 안욱현 | 본관 1층 공작실 | `conversations/an_ukhyeon.yml` | **PLUTONIUM 전용.** 로켓 |
 | `lee_doyun` | PLU 이도윤 | 본관 1층 공작실 | `conversations/lee_doyun.yml` | **PLUTONIUM 전용.** 공작 |
-| `kim_gyeongmin` | 김경민 선생님 | 본관 1층 북카페 | `conversations/kim_gyeongmin.yml` | **LOTTOL 전용.** 전국특상 |
+| `kim_gyeongmin` | 김경민 선생님 | 본관 1층 북카페 | `conversations/kim_gyeongmin.yml` | LOTTOL 전용: 전국특상 / 모두: 스키마 문제 |
 | `lee_minhyeong` | LOTTOL 짱 이민형 | 실험동 3층 생물실험실 | `conversations/lee_minhyeong.yml` | **LOTTOL 전용.** 마이크로피펫 |
 | `baek_jihun` | QUASAR 짱 백지훈 | 본관 2층 지구과학실험실Ⅰ | `conversations/baek_jihun.yml` | **QUASAR 전용.** 빗물 양동이 |
 | `jeong_doyun` | QUASAR 부짱 정도윤 | 본관 2층 지구과학실험실Ⅰ | `conversations/jeong_doyun.yml` | **QUASAR 전용.** 렌즈 |
 | `kim_seungchan` | TNT 김승찬 | 본관 1층 전자현미경실 | `conversations/kim_seungchan.yml` | **TNT 전용.** 녹물 포션 |
 | `won_dagyeong` | TNT 원다경 | 본관 1층 전자현미경실 | `conversations/won_dagyeong.yml` | **TNT 전용.** 오리 날다 |
 | `bae_yun` | LOGIC 짱 배윤 | 본관 1층 수학실 (필즈실) | `conversations/bae_yun.yml` | **LOGIC 전용.** 로지노 칩 |
-| `kim_ilgyu` | 김일규 선생님 | 본관 1층 수학실 (아벨실) | `conversations/kim_ilgyu.yml` | **LOGIC 전용.** 파이 |
+| `kim_ilgyu` | 김일규 선생님 | 본관 1층 수학실 (아벨실) | `conversations/kim_ilgyu.yml` | LOGIC 전용: 파이 / 모두: 자판기 내기 |
 | `ramen_student` | 라면이 먹고 싶은 학생 | 본관 4층 면학실 | `conversations/ramen_student.yml` | 의뢰 안내: 이창봉도 봉이다, 맛있는 라면 |
 | `monkey` | 원숭이 | 본관 2층 1-4 교실 | `conversations/monkey.yml` | 의문의 라면 봉지 |
 | `student_1` | 학생 1 | 본관 2층 1-1 교실 | `conversations/student_1.yml` | 학생 1의 서명 |
@@ -37,6 +37,8 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 | `wet_student` | 축축한 학생 | 기숙사 앞 정원 | `conversations/wet_student.yml` | 의뢰 안내: 왕사감의 호스, 고장난 호스 |
 | `park_serin` | TNT 짱 박세린 | 최초 스폰 앞 (연못을 지으면 옮김) | `conversations/park_serin.yml` | 박영교의 연못물 |
 | `park_yeonggyo` | 박영교 선생님 | 실험동 1층 화학세미나실 | `conversations/park_yeonggyo.yml` | 박세린을 안내 |
+| `jasmine_teacher` | 자스민쌤 | 본관 2층 1학년교무실 | `conversations/jasmine_teacher.yml` | 자스민 꽃과 자스민 티 제작법 |
+| `hyeonjun_teacher` | 현준쌤 | 본관 2층 지구과학실험실Ⅱ | `conversations/hyeonjun_teacher.yml` | 짱@돌 |
 | `rne_student` | 어떤 알앤이의 학생 | 신관 3층 과제연구A | `conversations/rne_student.yml` | 의뢰 안내: 안지혜이야 |
 | `lee_junwoo` | 이준우 | 식당 | `conversations/lee_junwoo.yml` | 이준우의 반성문 |
 | `park_chaewon` | 박채원 | 본관 4층 노트북실 | `conversations/park_chaewon.yml` | 박채원의 반성문 |

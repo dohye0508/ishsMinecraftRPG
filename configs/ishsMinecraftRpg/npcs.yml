@@ -229,6 +229,18 @@ npcs:
     look-at-player: true
     conversation: park_serin
 
+  jasmine_teacher:
+    name: "&6자스민쌤"
+    location: {x: 284.5, y: -29, z: 142.5, yaw: 180}  # 본관 2층 1학년교무실
+    look-at-player: true
+    conversation: jasmine_teacher
+
+  hyeonjun_teacher:
+    name: "&6현준쌤"
+    location: {x: 314.5, y: -29, z: 107.5, yaw: 0}  # 본관 2층 지구과학실험실Ⅱ
+    look-at-player: true
+    conversation: hyeonjun_teacher
+
   park_yeonggyo:
     name: "&6박영교 선생님"
     location: {x: 267.5, y: -29, z: 80.5, yaw: 90}  # 실험동 1층 화학세미나실

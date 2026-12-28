@@ -21,24 +21,25 @@
 | `kyungsoo_soul` | 경수킴님의 영혼 | 우클릭 시 20초간 흡수 체력 II + 저항, 재사용 대기 120초 |
 | `dirty_labcoat` | 꼬질꼬질한 실험복 | 효과 없는 장식 아이템 (영교쌤 퀘스트 보상용) |
 
-## 🏪 교장선생님 목록 아이템
+## 🏫 학교에서 얻는 일반 아이템
 
-교장선생님에게 재료를 가져가 받습니다. 나머지 일반 아이템의 재료와 효과는 [`festival-quests.yml`](../configs/ishsMinecraftRpg/festival-quests.yml)과 `items.yml`에 있습니다.
+나머지 일반 아이템은 교장선생님과 교환합니다. 재료와 효과는 [`festival-quests.yml`](../configs/ishsMinecraftRpg/festival-quests.yml)과 `items.yml`에 있습니다. 횟수는 한 경기에 한 사람 기준입니다.
 
-| 아이템ID | 이름 | 재료 | 발동 | 효과 |
+| 아이템ID | 이름 | 얻는 법 | 발동 | 효과 |
 | :--- | :--- | :--- | :--- | :--- |
-| `unknown_reagent` | 미지의 시약 병 | 유리병 1, 먹물 주머니 2 | 공격 적중 (10초 대기) | 상대에게 독 I + 실명 4초 |
-| `wanil_staff` | 완일쌤의 지팡이 | 막대 4, 가죽 1 | 일반 공격 | 나무 검 공격력 |
-| `dumbbell_2kg` | 2kg 아령 | 철 원석 3, 조약돌 8 | 일반 공격 | 돌 도끼 공격력 |
-| `demerit_card` | 왕사감의 벌점카드 | 종이 4, 석탄 3 | 공격 적중 (6초 대기) | 상대에게 약화 II 5초 |
-| `jasmine_flower` | 자스민 꽃 | 설탕 2 | 재료 | 자스민 티로 교환 |
-| `festival_tea` | 자스민 티 | 자스민 꽃 1, 유리병 1 | 우클릭 (소모) | 재생 II 8초 |
-| `schema` | 스키마 | 종이 5, 청금석 5 | 우클릭 (소모) | 힘 I + 신속 I 30초 |
-| `jjangdol` | 짱@돌 | 조약돌 8 | 일반 공격 | 나무 도끼 공격력 |
-| `jjangdol_processed` | 가공된 짱@돌 | 짱@돌 1, 조약돌 8, 석탄 2 | 일반 공격 | 돌 도끼 공격력 |
-| `vending_drink` | 자판기 음료수 | 구리 주괴 3, 설탕 1 | 우클릭 (소모) | 재생 I 5초 + 신속 I 15초 |
-| `ai_glasses` | AI 안경 | 유리 4, 레드스톤 가루 8, 다이아몬드 1 | 우클릭 (소모, 120초 대기) | 힘 II 60초 |
-| `heongwon_empathy` | 헌권쌤의 공감 | 종이 2, 레드스톤 가루 3 | 공격 적중 (12초 대기) | 상대에게 약화 I 8초 |
+| `unknown_reagent` | 미지의 시약 병 | 실험동 1층 화학약품실 서랍, 책상 (2번) | 공격 적중 (10초 대기) | 상대에게 독 I + 실명 4초 |
+| `dumbbell_2kg` | 2kg 아령 | 신관 4층 체육기구실 통 (1번) | 일반 공격 | 돌 도끼 공격력 |
+| `demerit_card` | 왕사감의 벌점카드 | 본관 4층 면학실 책장 (3번) | 공격 적중 (6초 대기) | 상대에게 약화 II 5초 |
+| `ai_glasses` | AI 안경 | 본관 3층 정보실 컴퓨터 (1번) | 우클릭 (소모) | 60초 동안 뛰지 않아도 모두 치명타 |
+| `jasmine_flower` | 자스민 꽃 | 자스민쌤에게 제작법을 배우면 3송이 (1번) | 재료 | 조합대에서 자스민 티 |
+| `festival_tea` | 자스민 티 | 자스민 꽃 1 (제작법을 배운 사람만) | 우클릭 (소모) | 재생 II 8초 |
+| `schema` | 스키마 | 김경민 선생님 문제 3개 정답 (1번) | 우클릭 (소모) | 힘 I + 신속 I 30초 |
+| `jjangdol` | 짱@돌 | 현준쌤 (1번) | 일반 공격 | 나무 도끼 공격력 |
+| `jjangdol_processed` | 가공된 짱@돌 | 지구과학실험실Ⅱ 수조에서 짱@돌 갈기 | 일반 공격 | 돌 도끼 공격력 |
+| `vending_coin` | 자판기 동전 | 김일규 선생님과 숫자 내기 (3번) | 재료 | 식당 입구 자판기 |
+| `vending_drink` | 자판기 음료수 | 자판기에 동전 1 | 우클릭 (소모) | 재생 I 5초 + 신속 I 15초 |
+| `wanil_staff` | 완일쌤의 지팡이 | 교장선생님 (막대 4, 가죽 1) | 일반 공격 | 나무 검 공격력 |
+| `heongwon_empathy` | 헌권쌤의 공감 | 교장선생님 (종이 2, 레드스톤 가루 3) | 공격 적중 (12초 대기) | 상대에게 약화 I 8초 |
 
 ## 🏫 곰솔제 의뢰 아이템
 
@@ -126,8 +127,9 @@ items:
 | `POTION` | 포션 효과 부여 | `potion`, `seconds`, `level`, `target`(`SELF`/`TARGET`) |
 | `KNOCKBACK` | 맞은 대상을 밀쳐냄 (`HIT` 전용) | `strength`, `lift` |
 | `LAUNCH` | 맞은 대상을 위로 띄움 (`HIT` 전용) | `height` |
+| `CRITICAL` | 정해진 시간 동안 뛰지 않아도 모든 근접 공격이 치명타 (`RIGHT_CLICK` 전용) | `seconds` |
 
 한 아이템에 `effects`를 여러 개, 한 효과에 `actions`를 여러 개 넣을 수 있습니다. (예: `schema`는 힘과 신속을 한 번에 부여)
 
-위 4가지 동작으로 표현할 수 없는 새로운 종류의 효과(예: 소환, 순간이동)는 코드 추가가 필요합니다.
+위 5가지 동작으로 표현할 수 없는 새로운 종류의 효과(예: 소환, 순간이동)는 코드 추가가 필요합니다.
 동작 실행은 [`CustomItemListener.java`](../src/main/java/kr/ishs/raibit/ishsMinecraftRpg/item/CustomItemListener.java), YAML 해석은 [`ItemEffect.java`](../src/main/java/kr/ishs/raibit/ishsMinecraftRpg/item/ItemEffect.java)에 있습니다.

@@ -7,10 +7,21 @@ conversations:
       trade:
         text: "&b[김일규 선생님]&f 파이를 또 굽자고? 재료부터 보세."
         conditions: met_kim_ilgyu
-        pointers: festival_open
+        pointers: festival_open,bet_ask,end_ok
       start:
         text: "&b[김일규 선생님]&f 3.1415926535... 파이를 구우려면 설탕 셋, 사과 하나, 그리고 화로가 있어야 하지. 나를 설득해 보게."
-        pointers: festival_ask,end_ok
+        pointers: festival_ask,bet_ask,end_ok
+      # 숫자 내기. 어느 숫자를 골라도 이길 확률은 main.yml 의 bet_luck 으로 같습니다.
+      bet_start:
+        text: "&b[김일규 선생님]&f 자판기 내기 한판 하지. 내가 1, 2, 3 중 하나를 생각했네. 맞히면 자판기 동전을 주지."
+        pointers: bet_1,bet_2,bet_3
+      bet_win:
+        text: "&b[김일규 선생님]&f 허, 정확하군. 확률은 3분의 1이었는데 말이야. 약속대로 동전을 주지."
+        conditions: bet_luck
+        pointers: bet_take
+      bet_lose:
+        text: "&b[김일규 선생님]&f 틀렸네. 독립시행이니 다음 판의 확률도 똑같이 3분의 1일세."
+        pointers: bet_ask,end_ok
       q_end:
         text: "&7[시스템]&f 대화가 종료되었습니다."
     player_options:
@@ -20,6 +31,15 @@ conversations:
       festival_ask:
         text: "[의뢰 보기]"
         actions: meet_kim_ilgyu,festival_kim_ilgyu
+      bet_ask:
+        text: "[자판기 내기를 한다]"
+        pointers: bet_start
+      bet_1: {text: "[1]", pointers: "bet_win,bet_lose"}
+      bet_2: {text: "[2]", pointers: "bet_win,bet_lose"}
+      bet_3: {text: "[3]", pointers: "bet_win,bet_lose"}
+      bet_take:
+        text: "[동전을 받는다]"
+        actions: talk_vending_coin
       end_ok:
         text: "[대화를 마친다]"
         pointers: q_end
