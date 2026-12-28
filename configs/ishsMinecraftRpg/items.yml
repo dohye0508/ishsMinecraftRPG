@@ -78,7 +78,8 @@ items:
             level: 2
 
   wanil_staff:
-    material: STICK
+    material: WOODEN_SWORD
+    handheld: true
     name: "&b완일쌤의 지팡이"
     lore:
       - "&7평범해 보이지만 완일쌤의 손때가 묻은 무기."
@@ -86,26 +87,13 @@ items:
     unbreakable: true
 
   jasmine_flower:
-    material: AZURE_BLUET
+    material: AMETHYST_SHARD
     name: "&d자스민 꽃"
     lore:
-      - "&7으깨어 상처에 바르면 통증이 가라앉는다."
+      - "&7향이 좋아 찻집에서 눈독 들이는 꽃."
       - ""
-      - "&d우클릭 시 체력 회복 (소모품)"
+      - "&d자스민 티의 재료"
     unbreakable: false
-    effects:
-      - trigger: RIGHT_CLICK
-        consume: true
-        message: "&d🌸 자스민 꽃을 상처에 발랐습니다. 통증이 가라앉는다..."
-        sound: ITEM_HONEY_BOTTLE_DRINK
-        sound-pitch: 1.2
-        particle: HEART
-        particle-count: 6
-        particle-spread: 0.4
-        particle-speed: 0.1
-        actions:
-          - type: HEAL
-            amount: 6
 
   schema:
     material: BOOK
@@ -113,12 +101,12 @@ items:
     lore:
       - "&7정신을 각성시키는 비전의 공식."
       - ""
-      - "&6우클릭 시 일정 시간 무기 강화 및 이동속도 증가 (소모품)"
+      - "&6우클릭 시 30초간 힘 I + 신속 I (소모품)"
     unbreakable: false
     effects:
       - trigger: RIGHT_CLICK
         consume: true
-        message: "&6📜 스키마를 발동합니다! (90초간 무기 강화 + 이동속도 증가)"
+        message: "&6📜 스키마를 발동합니다! (30초간 힘 + 신속)"
         sound: BLOCK_ENCHANTMENT_TABLE_USE
         particle: ENCHANT
         particle-count: 40
@@ -127,12 +115,12 @@ items:
         actions:
           - type: POTION
             potion: STRENGTH
-            seconds: 90
-            level: 2
+            seconds: 30
+            level: 1
           - type: POTION
             potion: SPEED
-            seconds: 90
-            level: 2
+            seconds: 30
+            level: 1
 
   changbong_spear:
     material: TRIDENT
@@ -442,13 +430,13 @@ items:
       - "&7한 경기에 단 하나뿐인 전설 아이템."
   festival_tea:
     material: POTION
-    name: "&a자스민 차"
-    lore: ["학교 찻집에 설탕과 유리병을 주고 신속 효과가 있는 차를 받으세요."]
+    name: "&a자스민 티"
+    lore: ["자스민 꽃을 우려낸 차. 한 모금이면 8초 동안 상처가 아뭅니다."]
     effects:
       - trigger: RIGHT_CLICK
         consume: true
         actions:
-          - {type: POTION, target: SELF, potion: SPEED, seconds: 8, level: 1}
+          - {type: POTION, target: SELF, potion: REGENERATION, seconds: 8, level: 2}
   festival_barley:
     material: POTION
     name: "&a전해성의 보리차"
@@ -556,6 +544,73 @@ items:
         actions:
           - {type: HEAL, amount: 6}
           - {type: POTION, target: SELF, potion: SATURATION, seconds: 2, level: 1}
+  # ---- 교장선생님 목록 아이템. 무기는 재질(나무 검, 돌 도끼, 나무 도끼)의 공격력을 그대로 씁니다. ----
+  unknown_reagent:
+    material: DRAGON_BREATH
+    name: "&a미지의 시약 병"
+    lore: ["라벨이 지워진 지 오래입니다. 맞은 상대는 속이 뒤집히고 앞이 캄캄해집니다."]
+    effects:
+      - trigger: HIT
+        cooldown: 10
+        message: "&2🧪 시약이 튀었습니다! &7(독 + 실명 4초)"
+        sound: ENTITY_SPLASH_POTION_BREAK
+        actions:
+          - {type: POTION, target: TARGET, potion: POISON, seconds: 4, level: 1}
+          - {type: POTION, target: TARGET, potion: BLINDNESS, seconds: 4, level: 1}
+  dumbbell_2kg:
+    material: STONE_AXE
+    handheld: true
+    name: "&a2kg 아령"
+    lore: ["체육 수행평가용 아령. 2kg도 휘두르면 제법 아픕니다."]
+    unbreakable: true
+  jjangdol:
+    material: WOODEN_AXE
+    handheld: true
+    name: "&a짱@돌"
+    lore: ["학교에서 제일 센 돌. 본인이 그렇게 주장합니다."]
+    unbreakable: true
+  jjangdol_processed:
+    material: STONE_AXE
+    handheld: true
+    name: "&a가공된 짱@돌"
+    lore: ["갈고닦은 짱@돌. 주장에 근거가 생겼습니다."]
+    unbreakable: true
+  vending_drink:
+    material: POPPED_CHORUS_FRUIT
+    name: "&a자판기 음료수"
+    lore: ["버튼을 두 번 누르면 가끔 두 개가 나온다는 소문이 있습니다."]
+    effects:
+      - trigger: RIGHT_CLICK
+        consume: true
+        message: "&b🥤 시원하다! &7(재생 5초 + 신속 15초)"
+        sound: ENTITY_GENERIC_DRINK
+        actions:
+          - {type: POTION, target: SELF, potion: REGENERATION, seconds: 5, level: 1}
+          - {type: POTION, target: SELF, potion: SPEED, seconds: 15, level: 1}
+  ai_glasses:
+    material: HEART_OF_THE_SEA
+    name: "&aAI 안경"
+    lore: ["렌즈에 '풀이 보기'가 떠 있습니다. 시험장 반입은 금지입니다."]
+    effects:
+      - trigger: RIGHT_CLICK
+        cooldown: 120
+        consume: true
+        message: "&b👓 정답이 보입니다! &7(힘 II 60초)"
+        sound: BLOCK_BEACON_ACTIVATE
+        actions:
+          - {type: POTION, target: SELF, potion: STRENGTH, seconds: 60, level: 2}
+  heongwon_empathy:
+    material: DISC_FRAGMENT_5
+    name: "&a헌권쌤의 공감"
+    lore: ["\"그랬구나...\" 공감을 듬뿍 받은 상대는 힘이 쭉 빠집니다."]
+    effects:
+      - trigger: HIT
+        cooldown: 12
+        message: "&d💬 그랬구나... &7(상대 약화 8초)"
+        target-message: "&d헌권쌤의 공감에 힘이 쭉 빠진다..."
+        sound: ENTITY_VILLAGER_AMBIENT
+        actions:
+          - {type: POTION, target: TARGET, potion: WEAKNESS, seconds: 8, level: 1}
 
 # ---- 특수·전설 아이템으로 가는 중간 아이템 (festival-quests.yml 에서 제목 없는 의뢰의 보상) ----
 # 우클릭으로 먹거나 설치되거나 채워지는 재질(음식, 블록, 유리병, 양동이)은 쓰지 마세요. 아이템이 사라질 수 있습니다.

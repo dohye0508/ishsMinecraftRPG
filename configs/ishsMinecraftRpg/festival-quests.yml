@@ -295,8 +295,8 @@ quests:
   # ============================================================
   festival_tea:
     npc: principal
-    story: "학교 찻집에 설탕과 유리병을 주고 신속 효과가 있는 차를 받으세요."
-    cost: {SUGAR: 2, GLASS_BOTTLE: 1}
+    story: "자스민 꽃과 유리병을 가져오면 자스민 티를 우려 줍니다."
+    cost: {jasmine_flower: 1, GLASS_BOTTLE: 1}
   festival_barley:
     npc: principal
     story: "밀 씨앗과 유리병을 제출하고 재생 효과가 있는 보리차를 받으세요."
@@ -333,6 +333,50 @@ quests:
     npc: principal
     story: "트윅수를 만들 설탕과 밀 씨앗을 가져오세요."
     cost: {SUGAR: 2, WHEAT_SEEDS: 2}
+  unknown_reagent:
+    npc: principal
+    story: "빈 병과 먹물을 가져오면 정체 모를 시약을 나눠 드립니다."
+    cost: {GLASS_BOTTLE: 1, INK_SAC: 2}
+  wanil_staff:
+    npc: principal
+    story: "지팡이를 깎을 막대와 손잡이 가죽을 가져오세요."
+    cost: {STICK: 4, LEATHER: 1}
+  dumbbell_2kg:
+    npc: principal
+    story: "아령을 만들 철 원석과 조약돌을 가져오세요."
+    cost: {RAW_IRON: 3, COBBLESTONE: 8}
+  demerit_card:
+    npc: principal
+    story: "벌점카드를 찍어 낼 종이와 석탄을 가져오세요."
+    cost: {PAPER: 4, COAL: 3}
+  jasmine_flower:
+    npc: principal
+    story: "설탕을 가져오면 자스민 꽃 한 송이를 드립니다."
+    cost: {SUGAR: 2}
+  schema:
+    npc: principal
+    story: "머릿속을 정리할 종이와 청금석을 가져오세요."
+    cost: {PAPER: 5, LAPIS_LAZULI: 5}
+  jjangdol:
+    npc: principal
+    story: "조약돌 중에서 짱을 골라 드립니다."
+    cost: {COBBLESTONE: 8}
+  jjangdol_processed:
+    npc: principal
+    story: "짱@돌과 갈아 낼 조약돌, 석탄을 가져오세요."
+    cost: {jjangdol: 1, COBBLESTONE: 8, COAL: 2}
+  vending_drink:
+    npc: principal
+    story: "자판기에 넣을 구리와 설탕을 가져오세요."
+    cost: {COPPER_INGOT: 3, SUGAR: 1}
+  ai_glasses:
+    npc: principal
+    story: "렌즈와 회로를 만들 유리, 레드스톤, 다이아몬드를 가져오세요."
+    cost: {GLASS: 4, REDSTONE: 8, DIAMOND: 1}
+  heongwon_empathy:
+    npc: principal
+    story: "사연을 적을 종이와 따뜻한 레드스톤을 가져오세요."
+    cost: {PAPER: 2, REDSTONE: 3}
 
 # ============================================================
 #  경기 속도 계산의 가정 (/축제 속도 와 자동 검사에서 씀. 게임 진행에는 영향 없음)
@@ -350,6 +394,7 @@ pacing:
   coordinated-team: 6
   gather-seconds:
     COBBLESTONE: 1
+    STICK: 1
     COAL: 8
     RAW_IRON: 20
     IRON_INGOT: 25

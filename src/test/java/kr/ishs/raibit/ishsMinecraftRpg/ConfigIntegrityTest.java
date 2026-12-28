@@ -324,7 +324,7 @@ class ConfigIntegrityTest {
     void itemEffectsKeepPreviousBehavior() {
         ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
         assertEffect(items, "demerit_card", "HIT", 6, false, "POTION", "potion", "WEAKNESS", 5, 2);
-        assertEffect(items, "jasmine_flower", "RIGHT_CLICK", 0, true, "HEAL", "amount", 6, 0, 0);
+        assertTrue(items.getConfigurationSection("jasmine_flower").getMapList("effects").isEmpty(), "자스민 꽃은 자스민 티의 재료");
         assertEffect(items, "changbong_spear", "HIT", 0, false, "KNOCKBACK", "strength", 1.8, 0.3, 0);
         assertEffect(items, "changbong_rod", "HIT", 0, false, "LAUNCH", "height", 1.1, 0, 0);
 
@@ -335,8 +335,8 @@ class ConfigIntegrityTest {
         assertEquals(Set.of("STRENGTH", "SPEED"), schemaActions.stream()
                 .map(a -> String.valueOf(((Map<?, ?>) a).get("potion"))).collect(Collectors.toSet()));
         for (Object a : schemaActions) {
-            assertEquals(90.0, ((Number) ((Map<?, ?>) a).get("seconds")).doubleValue());
-            assertEquals(2, ((Number) ((Map<?, ?>) a).get("level")).intValue());
+            assertEquals(30.0, ((Number) ((Map<?, ?>) a).get("seconds")).doubleValue());
+            assertEquals(1, ((Number) ((Map<?, ?>) a).get("level")).intValue());
         }
     }
 
