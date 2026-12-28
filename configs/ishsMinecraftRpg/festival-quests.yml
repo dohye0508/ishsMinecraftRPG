@@ -325,6 +325,14 @@ quests:
     npc: principal
     story: "하트버튼에 불을 켤 레드스톤과 빨갛게 물들일 사과를 가져오세요."
     cost: {REDSTONE: 6, APPLE: 1}
+  festival_djmax:
+    npc: principal
+    story: "디맥기를 고칠 레드스톤과 구리 주괴를 가져오세요."
+    cost: {REDSTONE: 4, COPPER_INGOT: 2}
+  festival_twix:
+    npc: principal
+    story: "트윅수를 만들 설탕과 밀 씨앗을 가져오세요."
+    cost: {SUGAR: 2, WHEAT_SEEDS: 2}
 
 # ============================================================
 #  경기 속도 계산의 가정 (/축제 속도 와 자동 검사에서 씀. 게임 진행에는 영향 없음)

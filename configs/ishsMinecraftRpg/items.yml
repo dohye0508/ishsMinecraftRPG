@@ -507,6 +507,39 @@ items:
         actions:
           - {type: HEAL, amount: 4}
           - {type: POTION, target: SELF, potion: ABSORPTION, seconds: 20, level: 1}
+  festival_djmax:
+    material: RECOVERY_COMPASS
+    name: "&a희진쌤의 디맥기"
+    lore: ["풀콤보를 노리면 손이 빨라지고 발도 빨라집니다."]
+    effects:
+      - trigger: RIGHT_CLICK
+        cooldown: 10
+        consume: true
+        message: "&d♪ 풀콤보! 희진쌤도 놀랐습니다! &7(이동 속도 + 작업 속도 10초)"
+        sound: BLOCK_NOTE_BLOCK_PLING
+        sound-pitch: 1.6
+        particle: NOTE
+        particle-count: 12
+        particle-spread: 0.6
+        actions:
+          - {type: POTION, target: SELF, potion: SPEED, seconds: 10, level: 2}
+          - {type: POTION, target: SELF, potion: HASTE, seconds: 10, level: 2}
+  festival_twix:
+    material: BRICK
+    name: "&a병수의 트윅수"
+    lore: ["두 개 들었지만 병수는 나머지 하나를 절대 나눠 주지 않습니다."]
+    effects:
+      - trigger: RIGHT_CLICK
+        cooldown: 10
+        consume: true
+        message: "&6🍫 병수 몰래 두 개 다 먹었습니다! &7(체력 회복 + 포만감)"
+        sound: ENTITY_GENERIC_EAT
+        particle: HEART
+        particle-count: 12
+        particle-spread: 0.6
+        actions:
+          - {type: HEAL, amount: 6}
+          - {type: POTION, target: SELF, potion: SATURATION, seconds: 2, level: 1}
 
 # ---- 특수·전설 아이템으로 가는 중간 아이템 (festival-quests.yml 에서 제목 없는 의뢰의 보상) ----
 # 우클릭으로 먹거나 설치되거나 채워지는 재질(음식, 블록, 유리병, 양동이)은 쓰지 마세요. 아이템이 사라질 수 있습니다.
