@@ -7,25 +7,43 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 | 키 | 이름 | 위치 | 대화 파일 | 역할 |
 | :--- | :--- | :--- | :--- | :--- |
 | `principal` | 교장선생님 | 본관 1층 교장실 | `conversations/principal.yml` | 전쟁을 부추기는 최종 통제자. PvP용 일반 아이템 교환 |
-| `vice_principal` | 교감선생님 | 본관 1층 현관 | `conversations/vice_principal.yml` | 입학 안내, 전설 아이템 단서 안내, 특수 자원: 교무실 결재 도장 |
-| `incheon_science_cat` | 인천과학고양이 (고양이 모습) | 본관 1층 중정 | `conversations/incheon_science_cat.yml` | 학교의 마스코트. 특수 자원: 인곽냥이 발도장 |
-| `festival_librarian` | 지혜의 샘 사서 | 본관 1층 지혜의샘 (도서관) | `conversations/festival_librarian.yml` | 전설 조각 둘을 합쳐 줌, 특수 자원: 도서관 낡은 책장 |
-| `win_judge` | WIN의 검정 | 본관 1층 무한상상실 | `conversations/win_judge.yml` | WIN 특수 아이템 의뢰 |
-| `quasar_observer` | QUASAR 관측부원 | 본관 2층 지구과학실험실Ⅰ | `conversations/quasar_observer.yml` | QUASAR 특수 아이템 의뢰 |
-| `tnt_analyst` | TNT 녹물 분석가 | 본관 1층 전자현미경실 | `conversations/tnt_analyst.yml` | TNT 특수 아이템 의뢰 |
-| `plu_junk` | 고물상 주인 | 본관 1층 공작실 | `conversations/plu_junk.yml` | PLUTONIUM 특수 아이템 의뢰 |
-| `logic_dealer` | LOGIC 로지노 딜러 | 본관 1층 수학실 (필즈실) | `conversations/logic_dealer.yml` | LOGIC 특수 아이템 의뢰 |
-| `lottol_teacher` | 은퇴한 선생님 | 본관 1층 북카페 | `conversations/lottol_teacher.yml` | LOTTOL 특수 아이템 의뢰 |
-| `lee_changbong` | 이창봉 선생님 | 본관 2층 1학년교무실 | `conversations/lee_changbong.yml` | 전설 조각: 이창봉도 봉이다 (옆 1-4 교실 냄비로 유인하고 교무실에서 가져옴) |
-| `kim_gyuwon` | 학생회장 김규원 | 본관 1층 운영위원회실 | `conversations/kim_gyuwon.yml` | 전설 조각: 이봉창도 창이다 |
-| `park_yeonggyo` | 박영교 선생님 | 최초 스폰 앞 (연못을 지으면 옮김) | `conversations/park_yeonggyo.yml` | 전설 조각: 연못의 파편 |
-| `park_yeonggwon` | 왕사감 박영권 | 기숙사 앞 정원 | `conversations/park_yeonggwon.yml` | 전설 조각: 전설의 호스 파편 |
-| `ahn_jihye` | 안지혜 선생님 | 실험동 3층 생물연구실 | `conversations/ahn_jihye.yml` | 전설 조각: 안지혜이야~ |
-| `park_jihye` | 박지혜 선생님 | 본관 1층 역사관 | `conversations/park_jihye.yml` | 전설 조각: 박지혜이야~ |
-| `ramen_senior` | 야자실 라면 선배 | 본관 4층 면학실 | `conversations/ramen_senior.yml` | 특수 자원: 교실 라면 |
-| `pond_keeper` | 생태연못 지킴이 | 최초 스폰 앞 (연못을 지으면 옮김) | `conversations/pond_keeper.yml` | 특수 자원: 연못 물 표본 |
-| `lab_assistant` | 화학실 조교 | 실험동 1층 화학실험실 | `conversations/lab_assistant.yml` | 특수 자원: 실험 보고서 |
-| `cafeteria_cook` | 급식실 조리사님 | 식당 배식대 | `conversations/cafeteria_cook.yml` | 특수 자원: 급식 우유 |
+| `vice_principal` | 교감선생님 이창봉 | 본관 1층 현관 | `conversations/vice_principal.yml` | 입학 안내, 전설 아이템 단서 안내. 맛있는 라면을 받고 이창봉도 봉이다를 줌 |
+| `incheon_science_cat` | 인곽 냥이 (고양이 모습) | 본관 1층 중정 | `conversations/incheon_science_cat.yml` | **WIN 전용.** 깡통 |
+| `festival_librarian` | 지혜의 샘 사서 | 본관 1층 지혜의샘 (도서관) | `conversations/festival_librarian.yml` | 전설 조각 둘을 합쳐 줌 (전설마다 한 경기에 하나) |
+| `kim_gyuwon` | 학생회장 김규원 | 본관 1층 운영위원회실 | `conversations/kim_gyuwon.yml` | 이봉창도 창이다 |
+| `park_yeonggwon` | 왕사감 박영권 | 기숙사 앞 정원 | `conversations/park_yeonggwon.yml` | 박영권의 호스 |
+| `ahn_jihye` | 안지혜 선생님 | 실험동 3층 생물연구실 | `conversations/ahn_jihye.yml` | 안지혜이야 |
+| `park_jihye` | 박지혜 선생님 | 본관 1층 역사관 | `conversations/park_jihye.yml` | 박지혜이야 |
+| `jo_hanbi` | WIN 조한비 | 본관 1층 무한상상실 | `conversations/jo_hanbi.yml` | **WIN 전용 상인.** 조한비의 조각 |
+| `jeong_taeung` | WIN 정태웅 | 본관 1층 무한상상실 | `conversations/jeong_taeung.yml` | **WIN 전용 상인.** 정태웅의 조각 |
+| `jeon_songhyeon` | WIN 전송현 | 본관 1층 무한상상실 | `conversations/jeon_songhyeon.yml` | **WIN 전용 상인.** 전송현의 조각 |
+| `an_ukhyeon` | PLU 짱 안욱현 | 본관 1층 공작실 | `conversations/an_ukhyeon.yml` | **PLUTONIUM 전용.** 로켓 |
+| `lee_doyun` | PLU 이도윤 | 본관 1층 공작실 | `conversations/lee_doyun.yml` | **PLUTONIUM 전용.** 공작 |
+| `kim_gyeongmin` | 김경민 선생님 | 본관 1층 북카페 | `conversations/kim_gyeongmin.yml` | **LOTTOL 전용.** 전국특상 |
+| `lee_minhyeong` | LOTTOL 짱 이민형 | 실험동 3층 생물실험실 | `conversations/lee_minhyeong.yml` | **LOTTOL 전용.** 마이크로피펫 |
+| `baek_jihun` | QUASAR 짱 백지훈 | 본관 2층 지구과학실험실Ⅰ | `conversations/baek_jihun.yml` | **QUASAR 전용.** 빗물 양동이 |
+| `jeong_doyun` | QUASAR 부짱 정도윤 | 본관 2층 지구과학실험실Ⅰ | `conversations/jeong_doyun.yml` | **QUASAR 전용.** 렌즈 |
+| `kim_seungchan` | TNT 김승찬 | 본관 1층 전자현미경실 | `conversations/kim_seungchan.yml` | **TNT 전용.** 녹물 포션 |
+| `won_dagyeong` | TNT 원다경 | 본관 1층 전자현미경실 | `conversations/won_dagyeong.yml` | **TNT 전용.** 오리 날다 |
+| `bae_yun` | LOGIC 짱 배윤 | 본관 1층 수학실 (필즈실) | `conversations/bae_yun.yml` | **LOGIC 전용.** 로지노 칩 |
+| `kim_ilgyu` | 김일규 선생님 | 본관 1층 수학실 (아벨실) | `conversations/kim_ilgyu.yml` | **LOGIC 전용.** 파이 |
+| `ramen_student` | 라면이 먹고 싶은 학생 | 본관 4층 면학실 | `conversations/ramen_student.yml` | 의뢰 안내: 이창봉도 봉이다, 맛있는 라면 |
+| `monkey` | 원숭이 | 본관 2층 1-4 교실 | `conversations/monkey.yml` | 의문의 라면 봉지 |
+| `student_1` | 학생 1 | 본관 2층 1-1 교실 | `conversations/student_1.yml` | 학생 1의 서명 |
+| `student_2` | 학생 2 | 본관 2층 1-2 교실 | `conversations/student_2.yml` | 학생 2의 서명 |
+| `student_3` | 학생 3 | 본관 2층 1-3 교실 | `conversations/student_3.yml` | 학생 3의 서명 |
+| `student_4` | 학생 4 | 본관 3층 2-1 교실 | `conversations/student_4.yml` | 학생 4의 서명 |
+| `student_5` | 학생 5 | 본관 3층 2-2 교실 | `conversations/student_5.yml` | 학생 5의 서명 |
+| `wet_student` | 축축한 학생 | 기숙사 앞 정원 | `conversations/wet_student.yml` | 의뢰 안내: 박영권의 호스, 고장난 호스 |
+| `park_serin` | TNT 짱 박세린 | 최초 스폰 앞 (연못을 지으면 옮김) | `conversations/park_serin.yml` | 박영교의 연못 |
+| `rne_student` | 어떤 알앤이의 학생 | 신관 3층 과제연구A | `conversations/rne_student.yml` | 의뢰 안내: 안지혜이야 |
+| `lee_junwoo` | 이준우 | 식당 | `conversations/lee_junwoo.yml` | 이준우의 반성문 |
+| `park_chaewon` | 박채원 | 본관 4층 노트북실 | `conversations/park_chaewon.yml` | 박채원의 반성문 |
+| `jo_yongeun` | 조용은 | 신관 4층 체육관 | `conversations/jo_yongeun.yml` | 조용은의 반성문 |
+| `park_yunho` | 과외로 돈 맛을 알아버린 10년생 32기 전교 1등 고대 의대 박윤호 | 신관 2층 3-1 교실 | `conversations/park_yunho.yml` | 의뢰 안내: 박지혜이야, 금단의 사진 |
+
+> **동아리 전용 NPC**는 그 동아리 부원하고만 대화합니다. 의뢰가 모두 한 동아리 것이면 자동으로 전용이 됩니다. (`festival-quests.yml`의 `team`)
+> 의뢰를 한 번 본 NPC는 다음부터 긴 이야기 대신 짧게 한마디만 합니다. 창은 대사 아래 버튼을 눌러야 열립니다. 대화 파일의 `trade` 부분과 `main.yml`의 `met_<키>` 태그가 이 일을 합니다.
 
 > 의뢰 창은 NPC에서 7칸 안에서만 열립니다. 사서를 옮기면 옆 독서대(`festival.yml`의 `library`)도 함께 옮깁니다.
 
@@ -39,6 +57,9 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 - 다른 NPC에 직접 그린 스킨을 넣는 방법은 [기획팀_가이드.md](기획팀_가이드.md)의 "직접 그린 스킨 쓰기"를 참고합니다.
 
 ## 삭제된 NPC
+
+특수·전설 아이템 기획집을 반영하면서 동아리 담당 NPC 6명(WIN의 검정, QUASAR 관측부원, TNT 녹물 분석가, 고물상 주인, LOGIC 로지노 딜러, 은퇴한 선생님)과 이창봉 선생님, 박영교 선생님, 야자실 라면 선배, 생태연못 지킴이, 화학실 조교, 급식실 조리사님을 새 인물로 바꿨습니다. 이창봉 선생님은 교감선생님과 한 사람이 되었습니다.
+서버에 남은 옛 대화 파일은 `배포.bat`이 백업 폴더로 옮깁니다. (`configs/sync.ps1`의 `$retired`)
 
 행정실장, 7개 동아리 짱·부짱 14명, 1·2학년 사감쌤의 NPC와 대화 파일은 삭제되었습니다. 필요하면 Git 기록(`conversations/` 폴더)에서 복원합니다.
 `main.yml`의 퀘스트(`events`, `objectives`)는 남아 있으며 새 NPC 대화에서 시작 이벤트(`start_*_quest`)로 연결할 수 있습니다.

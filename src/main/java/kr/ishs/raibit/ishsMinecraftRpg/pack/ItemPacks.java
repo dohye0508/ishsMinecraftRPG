@@ -230,15 +230,21 @@ public final class ItemPacks implements Listener {
         Plugin geyser = find("geyser");
         if (geyser == null) return false;
         File folder = geyser.getDataFolder();
-        boolean changed = write(new File(folder, "custom_mappings/" + GEYSER_NAME + ".json"), packs.geyserMappings());
-        changed |= write(new File(folder, "packs/" + GEYSER_NAME + ".mcpack"), packs.bedrockPack());
+        File mappings = new File(folder, "custom_mappings/" + GEYSER_NAME + ".json");
+        File pack = new File(folder, "packs/" + GEYSER_NAME + ".mcpack");
         File config = new File(folder, "config.yml");
         try {
-            if (config.isFile() && GEYSER_CUSTOM_OFF.matcher(Files.readString(config.toPath())).find())
-                log.warning("[아이템 그림] Geyser config.yml 의 enable-custom-content 를 true 로 바꿔야 베드락·교육용에서 아이템 그림이 보입니다.");
-        } catch (IOException | RuntimeException ignored) {
-            // Only a hint; a Geyser config we can't read doesn't stop the Java pack.
+            if (config.isFile() && GEYSER_CUSTOM_OFF.matcher(Files.readString(config.toPath())).find()) {
+                // Without custom items the pack is of no use, and clients would still have to load it.
+                boolean removed = Files.deleteIfExists(pack.toPath()) | Files.deleteIfExists(mappings.toPath());
+                log.info("[아이템 그림] Geyser config.yml 의 enable-custom-content 가 false 라 베드락·교육용은 원래 마인크래프트 모양으로 보입니다.");
+                return removed && geyser.isEnabled();
+            }
+        } catch (IOException | RuntimeException e) {
+            log.warning("[아이템 그림] Geyser 설정을 확인하지 못했습니다: " + e.getMessage());
         }
+        boolean changed = write(mappings, packs.geyserMappings());
+        changed |= write(pack, packs.bedrockPack());
         if (changed && geyser.isEnabled())
             log.warning("[아이템 그림] 베드락용 그림을 바꿨습니다. 서버를 다시 켜야 베드락·교육용 플레이어에게 보입니다.");
         return changed && geyser.isEnabled();

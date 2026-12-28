@@ -1,0 +1,17 @@
+conversations:
+  jeong_taeung:
+    quester: "WIN 정태웅"
+    # 처음 한 번은 start 의 한마디만 하고, 그 뒤로는 trade 로 짧게 말합니다. 거래 창은 [거래하기]를 눌러야 열립니다.
+    first: trade,start
+    NPC_options:
+      trade:
+        text: "&c[WIN 정태웅]&f 양털 가져왔어?"
+        conditions: met_jeong_taeung
+        pointers: festival_open
+      start:
+        text: "&c[WIN 정태웅]&f 패션엔 검정이지"
+        actions: meet_jeong_taeung
+    player_options:
+      festival_open:
+        text: "[거래하기]"
+        actions: festival_jeong_taeung

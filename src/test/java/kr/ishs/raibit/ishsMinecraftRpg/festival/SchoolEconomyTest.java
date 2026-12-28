@@ -11,13 +11,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
-/**
- * 자원 단계(야생 재료 → 학교 특수 자원 → 특수·전설 아이템)가 설정 파일에 지켜지는지 검사한다.
- * 수치가 아니라 구조를 본다: 기획팀이 비용을 바꿔도 단계를 건너뛰지 않으면 통과한다.
- */
+/** 특수 아이템·전설 아이템 기획집의 재료, NPC, 거점 피해가 설정 파일에 그대로 있는지 검사한다. */
 class SchoolEconomyTest {
     private static final Set<String> ITEMS = PacingModelTest.ITEMS, STATIONS = PacingModelTest.STATIONS;
-    private static final Set<String> RARE = Set.of("DIAMOND", "EMERALD");
 
     private static YamlConfiguration quests() {
         return TestSupport.plugin("festival-quests.yml");
@@ -25,80 +21,188 @@ class SchoolEconomyTest {
 
     private static Map<String, SchoolQuests.Offer> offers(YamlConfiguration config) {
         Map<String, SchoolQuests.Offer> out = new LinkedHashMap<>();
-        for (SchoolQuests.Offer o : SchoolQuests.parse(config, ITEMS, STATIONS)) out.put(o.result(), o);
+        for (SchoolQuests.Offer o : SchoolQuests.parse(config, ITEMS, STATIONS)) out.put(o.id(), o);
         return out;
     }
 
-    private static Set<String> special() {
+    /** Every custom item another quest asks for: legend pieces and the steps toward them. */
+    private static Set<String> ingredients() {
+        Set<String> out = new TreeSet<>();
+        offers(quests()).values().forEach(o -> o.cost().keySet().stream().filter(ITEMS::contains).forEach(out::add));
+        return out;
+    }
+
+    /** A quest file with one school special resource, which the bundled one no longer has. */
+    private static YamlConfiguration withSpecialResource() {
         YamlConfiguration q = quests();
-        return SchoolQuests.specialResources(q, List.copyOf(offers(q).values()), ITEMS).keySet();
-    }
-
-    private static long count(Map<String, Integer> cost, Set<String> ids) {
-        return cost.entrySet().stream().filter(e -> ids.contains(e.getKey())).mapToLong(Map.Entry::getValue).sum();
+        q.set("special-resources", List.of("school_ramen"));
+        q.set("quests.school_ramen.npc", "ramen_student");
+        q.createSection("quests.school_ramen.cost", Map.of("COAL", 4));
+        q.set("quests.school_ramen.limit.per-team", 8);
+        return q;
     }
 
     @Test
-    void schoolSpecialResourcesComeOnlyFromSchoolNpcsAndCannotBeHoarded() {
-        Set<String> special = special();
-        assertTrue(special.size() >= 6 && special.size() <= 8, "학교 특수 자원은 6~8가지: " + special);
+    void everyClubItemFollowsThePlanningBook() {
+        record Plan(String team, String npc, String title, int damage, Map<String, Integer> cost) {}
+        Map<String, Plan> book = new LinkedHashMap<>();
+        book.put("win_blackhole", new Plan("WIN", "", "세 명의 검정", 120,
+                Map.of("hanbi_shard", 1, "taeung_shard", 1, "songhyeon_shard", 1)));
+        book.put("win_can", new Plan("WIN", "incheon_science_cat", "깡통을 멀리멀리", 90, Map.of("FISH_BUCKET", 1)));
+        book.put("plu_rocket", new Plan("PLUTONIUM", "an_ukhyeon", "슈우...웅...털썩", 150,
+                Map.of("GUNPOWDER", 1, "FLINT", 1, "IRON_INGOT", 1)));
+        book.put("plu_craft", new Plan("PLUTONIUM", "lee_doyun", "오늘도 공작을 해볼까?", 50,
+                Map.of("STONE_HOE", 1, "STONE_PICKAXE", 1, "STONE_SWORD", 1, "COAL", 1)));
+        book.put("lottol_award", new Plan("LOTTOL", "kim_gyeongmin", "은퇴해야겠다", 150, Map.of("IRON_SWORD", 1)));
+        book.put("lottol_pipette", new Plan("LOTTOL", "lee_minhyeong", "이거 잘 쓰는지 수행 볼 거예요", 50,
+                Map.of("COOKED_BEEF", 2, "COOKED_PORKCHOP", 2)));
+        book.put("quasar_bucket", new Plan("QUASAR", "baek_jihun", "첨벙첨벙...", 170, Map.of("WATER_BUCKET", 1)));
+        book.put("quasar_lens", new Plan("QUASAR", "jeong_doyun", "쓱싹쓱싹...", 60,
+                Map.of("GLASS", 3, "WATER_BOTTLE", 1, "PAPER", 1)));
+        book.put("tnt_rust", new Plan("TNT", "kim_seungchan", "...이게 우리 학교의 30년 전통?", 130,
+                Map.of("IRON_INGOT", 1, "GLASS_BOTTLE", 1)));
+        book.put("tnt_duck", new Plan("TNT", "won_dagyeong", "나는 꿈을 꾸었죠", 70, Map.of("FEATHER", 3)));
+        book.put("logic_chip", new Plan("LOGIC", "bae_yun", "도박장을 열어버리지", 140, Map.of("IRON_NUGGET", 10)));
+        book.put("logic_pi", new Plan("LOGIC", "kim_ilgyu", "3.1415926535...", 90,
+                Map.of("SUGAR", 3, "APPLE", 1, "FURNACE", 1)));
+
         Map<String, SchoolQuests.Offer> offers = offers(quests());
-        Set<String> stations = new HashSet<>();
-        for (String id : special) {
+        FestivalSettings settings = new FestivalSettings(TestSupport.plugin("festival.yml"));
+        assertEquals(1000, settings.health, "전설 아이템의 거점 피해 1000 이 곧 파괴");
+        assertEquals(book.keySet(), settings.weapons.keySet().stream().collect(java.util.stream.Collectors.toSet()));
+        book.forEach((id, plan) -> {
             SchoolQuests.Offer o = offers.get(id);
-            assertTrue(o.team().isEmpty(), id + " 는 모든 동아리가 받는다");
-            assertTrue(o.cost().keySet().stream().allMatch(k -> Material.getMaterial(k) != null), id + " 재료는 야생 재료만");
-            assertTrue(o.limit().teamCooldownSeconds() > 0 && o.limit().perTeam() > 0,
-                    id + " 는 팀 대기 시간과 경기당 팀 횟수가 있어야 한 팀이 쌓아 두지 못한다");
-            stations.add(o.station());
-            assertTrue(offers.values().stream().anyMatch(other -> other.team().length() > 0 && other.cost().containsKey(id)),
-                    id + " 를 쓰는 동아리 특수 아이템이 있다");
-        }
-        assertEquals(special.size(), stations.size(), "특수 자원마다 다른 학교 NPC가 만든다");
-        // Nothing in the wild turns into a special resource: the world never drops custom items.
-        Set<String> drops = new HashSet<>(TestSupport.plugin("festival.yml").getStringList("resource-drops"));
-        assertTrue(Collections.disjoint(drops, special));
+            assertNotNull(o, id);
+            assertEquals(plan.team, settings.weapons.get(id), id);
+            assertTrue(o.assignedTo(plan.team), id + " 는 부원에게 자동으로 배부된다");
+            assertEquals(plan.npc, o.station(), id);
+            assertEquals(plan.title, o.title(), id);
+            assertEquals(plan.cost, o.cost(), id);
+            assertEquals(plan.damage, PacingModel.planned(settings.siege.get(id), 6), id + " 거점 피해");
+        });
+        assertEquals(Map.of("BUCKET", 1), offers.get("win_can").returns(), "빈 양동이를 돌려준다");
     }
 
     @Test
-    void clubItemsNeedSpecialResourcesAndEachHasItsOwnCost() {
-        Map<String, SchoolQuests.Offer> offers = offers(quests());
+    void itemTextTellsTheRealDamage() {
         FestivalSettings settings = new FestivalSettings(TestSupport.plugin("festival.yml"));
-        Set<String> special = special();
-        Set<Map<String, Integer>> seen = new HashSet<>();
-        for (String weapon : settings.weapons.keySet()) {
-            SchoolQuests.Offer o = offers.get(weapon);
-            assertNotNull(o, weapon + " 의뢰가 없다");
-            assertEquals(settings.weapons.get(weapon), o.team(), weapon + " 는 그 동아리만 받는다");
-            long resources = count(o.cost(), special);
-            assertTrue(resources >= 1, weapon + " 는 학교 특수 자원이 필요하다");
-            assertTrue(o.cost().keySet().stream().anyMatch(k -> Material.getMaterial(k) != null), weapon + " 는 광물도 필요하다");
-            if (PacingModel.planned(settings.siege.get(weapon), 6) >= 30)
-                assertTrue(resources >= 2, weapon + " 처럼 피해가 큰 아이템은 특수 자원이 둘 이상");
-            assertTrue(seen.add(o.cost()), weapon + " 의 비용이 다른 아이템과 똑같다");
-            assertNotEquals(Map.of("RAW_IRON", 4), o.cost());
+        ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
+        for (String id : settings.weapons.keySet()) {
+            String lore = String.join("\n", items.getStringList(id + ".lore"));
+            assertTrue(lore.startsWith(settings.weapons.get(id) + " 전용"), id);
+            assertTrue(lore.contains(PacingModel.planned(settings.siege.get(id), 6) + " 피해")
+                    || lore.contains("총 " + PacingModel.planned(settings.siege.get(id), 6)), id + ": " + lore);
+            int range = (int) settings.siege.get(id).radius();
+            if (settings.siege.get(id).type() == SiegeAbility.Type.THROW)
+                assertTrue(lore.contains("최대 " + range + "칸"), id + ": " + lore);
         }
     }
 
     @Test
-    void legendPiecesAreExpensiveAndTheLibrarianStillCombinesThem() {
+    void blackWoolGivesFiveShardsAndWhiteWoolOne() {
+        Map<String, SchoolQuests.Offer> offers = offers(quests());
+        Map.of("hanbi", "jo_hanbi", "taeung", "jeong_taeung", "songhyeon", "jeon_songhyeon").forEach((name, npc) -> {
+            SchoolQuests.Offer black = offers.get(name + "_black"), white = offers.get(name + "_white");
+            for (SchoolQuests.Offer o : List.of(black, white)) {
+                assertEquals(npc, o.station());
+                assertEquals("WIN", o.team());
+                assertEquals(name + "_shard", o.result());
+            }
+            assertEquals(Map.of("BLACK_WOOL", 1), black.cost());
+            assertEquals(5, black.amount());
+            assertEquals(Map.of("WHITE_WOOL", 1), white.cost());
+            assertEquals(1, white.amount());
+        });
+    }
+
+    @Test
+    void theThreeDarkOnesAreMerchantsAndTheBlackHoleIsCrafted() {
+        List<SchoolQuests.Offer> offers = SchoolQuests.parse(quests(), ITEMS, STATIONS);
+        assertEquals(Set.of("jo_hanbi", "jeong_taeung", "jeon_songhyeon"), SchoolQuests.merchants(quests(), offers));
+        List<String> pieces = List.of("songhyeon_shard", "hanbi_shard", "taeung_shard");
+        assertEquals("win_blackhole", SchoolQuests.craftOf(offers, pieces).result());
+        assertNull(SchoolQuests.craftOf(offers, List.of("hanbi_shard", "hanbi_shard", "taeung_shard")));
+        assertNull(SchoolQuests.craftOf(offers, List.of("hanbi_shard", "taeung_shard")));
+        // Ordinary echo shards have no item ID.
+        assertNull(SchoolQuests.craftOf(offers, Arrays.asList(null, null, null)));
+        for (String npc : List.of("jo_hanbi", "jeong_taeung", "jeon_songhyeon"))
+            assertEquals("WIN", SchoolQuests.clubOf(offers, npc));
+    }
+
+    /** 경기가 없을 때 조한비·정태웅·전송현이 거래 창을 열지 않던 문제. */
+    @Test
+    void merchantsTradeOutsideARoundButNotWithSomeoneLeftOutOfIt() {
+        assertTrue(SchoolQuests.merchantOpen(false, false), "경기 전후에도 거래할 수 있어야 한다");
+        assertTrue(SchoolQuests.merchantOpen(true, true));
+        assertFalse(SchoolQuests.merchantOpen(false, true), "진행 중인 경기의 비참가자·탈락자는 거래할 수 없다");
+    }
+
+    @Test
+    void merchantsAndCraftsRejectWhatTheirWindowsCannotShow() {
+        YamlConfiguration limited = quests();
+        limited.set("quests.hanbi_white.limit.per-team", 3);
+        assertThrows(IllegalArgumentException.class,
+                () -> SchoolQuests.merchants(limited, SchoolQuests.parse(limited, ITEMS, STATIONS)));
+        YamlConfiguration nobody = quests();
+        nobody.set("merchants", List.of("nobody"));
+        assertThrows(IllegalArgumentException.class,
+                () -> SchoolQuests.merchants(nobody, SchoolQuests.parse(nobody, ITEMS, STATIONS)));
+        YamlConfiguration withNpc = quests();
+        withNpc.set("quests.win_blackhole.npc", "jo_hanbi");
+        assertThrows(IllegalArgumentException.class, () -> SchoolQuests.parse(withNpc, ITEMS, STATIONS));
+    }
+
+    @Test
+    void onlyClubMembersTalkToAClubsOwnNpc() {
+        List<SchoolQuests.Offer> offers = SchoolQuests.parse(quests(), ITEMS, STATIONS);
+        for (SchoolQuests.Offer o : offers)
+            if (!o.craft())
+                assertEquals(o.team().isEmpty() ? null : o.team(), SchoolQuests.clubOf(offers, o.station()), o.station());
+        assertNull(SchoolQuests.clubOf(offers, "nobody"));
+    }
+
+    @Test
+    void legendsFollowThePlanningBook() {
         Map<String, SchoolQuests.Offer> offers = offers(quests());
         FestivalSettings settings = new FestivalSettings(TestSupport.plugin("festival.yml"));
-        Set<String> special = special();
-        for (String legend : settings.legendary) {
+        Map<String, Set<String>> pieces = Map.of(
+                "legend_changbong", Set.of("changbong_club_piece", "bongchang_spear_piece"),
+                "legend_park", Set.of("hose_shard", "pond_shard"),
+                "legend_wisdom", Set.of("ahn_wisdom", "park_wisdom"));
+        assertEquals(pieces.keySet(), Set.copyOf(settings.legendary));
+        pieces.forEach((legend, two) -> {
             SchoolQuests.Offer combine = offers.get(legend);
             assertEquals("festival_librarian", combine.station(), legend + " 는 사서가 엮는다");
-            assertEquals(2, combine.cost().size(), legend + " 는 조각 두 개를 엮는다");
-            assertTrue(combine.limit().opensAtMinute() > 0 && combine.limit().perTeam() == 1, legend + " 는 후반에 팀마다 한 번");
-            for (String piece : combine.cost().keySet()) {
-                SchoolQuests.Offer p = offers.get(piece);
-                assertNotNull(p, piece + " 조각 의뢰가 없다");
-                assertTrue(count(p.cost(), special) >= 2, piece + " 는 특수 자원이 여럿 필요하다");
-                assertTrue(count(p.cost(), RARE) >= 1, piece + " 는 다이아몬드나 에메랄드가 필요하다");
-                assertTrue(p.limit().opensAtMinute() > 0, piece + " 는 경기 중반부터 열린다");
-                assertTrue(p.limit().opensAtMinute() < combine.limit().opensAtMinute(), "조각이 조합보다 먼저 열린다");
+            assertEquals(two, combine.cost().keySet());
+            assertEquals(1, combine.limit().perMatch(), legend + " 는 한 경기에 단 하나");
+            assertTrue(combine.limit().opensAtMinute() > 0, legend + " 는 후반에 열린다");
+            for (String piece : two) {
+                assertEquals(SchoolSupply.Limit.NONE, offers.get(piece).limit(), piece + " 조각은 누구나 몇 번이든");
+                assertTrue(offers.get(piece).team().isEmpty(), piece);
             }
-        }
+        });
+        // NPC who hands it out, NPC who takes the ingredients, ingredients.
+        Map<String, List<Object>> steps = new LinkedHashMap<>();
+        steps.put("changbong_club_piece", List.of("ramen_student", "vice_principal", Map.of("tasty_ramen", 1)));
+        steps.put("tasty_ramen", List.of("", "ramen_student", Map.of("mystery_ramen_bag", 1, "WATER_BUCKET", 1)));
+        steps.put("mystery_ramen_bag", List.of("", "monkey", Map.of("APPLE", 1)));
+        steps.put("bongchang_spear_piece", List.of("", "kim_gyuwon", Map.of("student_1_sign", 1, "student_2_sign", 1,
+                "student_3_sign", 1, "student_4_sign", 1, "student_5_sign", 1)));
+        steps.put("student_3_sign", List.of("", "student_3", Map.of()));
+        steps.put("hose_shard", List.of("wet_student", "park_yeonggwon", Map.of("broken_hose", 1)));
+        steps.put("broken_hose", List.of("", "wet_student", Map.of("GRAVEL", 1, "DIRT", 1)));
+        steps.put("pond_shard", List.of("", "park_serin", Map.of("GLASS_BOTTLE", 1, "LEATHER_BOOTS", 1)));
+        steps.put("ahn_wisdom", List.of("rne_student", "ahn_jihye",
+                Map.of("junwoo_apology", 1, "chaewon_apology", 1, "yongeun_apology", 1)));
+        steps.put("junwoo_apology", List.of("", "lee_junwoo", Map.of("PAPER", 1)));
+        steps.put("chaewon_apology", List.of("", "park_chaewon", Map.of("PAPER", 1)));
+        steps.put("yongeun_apology", List.of("", "jo_yongeun", Map.of("PAPER", 1)));
+        steps.put("park_wisdom", List.of("park_yunho", "park_jihye", Map.of("forbidden_photo", 1)));
+        steps.put("forbidden_photo", List.of("", "park_yunho", Map.of("DIAMOND", 1)));
+        steps.forEach((id, want) -> {
+            SchoolQuests.Offer o = offers.get(id);
+            assertEquals(want, List.of(o.giver(), o.station(), o.cost()), id);
+        });
     }
 
     @Test
@@ -106,11 +210,11 @@ class SchoolEconomyTest {
         ConfigurationSection all = quests().getConfigurationSection("quests");
         for (String key : List.of("ahn_wisdom", "park_wisdom", "legend_wisdom"))
             assertTrue(all.isConfigurationSection(key), key + " 키는 #7 의 secret 표시가 붙는 자리라 이름을 바꾸지 않는다");
-        // The library secret hides the wisdom legend; special resource lore must not give it away.
+        // The library secret hides the wisdom legend; ingredient lore must not give it away.
         ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
-        for (String id : special())
+        for (String id : ingredients())
             for (String line : items.getStringList(id + ".lore"))
-                for (String name : List.of("안지혜", "박지혜", "지혜지혜"))
+                for (String name : List.of("안지혜 선생님", "박지혜 선생님", "지혜지혜"))
                     assertFalse(line.contains(name), id + " 설명에 숨겨진 전설의 이름이 있다: " + line);
     }
 
@@ -134,12 +238,12 @@ class SchoolEconomyTest {
     }
 
     @Test
-    void specialResourceItemsCannotBeUsedUpByAccident() {
+    void questIngredientsCannotBeUsedUpByAccident() {
         ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
         Set<String> risky = Set.of("POTION", "GLASS_BOTTLE", "BUCKET", "MILK_BUCKET", "WATER_BUCKET", "ENDER_PEARL",
                 "SNOWBALL", "EGG", "MAP", "WRITABLE_BOOK", "NAME_TAG", "LEAD", "BONE_MEAL", "INK_SAC", "GLOW_INK_SAC",
                 "MUSHROOM_STEW", "RABBIT_STEW", "BEETROOT_SOUP", "SUSPICIOUS_STEW", "STRING", "FLINT_AND_STEEL");
-        for (String id : special()) {
+        for (String id : ingredients()) {
             String material = items.getString(id + ".material");
             assertNotNull(Material.getMaterial(material), id);
             assertFalse(risky.contains(material), id + " 의 재질 " + material + " 은 우클릭으로 써 버리거나 바뀔 수 있다");
@@ -154,24 +258,40 @@ class SchoolEconomyTest {
         ConfigurationSection actions = main.getConfigurationSection("actions");
         ConfigurationSection npcs = TestSupport.plugin("npcs.yml").getConfigurationSection("npcs");
         Set<String> stations = new TreeSet<>();
-        offers(quests()).values().forEach(o -> stations.add(o.station()));
+        offers(quests()).values().forEach(o -> stations.addAll(List.of(o.station(), o.giver())));
+        stations.remove("");
         for (String station : stations) {
             String action = "festival_" + station;
             assertEquals("command 축제의뢰 %player% " + station, actions.getString(action), "main.yml 의 " + action);
             String conversation = npcs.getString(station + ".conversation", station);
             YamlConfiguration conv = TestSupport.yaml(TestSupport.betonQuest("conversations/" + conversation + ".yml").toPath());
-            ConfigurationSection options = conv.getConfigurationSection("conversations." + conversation + ".NPC_options");
-            assertNotNull(options, conversation);
-            assertTrue(options.getKeys(false).stream().anyMatch(k -> action.equals(options.getString(k + ".actions"))),
-                    conversation + " 대화에서 " + action + " 로 의뢰 창을 연다");
+            ConfigurationSection lines = conv.getConfigurationSection("conversations." + conversation + ".NPC_options");
+            ConfigurationSection buttons = conv.getConfigurationSection("conversations." + conversation + ".player_options");
+            assertNotNull(lines, conversation);
+            assertNotNull(buttons, conversation);
+            // A window opened by the line itself covers the line before anyone can read it.
+            for (String line : lines.getKeys(false))
+                assertFalse(lines.getString(line + ".actions", "").contains("festival_"),
+                        conversation + " 의 " + line + " 대사가 창에 가려집니다. 창은 버튼(player_options)에서 여세요");
+            Set<String> opening = new TreeSet<>();
+            for (String button : buttons.getKeys(false))
+                if (List.of(buttons.getString(button + ".actions", "").split(",")).contains(action)) opening.add(button);
+            assertFalse(opening.isEmpty(), conversation + " 대화에서 " + action + " 로 의뢰 창을 연다");
+            for (String button : opening)
+                assertTrue(lines.getKeys(false).stream().anyMatch(
+                                k -> List.of(lines.getString(k + ".pointers", "").split(",")).contains(button)),
+                        conversation + " 의 " + button + " 버튼이 어느 대사에도 나오지 않습니다");
         }
     }
 
     @Test
     void plannerMistakesInTheEconomyAreRejected() {
+        YamlConfiguration good = withSpecialResource();
+        assertEquals(Map.of("school_ramen", "ramen_student"),
+                SchoolQuests.specialResources(good, SchoolQuests.parse(good, ITEMS, STATIONS), ITEMS));
         String[][] broken = {
                 {"quests.school_ramen.team", "LOGIC"}, // a special resource for one club only
-                {"quests.school_ramen.cost", "lab_report"}, // a special resource made from another
+                {"quests.school_ramen.cost", "hanbi_shard"}, // a special resource made from another
                 {"special-resources", "school_ramen"}, // not a list
                 {"special-resources", "[unknown_item]"},
                 {"quests.school_ramen.limit.per-team", "-2"},
@@ -179,8 +299,8 @@ class SchoolEconomyTest {
                 {"quests.school_ramen.limit.per-team", "0"}, // a special resource anyone can hoard
         };
         for (String[] b : broken) {
-            YamlConfiguration q = quests();
-            if (b[1].equals("lab_report")) q.set(b[0] + ".lab_report", 1);
+            YamlConfiguration q = withSpecialResource();
+            if (b[1].equals("hanbi_shard")) q.set(b[0] + ".hanbi_shard", 1);
             else if (b[1].equals("[unknown_item]")) q.set(b[0], List.of("unknown_item"));
             else if (b[1].matches("-?\\d+")) q.set(b[0], Integer.parseInt(b[1]));
             else q.set(b[0], b[1]);
@@ -197,7 +317,7 @@ class SchoolEconomyTest {
         String old = """
                 quests:
                   win_can:
-                    npc: win_judge
+                    npc: principal
                     team: WIN
                     cost: {RAW_IRON: 4}
                 """;
@@ -205,10 +325,30 @@ class SchoolEconomyTest {
         server.loadFromString(old);
         server.setDefaults(quests());
         Set<String> oldItems = new HashSet<>(ITEMS);
-        oldItems.removeAll(special());
+        oldItems.removeAll(ingredients());
         var parsed = SchoolQuests.parse(server, oldItems, STATIONS);
         assertEquals(Map.of(), SchoolQuests.specialResources(server, parsed, oldItems),
                 "기본값의 special-resources 를 빌려 와 서버를 멈추지 않는다");
+    }
+
+    @Test
+    void mistakesInTheNewQuestKeysAreRejected() {
+        Map<String, Object> broken = new LinkedHashMap<>();
+        broken.put("quests.hanbi_black.reward", "unknown_item");
+        broken.put("quests.hanbi_black.amount", 0);
+        broken.put("quests.hanbi_white.amount", 65);
+        broken.put("quests.win_can.returns", "BUCKET");
+        broken.put("quests.win_can.returns.pail", 1);
+        broken.put("quests.hose_shard.giver", "nobody");
+        broken.put("quests.tnt_duck.cost", null);
+        broken.put("quests.tnt_duck.cost.FEATHER", null); // a club quest for nothing
+        broken.put("quests.tnt_duck.cost.FEATHERS", 1);
+        broken.put("quests.legend_park.limit.per-match", -1);
+        broken.forEach((key, value) -> {
+            YamlConfiguration q = quests();
+            q.set(key, value);
+            assertThrows(IllegalArgumentException.class, () -> SchoolQuests.parse(q, ITEMS, STATIONS), key + " = " + value);
+        });
     }
 
     @Test
@@ -218,6 +358,10 @@ class SchoolEconomyTest {
         assertEquals("우리 팀 3/8 · 4분마다 하나 · 나 1/2 · 경기 12분부터", SchoolQuests.limitLine(limit, ok));
         assertEquals("270초마다 하나", SchoolQuests.limitLine(new SchoolSupply.Limit(0, 270, 0, 0), ok));
         assertNull(SchoolQuests.limitLine(SchoolSupply.Limit.NONE, ok));
+        var once = new SchoolSupply.Limit(0, 0, 0, 0, 1);
+        assertEquals("모든 동아리를 통틀어 1개뿐", SchoolQuests.limitLine(once, ok));
+        assertEquals("이미 누군가 얻었습니다. 이 아이템은 한 경기에 단 하나뿐입니다",
+                SchoolQuests.reason(new SchoolSupply.Check(SchoolSupply.Block.MATCH_CAP, 0, 0, 0), once));
         assertEquals("경기 시작 12분 뒤에 열립니다 (2:00 남음)",
                 SchoolQuests.reason(new SchoolSupply.Check(SchoolSupply.Block.NOT_OPEN, 119_001, 0, 0), limit));
         assertEquals("우리 팀이 방금 받았습니다. 0:01 뒤에 다시 받을 수 있습니다",

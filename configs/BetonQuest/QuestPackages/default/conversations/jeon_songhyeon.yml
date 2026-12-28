@@ -1,0 +1,17 @@
+conversations:
+  jeon_songhyeon:
+    quester: "WIN 전송현"
+    # 처음 한 번은 start 의 한마디만 하고, 그 뒤로는 trade 로 짧게 말합니다. 거래 창은 [거래하기]를 눌러야 열립니다.
+    first: trade,start
+    NPC_options:
+      trade:
+        text: "&c[WIN 전송현]&f 또 왔네. 양털은?"
+        conditions: met_jeon_songhyeon
+        pointers: festival_open
+      start:
+        text: "&c[WIN 전송현]&f 나보단 쟤가 더 어둡지"
+        actions: meet_jeon_songhyeon
+    player_options:
+      festival_open:
+        text: "[거래하기]"
+        actions: festival_jeon_songhyeon

@@ -1,0 +1,25 @@
+conversations:
+  baek_jihun:
+    quester: "QUASAR 짱 백지훈"
+    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
+    first: trade,start
+    NPC_options:
+      trade:
+        text: "&5[QUASAR 짱 백지훈]&f 아직도 물이 차 있어. 물양동이 있어?"
+        conditions: met_baek_jihun
+        pointers: festival_open
+      start:
+        text: "&5[QUASAR 짱 백지훈]&f 첨벙첨벙... 천관실이 빗물에 잠겼어! 물양동이 하나만 주면 빗물을 퍼낼 수 있어. 퍼낸 물은 네가 써."
+        pointers: festival_ask,end_ok
+      q_end:
+        text: "&7[시스템]&f 대화가 종료되었습니다."
+    player_options:
+      festival_open:
+        text: "[의뢰 보기]"
+        actions: festival_baek_jihun
+      festival_ask:
+        text: "[의뢰 보기]"
+        actions: meet_baek_jihun,festival_baek_jihun
+      end_ok:
+        text: "[대화를 마친다]"
+        pointers: q_end

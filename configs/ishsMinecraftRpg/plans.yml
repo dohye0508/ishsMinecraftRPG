@@ -54,3 +54,16 @@ plans:
   lab_3: {corner: [226, 64], y: [-20, -14]}
   cafeteria: {corner: [378, 90], y: [-27, -19], turned: true}
   campus: {corner: [118, 26], outdoors: true, scale: 1}
+
+# 전체 지도 게시판: 스폰 광장에서 랭킹판 맞은편에 세우는 큰 그림 (plans/world_board.png)
+#   corner   보는 사람 쪽에서 그림의 왼쪽 위 칸 [X, Y, Z]. 벽은 그 한 칸 뒤에 저절로 섭니다. (이미 있는 블록은 건드리지 않습니다)
+#   facing   그림이 바라보는 쪽 (north, south, east, west)
+#   size     지도 몇 장인지 [가로, 세로]. 그림은 한 장에 128 픽셀이라 [12, 9] 는 1536x1152 여야 합니다.
+#   block    벽과 테두리 블록
+#   자리를 옮기거나 enabled 를 false 로 하면 세웠던 벽도 치웁니다.
+board:
+  enabled: true
+  corner: [330, -25, 156]
+  facing: west
+  size: [12, 9]
+  block: DARK_OAK_PLANKS

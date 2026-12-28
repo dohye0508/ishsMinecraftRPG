@@ -36,7 +36,10 @@ class LibrarySecretTest {
     @Test
     void onlyTheWisdomChainIsSecret() {
         var secret = offers(yaml("festival-quests.yml")).stream().filter(SchoolQuests.Offer::secret).toList();
-        assertEquals(Set.of("ahn_wisdom", "park_wisdom", "legend_wisdom"), results(secret));
+        assertEquals(
+                Set.of("ahn_wisdom", "park_wisdom", "legend_wisdom",
+                        "junwoo_apology", "chaewon_apology", "yongeun_apology", "forbidden_photo"),
+                results(secret));
     }
 
     @Test
@@ -59,16 +62,16 @@ class LibrarySecretTest {
     @Test
     void lockedPlayersSeeNoWisdomQuestsAndTheLibrarianStillOffersTheOtherLegends() {
         var offers = offers(yaml("festival-quests.yml"));
-        for (String teacher : List.of("ahn_jihye", "park_jihye")) {
+        for (String teacher : List.of("ahn_jihye", "park_jihye", "rne_student", "park_yunho")) {
             // Empty only because of the secret: show() sends the locked line instead of a menu.
             assertTrue(SchoolQuests.visible(offers, teacher, "WIN", false).isEmpty(), teacher);
             assertFalse(SchoolQuests.visible(offers, teacher, "WIN", true).isEmpty(), teacher);
         }
         assertEquals(
-                Set.of("library_page", "legend_changbong", "legend_park"),
+                Set.of("legend_changbong", "legend_park"),
                 results(SchoolQuests.visible(offers, "festival_librarian", "TNT", false)));
         assertEquals(
-                Set.of("library_page", "legend_changbong", "legend_park", "legend_wisdom"),
+                Set.of("legend_changbong", "legend_park", "legend_wisdom"),
                 results(SchoolQuests.visible(offers, "festival_librarian", "TNT", true)));
     }
 
@@ -77,10 +80,10 @@ class LibrarySecretTest {
         var offers = offers(yaml("festival-quests.yml"));
         for (boolean knows : List.of(false, true)) {
             assertEquals(
-                    Set.of("win_can", "win_blackhole"),
-                    results(SchoolQuests.visible(offers, "win_judge", "WIN", knows)));
+                    Set.of("hanbi_shard"),
+                    results(SchoolQuests.visible(offers, "jo_hanbi", "WIN", knows)));
             // Another team's club NPC is empty either way, which is not a secret brush-off.
-            assertTrue(SchoolQuests.visible(offers, "win_judge", "TNT", true).isEmpty());
+            assertTrue(SchoolQuests.visible(offers, "jo_hanbi", "TNT", true).isEmpty());
         }
         assertEquals(
                 results(SchoolQuests.visible(offers, "principal", "LOGIC", true)),

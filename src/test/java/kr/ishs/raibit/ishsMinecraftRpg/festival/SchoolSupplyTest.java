@@ -214,4 +214,20 @@ class SchoolSupplyTest {
         assertEquals(12, partly.opensAtMinute());
         assertEquals(0, partly.perTeam(), "지운 항목만 제한이 없어진다");
     }
+
+    @Test
+    void aOnceAMatchItemIsGoneForEveryTeamUntilTheNextRound() {
+        SchoolSupply s = new SchoolSupply(dir.resolve("legend.yml"));
+        s.begin(1, START);
+        var limit = new SchoolSupply.Limit(20, 0, 0, 0, 1);
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        long late = START + 21 * MIN;
+        assertTrue(s.check("legend_park", limit, "TNT", a, late).allowed());
+        s.record("legend_park", "TNT", a, late);
+        assertEquals(SchoolSupply.Block.MATCH_CAP, s.check("legend_park", limit, "WIN", b, late).block());
+        assertEquals(SchoolSupply.Block.MATCH_CAP, s.check("legend_park", limit, "TNT", a, late).block());
+        assertTrue(s.check("legend_wisdom", limit, "WIN", b, late).allowed(), "다른 전설은 그대로 남아 있다");
+        s.begin(2, late);
+        assertTrue(s.check("legend_park", limit, "WIN", b, late + 21 * MIN).allowed(), "새 경기에서는 다시 하나");
+    }
 }

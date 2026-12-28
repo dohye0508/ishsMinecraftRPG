@@ -42,8 +42,8 @@
 #                  피해량/회복량은 스탯 비례 공식입니다:
 #                    damage: {base: 22, per-stat: 0.3, stat: intel, max: 26}
 #                    → 22 + (시전자 지능 x 0.3), 최대 26.  stat 은 str(근력) dex(민첩) intel(지능) hp(체력) wis(정신력)
-#                  base-damage: {amount: 3, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
-#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 5, 한 사람 1분 최대 10, 방어 태세 적용).
+#                  base-damage: {amount: 30, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
+#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 50, 한 사람 1분 최대 100, 방어 태세 적용).
 #
 #  [패시브 passives]  항상 켜져 있는 효과. 항목 하나가 패시브 하나입니다. (name, lore, type, params)
 #
@@ -87,7 +87,7 @@ skills:
     lore:
       - "&7스스로를 캔위성처럼 하늘로 쏘아 올립니다."
       - "&7착지하면 반경 4블록에 피해 42 + 근력 x 0.5 (최대 48) + 넉백"
-      - "&7구속 II (3초), 멀미 (4초). 적 거점 5블록 안이면 거점 피해 3"
+      - "&7구속 II (3초), 멀미 (4초). 적 거점 5블록 안이면 거점 피해 30"
       - "&7이번 점프의 낙하 피해는 받지 않습니다."
     material: FIREWORK_ROCKET
     slot: 6
@@ -106,7 +106,7 @@ skills:
       landing-grace-seconds: 1    # 착지 뒤에도 이 시간 동안은 낙하 피해를 막습니다 (착지 판정과 낙하 피해가 어긋나지 않게)
       slam-radius: 4              # 내려찍기 범위 (블록)
       damage: {base: 42, per-stat: 0.5, stat: str, max: 48}   # 내려찍기 피해
-      base-damage: {amount: 3, radius: 5}                      # 적 거점 신호기 5블록 안에 착지하면 거점 피해 3
+      base-damage: {amount: 30, radius: 5}                      # 적 거점 신호기 5블록 안에 착지하면 거점 피해 30
       knockback-horizontal: 1.2   # 바깥쪽으로 밀어내는 세기
       knockback-vertical: 0.5     # 위로 띄우는 세기
       launch-sound: ENTITY_FIREWORK_ROCKET_LAUNCH   # 발사 효과음

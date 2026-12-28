@@ -42,8 +42,8 @@
 #                  피해량/회복량은 스탯 비례 공식입니다:
 #                    damage: {base: 22, per-stat: 0.3, stat: intel, max: 26}
 #                    → 22 + (시전자 지능 x 0.3), 최대 26.  stat 은 str(근력) dex(민첩) intel(지능) hp(체력) wis(정신력)
-#                  base-damage: {amount: 3, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
-#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 5, 한 사람 1분 최대 10, 방어 태세 적용).
+#                  base-damage: {amount: 30, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
+#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 50, 한 사람 1분 최대 100, 방어 태세 적용).
 #
 #  [패시브 passives]  항상 켜져 있는 효과. 항목 하나가 패시브 하나입니다. (name, lore, type, params)
 #
@@ -115,7 +115,7 @@ skills:
     lore:
       - "&73초 카운트다운 뒤 내 주변 7블록을 날려 버립니다."
       - "&7피해 72 + 근력 x 0.5 (최대 78), 시듦 I (4초)"
-      - "&7적 거점 7블록 안이면 거점 피해 3  &8(나와 아군, 블록은 피해 없음)"
+      - "&7적 거점 7블록 안이면 거점 피해 30  &8(나와 아군, 블록은 피해 없음)"
     material: NETHER_STAR
     slot: 7
     tier: ultimate
@@ -130,7 +130,7 @@ skills:
       countdown-seconds: 3      # 폭발까지 카운트다운(초, 정수)
       radius: 7                 # 폭발 반지름(블록). 폭발 순간 내 위치가 중심입니다.
       damage: {base: 72, per-stat: 0.5, stat: str, max: 78}   # 피해
-      base-damage: {amount: 3, radius: 7}                      # 폭발 순간 적 거점 7블록 안이면 거점 피해 3
+      base-damage: {amount: 30, radius: 7}                      # 폭발 순간 적 거점 7블록 안이면 거점 피해 30
       warn-radius: 12           # 카운트다운 동안 이 거리(블록) 안의 적에게 경고 문구를 띄웁니다
       countdown-particle: ELECTRIC_SPARK  # 카운트다운 때 폭발 범위를 그리는 파티클
       ring-points: 48           # 범위 원을 그리는 파티클 수

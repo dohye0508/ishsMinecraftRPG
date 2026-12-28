@@ -42,8 +42,8 @@
 #                  피해량/회복량은 스탯 비례 공식입니다:
 #                    damage: {base: 22, per-stat: 0.3, stat: intel, max: 26}
 #                    → 22 + (시전자 지능 x 0.3), 최대 26.  stat 은 str(근력) dex(민첩) intel(지능) hp(체력) wis(정신력)
-#                  base-damage: {amount: 3, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
-#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 5, 한 사람 1분 최대 10, 방어 태세 적용).
+#                  base-damage: {amount: 30, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
+#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 50, 한 사람 1분 최대 100, 방어 태세 적용).
 #
 #  [패시브 passives]  항상 켜져 있는 효과. 항목 하나가 패시브 하나입니다. (name, lore, type, params)
 #
@@ -107,7 +107,7 @@ skills:
       - "&7주변 적들의 진형을 무너뜨립니다."
       - "&7반경 6블록 적에게 피해 40 + 지능 x 0.5 (최대 48)"
       - "&7구속 II, 나약함 I, 채굴 피로 I (4초)"
-      - "&7적 거점 8블록 안에서 쓰면 거점 피해 3"
+      - "&7적 거점 8블록 안에서 쓰면 거점 피해 30"
     material: COMPASS
     slot: 6
     tier: signature
@@ -122,7 +122,7 @@ skills:
     params:
       radius: 6                   # 효과 범위 (블록)
       damage: {base: 40, per-stat: 0.5, stat: intel, max: 48}   # 한 사람당 피해
-      base-damage: {amount: 3, radius: 8}                        # 적 거점 신호기 8블록 안에서 쓰면 거점 피해 3
+      base-damage: {amount: 30, radius: 8}                        # 적 거점 신호기 8블록 안에서 쓰면 거점 피해 30
       particle: CRIT              # 맞은 사람 위에 나오는 파티클 (영어 대문자 이름)
       particle-count: 20          # 파티클 개수
       ring-particle: SWEEP_ATTACK # 내 주변에 퍼지는 파티클

@@ -42,8 +42,8 @@
 #                  피해량/회복량은 스탯 비례 공식입니다:
 #                    damage: {base: 22, per-stat: 0.3, stat: intel, max: 26}
 #                    → 22 + (시전자 지능 x 0.3), 최대 26.  stat 은 str(근력) dex(민첩) intel(지능) hp(체력) wis(정신력)
-#                  base-damage: {amount: 3, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
-#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 5, 한 사람 1분 최대 10, 방어 태세 적용).
+#                  base-damage: {amount: 30, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
+#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 50, 한 사람 1분 최대 100, 방어 태세 적용).
 #
 #  [패시브 passives]  항상 켜져 있는 효과. 항목 하나가 패시브 하나입니다. (name, lore, type, params)
 #
@@ -118,7 +118,7 @@ skills:
       - "&7조준한 플레이어(없으면 블록, 25블록) 위치에서"
       - "&7폭발이 0.5초 간격으로 3번 일어납니다 (반경 4블록)."
       - "&7폭발마다 24 + 지능 x 0.2 (최대 26), 한 사람에게 최대 78, 시듦 I (4초)"
-      - "&7적 거점 5블록 안이면 거점 피해 3  &8(블록은 부서지지 않습니다)"
+      - "&7적 거점 5블록 안이면 거점 피해 30  &8(블록은 부서지지 않습니다)"
     material: TNT
     slot: 7
     tier: ultimate
@@ -134,7 +134,7 @@ skills:
       interval-seconds: 0.5      # 폭발 사이 간격 (초)
       radius: 4                  # 폭발 한 번의 범위 (블록)
       damage: {base: 24, per-stat: 0.2, stat: intel, max: 26}   # 폭발 한 번의 피해
-      base-damage: {amount: 3, radius: 5}                        # 폭발 지점 5블록 안의 적 거점에 피해 3 (한 번만)
+      base-damage: {amount: 30, radius: 5}                        # 폭발 지점 5블록 안의 적 거점에 피해 30 (한 번만)
       particle: EXPLOSION_EMITTER  # 폭발 파티클 이름
       particle-count: 1          # 폭발마다 파티클 개수
       sound: ENTITY_GENERIC_EXPLODE  # 폭발 효과음

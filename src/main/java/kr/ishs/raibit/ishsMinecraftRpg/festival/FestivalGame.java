@@ -157,7 +157,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
         pacingError = null;
         PacingModel model;
         try {
-            model = PacingModel.of(quests.recipes(), quests.specialIds(), settings, config);
+            model = PacingModel.of(quests.recipes(), settings, config);
         } catch (IllegalArgumentException e) {
             pacingError = e.getMessage();
             plugin.getLogger().warning("[경기 속도] 계산할 수 없습니다: " + e.getMessage());
@@ -196,7 +196,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
                     + PacingModel.clock(r.conquestTypical().get(team)) + ", "
                     + PacingModel.clock(r.conquestLucky().get(team)));
         r.legendCoordinated().forEach((id, t) -> sender.sendMessage(
-                "전설 " + id + "  최초 " + PacingModel.clock(t) + " · 특수 자원 " + r.legendResources().get(id) + "개"));
+                "전설 " + id + "  최초 " + PacingModel.clock(t)));
         List<String> problems = PacingModel.problems(r);
         if (problems.isEmpty()) sender.sendMessage(Component.text("모든 목표를 지킵니다.", NamedTextColor.GREEN));
         else problems.forEach(line -> sender.sendMessage(Component.text("목표 벗어남: " + line, NamedTextColor.RED)));

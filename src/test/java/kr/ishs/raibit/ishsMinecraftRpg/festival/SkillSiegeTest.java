@@ -36,7 +36,7 @@ class SkillSiegeTest {
         cfg.set("skill-base-damage.per-player-per-minute", cfg.getInt("core-health"));
         assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(cfg));
         var big = planner();
-        big.set("skill-base-damage.max-per-hit", 50);
+        big.set("skill-base-damage.max-per-hit", big.getInt("skill-base-damage.per-player-per-minute") + 1);
         assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(big), "한 번이 1분 한도보다 클 수 없다");
         var off = planner();
         off.set("skill-base-damage.per-player-per-minute", 0);

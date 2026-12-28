@@ -284,137 +284,146 @@ items:
     name: "&b깡통"
     lore:
       - "WIN 전용 거점 공격 아이템"
-      - "&b적 신호기를 바라보고 우클릭하면 던져서 15 피해"
+      - "&b적 신호기를 바라보고 우클릭하면 던져서 90 피해"
       - "&b최대 20칸 떨어진 곳에서도 맞힐 수 있음"
-      - "&7인곽냥이가 비운 참치캔. WIN 깡통 멀리 던지기 대회 공식 규격."
+      - "&7인곽 냥이가 비운 깡통. 멀리멀리 던지기 대회 공식 규격."
   win_blackhole:
     material: ENDER_PEARL
     name: "&b블랙홀"
     lore:
       - "WIN 전용 거점 공격 아이템"
-      - "&b적 신호기에 10 피해 + 신호기 8칸 안의 적을"
+      - "&b적 신호기에 120 피해 + 신호기 8칸 안의 적을"
       - "&b신호기 쪽으로 빨아들임"
-      - "&7WIN의 검은 띠 세 명이 한자리에 모이면 생기는 것."
+      - "&7조한비, 정태웅, 전송현. 세 명의 검정이 모이면 생기는 것."
   quasar_bucket:
     material: BUCKET
-    name: "&b양동이"
+    name: "&b빗물 양동이"
     lore:
       - "QUASAR 전용 거점 공격 아이템"
-      - "&b적 신호기에 5 피해 + 15초간 그 거점은 수리 불가"
+      - "&b적 신호기에 170 피해 + 15초간 그 거점은 수리 불가"
       - "&b방어 태세도 풀려 연달아 공격할 수 있음"
-      - "&7천체관측실 빗물을 퍼내던 양동이. 이번엔 남의 거점에 붓는다."
+      - "&7빗물에 잠긴 천관실에서 퍼낸 물. 이번엔 남의 거점에 붓는다."
   quasar_lens:
     material: SPYGLASS
-    name: "&b관측 렌즈"
+    name: "&b렌즈"
     lore:
       - "QUASAR 전용 거점 공격 아이템"
-      - "&b적 신호기에 10 피해 + 거점 40칸 안의 수비수가"
+      - "&b적 신호기에 60 피해 + 거점 40칸 안의 수비수가"
       - "&b10초간 빛나서 벽 너머로도 보임"
-      - "&7걸레로 반짝반짝 닦은 망원경 렌즈. 숨어도 다 보인다."
-  tnt_nothing:
-    material: GUNPOWDER
-    name: "&b이름값 시한 화약"
-    lore:
-      - "TNT 전용 거점 공격 아이템"
-      - "&b적 신호기에 시한 화약을 붙여 5초 뒤 35 피해"
-      - "&b수비 팀이 때리면 해체되니 터질 때까지 지킬 것"
-      - "&7\"TNT는 뭐 없더라\" 소리를 듣고 진짜 TNT를 만들었다."
+      - "&7쓱싹쓱싹 닦은 망원경 렌즈. 숨어도 다 보인다."
   tnt_rust:
     material: HONEY_BOTTLE
-    name: "&b녹물포션"
+    name: "&b녹물 포션"
     lore:
       - "TNT 전용 거점 공격 아이템"
       - "&b적 신호기를 10초 동안 녹슬게 해"
-      - "&b1초마다 3 피해 (총 30)"
-      - "&7천연 녹물 분석반이 정성껏 모은 시료. 마시지 마세요."
-  plu_car:
-    material: MINECART
-    name: "&b자율주행 자동차"
+      - "&b1초마다 13 피해 (총 130)"
+      - "&7우리 학교의 30년 전통. 마시지 마세요."
+  plu_rocket:
+    material: FIREWORK_ROCKET
+    name: "&b로켓"
     lore:
       - "PLUTONIUM 전용 거점 공격 아이템"
-      - "&b적 거점 쪽을 보고 우클릭하면 자동차가 달려가 40 피해"
-      - "&b10~80칸 거리에서 출발 · 수비 팀이 때리면 멈춤"
-      - "&7PLU가 고물상에 팔아넘긴 유물. 아직 굴러간다."
-  plu_element94:
-    material: GLOWSTONE_DUST
-    name: "&b94번 원소"
+      - "&b적 신호기를 바라보고 우클릭하면 날아가서 150 피해"
+      - "&b최대 40칸 떨어진 곳에서도 맞힐 수 있음"
+      - "&7슈우... 웅... 털썩. 이번에는 진짜 날아간다."
+  plu_craft:
+    material: BRUSH
+    name: "&b공작"
     lore:
       - "PLUTONIUM 전용 거점 공격 아이템"
-      - "&b적 신호기에 8 피해 + 신호기 10칸 안 PLUTONIUM 부원"
-      - "&b1명당 6 추가 (나 포함, 최대 40)"
-      - "&7원자번호 94, 이름은 명왕성에서. 모일수록 임계질량에 가까워진다."
+      - "&b적 신호기에 50 피해"
+      - "&7이도윤이 오늘도 뚝딱 만든 무언가. 쓸모는 있다."
+  tnt_duck:
+    material: FEATHER
+    name: "&b오리 날다"
+    lore:
+      - "TNT 전용 거점 공격 아이템"
+      - "&b적 신호기를 바라보고 우클릭하면 날아가서 70 피해"
+      - "&b최대 30칸 떨어진 곳에서도 맞힐 수 있음"
+      - "&7나는 꿈을 꾸었죠. 그에게서 탈출하는 꿈을..."
   logic_chip:
     material: PRISMARINE_CRYSTALS
     name: "&b로지노 칩"
     lore:
       - "LOGIC 전용 거점 공격 아이템"
-      - "&b돌림판이 피해를 정함: 꽝 40% · 10 피해 30%"
-      - "&b25 피해 20% · 50 피해 10% (꽝이어도 칩은 사라짐)"
-      - "&7학교 최대 도박단 로지노의 칩. 하우스는 언제나 이긴다."
+      - "&b적 신호기에 140 피해"
+      - "&7학교 최대 도박장 로지노의 칩. 하우스는 언제나 이긴다."
   logic_pi:
     material: PUMPKIN_PIE
     name: "&b파이"
     lore:
       - "LOGIC 전용 거점 공격 아이템"
-      - "&b적 거점 남은 체력의 31.4% 피해"
-      - "&b체력이 많은 거점일수록 크게 베어 문다"
-      - "&7올해 원주율 대회가 망했다는 소문. 남은 건 파이 한 조각."
+      - "&b적 신호기에 90 피해"
+      - "&7김일규 선생님을 설득한 맛. 3.1415926535..."
   lottol_award:
     material: GOLD_NUGGET
     name: "&b전국특상"
     lore:
       - "LOTTOL 전용 거점 공격 아이템"
-      - "&b적 신호기에 5 피해 + 내 주변 10칸 LOTTOL 부원에게"
+      - "&b적 신호기에 150 피해 + 내 주변 10칸 LOTTOL 부원에게"
       - "&b8초간 힘과 신속"
-      - "&7\"전국특상 받으면 은퇴한다\"던 선생님, 진짜 은퇴하셨다."
+      - "&7이걸 받은 선생님은 정말로 은퇴하셨다."
   lottol_pipette:
     material: BLAZE_ROD
     handheld: true
     name: "&b마이크로피펫"
     lore:
       - "LOTTOL 전용 거점 공격 아이템"
-      - "&b적 거점에 15 피해 + 우리 거점 15 회복"
-      - "&7정밀하게 쭉 빨아서, 우리 쪽에 똑."
+      - "&b적 거점에 50 피해 + 우리 거점 50 회복"
+      - "&7잘 쓰는지 수행평가로 볼 거예요."
   changbong_club_piece:
     material: STICK
     handheld: true
     name: "&a이창봉도 봉이다"
-    lore: ["이창봉 선생님이 라면 냄새에 이끌려 두고 간 봉."]
+    lore:
+      - "이창봉창봉의 조각. 라면에 이끌린 교감 선생님이 두고 간 봉."
   bongchang_spear_piece:
     material: FLINT
     handheld: true
     name: "&a이봉창도 창이다"
-    lore: ["삼주체회의를 도운 자에게 학생회장이 건넨 창."]
+    lore:
+      - "이창봉창봉의 조각. 삼주체 회의를 도운 자에게 학생회장이 건넨 창."
   pond_shard:
     material: PRISMARINE_SHARD
-    name: "&a연못의 파편"
-    lore: ["박영교 선생님의 연못에서 건진 박영참도의 파편."]
+    name: "&a박영교의 연못"
+    lore:
+      - "박영참도의 조각. 가죽 신발을 신고 들어가 떠 온 연못물."
   hose_shard:
     material: NAUTILUS_SHELL
-    name: "&a전설의 호스 파편"
-    lore: ["왕사감의 전설의 호스에서 떨어진 박영참도의 파편."]
+    name: "&a박영권의 호스"
+    lore:
+      - "박영참도의 조각. 아침마다 물을 뿌리던 왕사감의 호스."
   ahn_wisdom:
     material: APPLE
-    name: "&a안지혜이야~"
-    lore: ["사과 도둑 사건의 조사 기록."]
+    name: "&a안지혜이야"
+    lore:
+      - "사라진 알앤이 연구용 사과. 반성문 석 장과 함께 돌아왔다."
   park_wisdom:
     material: PAPER
-    name: "&a박지혜이야~"
-    lore: ["파묘당한 옛 사진에 얽힌 기록."]
+    name: "&a박지혜이야"
+    lore:
+      - "파묘당한 옛 사진에 얽힌 기록."
   legend_changbong:
     material: TRIDENT
     handheld: true
     name: "&6이창봉창봉"
-    lore: ["적 거점 하나를 파괴합니다."]
+    lore:
+      - "적 거점 하나를 파괴합니다. (거점 피해 1000)"
+      - "&7한 경기에 단 하나뿐인 전설 아이템."
   legend_park:
     material: GOLDEN_SWORD
     handheld: true
     name: "&6박영참도"
-    lore: ["적 거점 하나를 파괴합니다."]
+    lore:
+      - "적 거점 하나를 파괴합니다. (거점 피해 1000)"
+      - "&7한 경기에 단 하나뿐인 전설 아이템."
   legend_wisdom:
     material: ENCHANTED_BOOK
     name: "&6지혜지혜이야~"
-    lore: ["적 거점 하나를 파괴합니다."]
+    lore:
+      - "적 거점 하나를 파괴합니다. (거점 피해 1000)"
+      - "&7한 경기에 단 하나뿐인 전설 아이템."
   festival_tea:
     material: POTION
     name: "&a자스민 차"
@@ -499,67 +508,146 @@ items:
           - {type: HEAL, amount: 4}
           - {type: POTION, target: SELF, potion: ABSORPTION, seconds: 20, level: 1}
 
-# ---- 곰솔제 학교 특수 자원 (festival-quests.yml 의 special-resources) ----
-# 야생에서는 나오지 않고, 학교 NPC 의뢰로만 받습니다. 동아리 특수 아이템과 전설 조각의 재료입니다.
-# 얻는 곳·쓰는 곳 설명은 festival-quests.yml 의 의뢰를 옮겨 적은 것이니, 의뢰를 바꾸면 여기도 같이 고쳐 주세요.
-# 재료 개수는 적지 않습니다. 정확한 재료와 개수는 NPC 의뢰 창에 festival-quests.yml 값 그대로 나옵니다.
+# ---- 특수·전설 아이템으로 가는 중간 아이템 (festival-quests.yml 에서 제목 없는 의뢰의 보상) ----
 # 우클릭으로 먹거나 설치되거나 채워지는 재질(음식, 블록, 유리병, 양동이)은 쓰지 마세요. 아이템이 사라질 수 있습니다.
-#   설명 형식: 1줄 "학교 특수 자원" / &7 이야기 / &8 얻는 곳 / &8 쓰는 곳
+  hanbi_shard:
+    material: ECHO_SHARD
+    name: "&8조한비의 조각"
+    lore:
+      - "WIN 블랙홀의 재료"
+      - "&7세 명의 검정이 모두 모여야 한다."
+  taeung_shard:
+    material: ECHO_SHARD
+    name: "&8정태웅의 조각"
+    lore:
+      - "WIN 블랙홀의 재료"
+      - "&7세 명의 검정이 모두 모여야 한다."
+  songhyeon_shard:
+    material: ECHO_SHARD
+    name: "&8전송현의 조각"
+    lore:
+      - "WIN 블랙홀의 재료"
+      - "&7세 명의 검정이 모두 모여야 한다."
+  mystery_ramen_bag:
+    material: PAPER
+    name: "&e의문의 라면 봉지"
+    lore:
+      - "&7원숭이가 사과를 받고 내준 라면 봉지. 유통기한은 묻지 말자."
+  tasty_ramen:
+    material: BOWL
+    name: "&e맛있는 라면"
+    lore:
+      - "&7냄새가 복도 끝까지 간다. 교감 선생님도 못 참을 맛."
+  student_1_sign:
+    material: PAPER
+    name: "&e학생 1의 서명"
+    lore:
+      - "&7삼주체 회의 안건에 동의한다는 서명."
+  student_2_sign:
+    material: PAPER
+    name: "&e학생 2의 서명"
+    lore:
+      - "&7삼주체 회의 안건에 동의한다는 서명."
+  student_3_sign:
+    material: PAPER
+    name: "&e학생 3의 서명"
+    lore:
+      - "&7삼주체 회의 안건에 동의한다는 서명."
+  student_4_sign:
+    material: PAPER
+    name: "&e학생 4의 서명"
+    lore:
+      - "&7삼주체 회의 안건에 동의한다는 서명."
+  student_5_sign:
+    material: PAPER
+    name: "&e학생 5의 서명"
+    lore:
+      - "&7삼주체 회의 안건에 동의한다는 서명."
+  broken_hose:
+    material: NAUTILUS_SHELL
+    name: "&e고장난 호스"
+    lore:
+      - "&7자갈과 흙으로 꽉 막혔다. 물은 한 방울도 나오지 않는다."
+  junwoo_apology:
+    material: PAPER
+    name: "&e이준우의 반성문"
+    lore:
+      - "&7연구용 사과를 먹은 것을 깊이 반성합니다."
+  chaewon_apology:
+    material: PAPER
+    name: "&e박채원의 반성문"
+    lore:
+      - "&7연구용 사과를 먹은 것을 깊이 반성합니다."
+  yongeun_apology:
+    material: PAPER
+    name: "&e조용은의 반성문"
+    lore:
+      - "&7연구용 사과를 먹은 것을 깊이 반성합니다."
+  forbidden_photo:
+    material: PAPER
+    name: "&e금단의 사진"
+    lore:
+      - "&7누군가의 과거가 담긴 사진. 삼각김밥이 보인다."
+
+# ---- 예전 기획의 아이템 ----
+# 지금 의뢰로는 얻을 수 없고 거점에도 효과가 없습니다. 그림과 함께 남겨 둔 것이니, 다시 쓰려면 festival-quests.yml 과 festival.yml 에 넣고 설명을 고치세요.
+  plu_car:
+    material: MINECART
+    name: "&b자율주행 자동차"
+    lore:
+      - "&8예전 기획의 아이템 (지금은 쓰이지 않음)"
+      - "&7PLU가 고물상에 팔아넘긴 유물. 아직 굴러간다."
+  plu_element94:
+    material: GLOWSTONE_DUST
+    name: "&b94번 원소"
+    lore:
+      - "&8예전 기획의 아이템 (지금은 쓰이지 않음)"
+      - "&7원자번호 94, 이름은 명왕성에서. 모일수록 임계질량에 가까워진다."
+  tnt_nothing:
+    material: GUNPOWDER
+    name: "&b이름값 시한 화약"
+    lore:
+      - "&8예전 기획의 아이템 (지금은 쓰이지 않음)"
+      - "&7\"TNT는 뭐 없더라\" 소리를 듣고 진짜 TNT를 만들었다."
   school_ramen:
     material: BOWL
     name: "&e교실 라면"
     lore:
-      - "학교 특수 자원"
+      - "&8예전 기획의 아이템 (지금은 쓰이지 않음)"
       - "&7야자실 냄비로 몰래 끓인 라면. 냄새가 복도 끝까지 간다."
-      - "&8얻는 곳: 야자실 라면 선배"
-      - "&8쓰는 곳: LOGIC 로지노 칩, 전설 조각"
   pond_sample:
     material: HEART_OF_THE_SEA
     name: "&e연못 물 표본"
     lore:
-      - "학교 특수 자원"
+      - "&8예전 기획의 아이템 (지금은 쓰이지 않음)"
       - "&7생태연못에서 뜬 물. 뭔가 헤엄치고 있다."
-      - "&8얻는 곳: 생태연못 지킴이"
-      - "&8쓰는 곳: QUASAR 양동이, TNT 녹물포션, LOTTOL 마이크로피펫, 전설 조각"
   lab_report:
     material: PAPER
     name: "&e실험 보고서"
     lore:
-      - "학교 특수 자원"
+      - "&8예전 기획의 아이템 (지금은 쓰이지 않음)"
       - "&7결과 정리까지 끝낸 보고서. 마감 직전에 제출했다."
-      - "&8얻는 곳: 화학실 조교"
-      - "&8쓰는 곳: WIN 블랙홀, QUASAR 관측 렌즈, TNT 두 아이템,"
-      - "&8PLUTONIUM 94번 원소, 전설 조각"
   office_stamp:
     material: BRICK
     name: "&e교무실 결재 도장"
     lore:
-      - "학교 특수 자원"
+      - "&8예전 기획의 아이템 (지금은 쓰이지 않음)"
       - "&7교감선생님이 쾅 찍어 준 결재 도장. 이게 있어야 다 통과된다."
-      - "&8얻는 곳: 교감선생님"
-      - "&8쓰는 곳: TNT 시한 화약, PLUTONIUM 두 아이템, LOTTOL 전국특상,"
-      - "&8전설 조각"
   library_page:
     material: BOOK
     name: "&e도서관 낡은 책장"
     lore:
-      - "학교 특수 자원"
+      - "&8예전 기획의 아이템 (지금은 쓰이지 않음)"
       - "&7지혜의 샘 서고에서 빌린 책장. 여백에 누군가 풀이를 적어 두었다."
-      - "&8얻는 곳: 지혜의 샘 사서"
-      - "&8쓰는 곳: PLUTONIUM 자율주행 자동차, LOGIC 파이, 전설 조각"
   cat_pawprint:
     material: RABBIT_FOOT
     name: "&e인곽냥이 발도장"
     lore:
-      - "학교 특수 자원"
+      - "&8예전 기획의 아이템 (지금은 쓰이지 않음)"
       - "&7생선을 받은 인곽냥이가 꾹 찍어 준 발도장. 한 사람에게 두 번까지."
-      - "&8얻는 곳: 인천과학고양이"
-      - "&8쓰는 곳: WIN 깡통, 전설 조각"
   school_milk:
     material: CLAY_BALL
     name: "&e급식 우유"
     lore:
-      - "학교 특수 자원"
+      - "&8예전 기획의 아이템 (지금은 쓰이지 않음)"
       - "&7급식실 일을 도와주고 받은 흰 우유. 아직 차갑다."
-      - "&8얻는 곳: 급식실 조리사님"
-      - "&8쓰는 곳: LOGIC 파이, 전설 조각"

@@ -7,7 +7,7 @@ import java.util.*;
 import java.util.function.IntPredicate;
 
 /**
- * A planning model of how fast a club can turn wild materials into school special resources, club
+ * A planning model of how fast a club can turn wild materials into club
  * special items and legendary items, read from festival-quests.yml and festival.yml. It answers "how
  * early could this happen", so it is optimistic on purpose: an undefended base, no deaths, every
  * member gathering in parallel, and no time lost except the assumed setup and one trip to the
@@ -15,15 +15,13 @@ import java.util.function.IntPredicate;
  */
 public final class PacingModel {
     /** Design targets in seconds. Planners tune costs, limits and times in yml, not these. */
-    public static final int FIRST_SPECIAL_MIN = 4 * 60, FIRST_SPECIAL_MAX = 7 * 60;
+    public static final int FIRST_SPECIAL_MIN = 3 * 60, FIRST_SPECIAL_MAX = 7 * 60;
     public static final int CONQUEST_MIN = 12 * 60;
     /** Even with every gamble landing its best outcome, no base falls before this. */
     public static final int LUCKY_CONQUEST_MIN = 8 * 60;
     /** No single club can take all five other bases, with club items and legends, before the late phase. */
     public static final int SWEEP_MIN = 20 * 60;
     public static final int LEGEND_MIN = 18 * 60, LEGEND_MAX = 24 * 60;
-    /** A legendary must take at least this many school special resources: the team has to commit. */
-    public static final int LEGEND_MIN_RESOURCES = 6;
     /** At least this many clubs must be able to conquer a base within a round, so rounds reach a late phase. */
     public static final int ROUND_MINUTES = 30, CLUBS_THAT_CAN_CONQUER = 4;
 
@@ -41,7 +39,7 @@ public final class PacingModel {
             if (g == null) throw new IllegalArgumentException("pacing.gather-seconds 를 확인하세요");
             Map<String, Integer> gather = new HashMap<>();
             for (String key : g.getKeys(false)) {
-                if (Material.getMaterial(key) == null)
+                if (!SchoolQuests.isWild(key))
                     throw new IllegalArgumentException("pacing.gather-seconds 의 재료 이름을 확인하세요: " + key);
                 gather.put(key, SiegeAbility.whole(g, key, 0, 3600, "pacing.gather-seconds."));
             }
@@ -66,35 +64,30 @@ public final class PacingModel {
             Map<String, Integer> conquestLucky,
             Map<String, Integer> conquestTypical,
             Map<String, Integer> sweepCoordinated,
-            Map<String, Integer> legendCoordinated,
-            Map<String, Integer> legendResources) {}
+            Map<String, Integer> legendCoordinated) {}
 
     private final Map<String, Recipe> recipes;
     private final Map<String, List<String>> weapons;
     private final Map<String, SiegeAbility> siege;
     private final List<String> legendary;
-    private final Set<String> special;
     private final int health;
     private final Assumptions assume;
     private final Map<String, Integer> startCache = new HashMap<>();
 
     /**
      * @param weapons each club's special items, in report order
-     * @param special the school special resources
      */
     public PacingModel(
             Map<String, Recipe> recipes,
             Map<String, List<String>> weapons,
             Map<String, SiegeAbility> siege,
             Collection<String> legendary,
-            Collection<String> special,
             int health,
             Assumptions assume) {
         this.recipes = Map.copyOf(recipes);
         this.weapons = Collections.unmodifiableMap(new LinkedHashMap<>(weapons));
         this.siege = Map.copyOf(siege);
         this.legendary = List.copyOf(new TreeSet<>(legendary));
-        this.special = Set.copyOf(special);
         this.health = health;
         this.assume = assume;
         for (String id : this.recipes.keySet()) rawSeconds(id, new HashSet<>()); // missing gather times and loops
@@ -102,13 +95,13 @@ public final class PacingModel {
 
     /** Builds the model from school quests and festival settings. */
     static PacingModel of(
-            Map<String, Recipe> recipes, Collection<String> special, FestivalSettings settings, ConfigurationSection pacing) {
+            Map<String, Recipe> recipes, FestivalSettings settings, ConfigurationSection pacing) {
         Map<String, List<String>> byTeam = new LinkedHashMap<>();
         for (String team : FestivalMatch.TEAMS) byTeam.put(team, new ArrayList<>());
         settings.weapons.forEach((item, team) -> byTeam.get(team).add(item));
         byTeam.values().forEach(Collections::sort);
         return new PacingModel(
-                recipes, byTeam, settings.siege, settings.legendary, special, settings.health, Assumptions.read(pacing));
+                recipes, byTeam, settings.siege, settings.legendary, settings.health, Assumptions.read(pacing));
     }
 
     // ------------------------------------------------------------------ time and materials
@@ -161,6 +154,7 @@ public final class PacingModel {
         int first = start(id, workers);
         if (t < first) return 0;
         int cap = r.limit.perTeam() > 0 ? r.limit.perTeam() : Integer.MAX_VALUE;
+        if (r.limit.perMatch() > 0) cap = Math.min(cap, r.limit.perMatch());
         if (r.limit.perPlayer() > 0) cap = (int) Math.min(cap, (long) r.limit.perPlayer() * workers);
         int cd = r.limit.teamCooldownSeconds();
         long n = cd == 0 ? Integer.MAX_VALUE : 1 + (t - first) / cd;
@@ -331,20 +325,16 @@ public final class PacingModel {
             lucky.put(team, firstTime(t -> best(team, t, coordinated, Map.of(), items -> damage(items, coordinated, true)) >= health));
             sweep.put(team, firstTime(t -> sweeps(team, t, coordinated)));
         }
-        Map<String, Integer> legend = new LinkedHashMap<>(), resources = new LinkedHashMap<>();
+        Map<String, Integer> legend = new LinkedHashMap<>();
         for (String id : legendary) {
             if (!recipes.containsKey(id)) {
                 // A legendary without a school recipe can never be made: report it rather than skip it.
                 legend.put(id, -1);
-                resources.put(id, 0);
                 continue;
             }
             legend.put(id, firstTime(t -> feasible(t, Map.of(id, 1), coordinated)));
-            int n = 0;
-            for (var e : expand(Map.of(id, 1)).entrySet()) if (special.contains(e.getKey())) n += e.getValue();
-            resources.put(id, n);
         }
-        return new Report(firstTypical, firstCoordinated, conquest, lucky, conquestTypical, sweep, legend, resources);
+        return new Report(firstTypical, firstCoordinated, conquest, lucky, conquestTypical, sweep, legend);
     }
 
     /** Planner-readable lines for every broken target; empty when all hold. */
@@ -372,10 +362,6 @@ public final class PacingModel {
         r.legendCoordinated.forEach((id, t) -> {
             if (t < LEGEND_MIN || t > LEGEND_MAX)
                 out.add(id + " 최초 완성 " + clock(t) + " — 목표 " + clock(LEGEND_MIN) + "~" + clock(LEGEND_MAX));
-        });
-        r.legendResources.forEach((id, n) -> {
-            if (n < LEGEND_MIN_RESOURCES)
-                out.add(id + " 에 드는 학교 특수 자원 " + n + "개 — 목표 " + LEGEND_MIN_RESOURCES + "개 이상");
         });
         return out;
     }

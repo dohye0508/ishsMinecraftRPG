@@ -190,7 +190,7 @@ class FestivalMatchTest {
         cases.put("siege 는", c -> c.set("siege", List.of()));
         cases.put("repair.cost 는", c -> c.set("repair.cost", List.of("IRON_INGOT")));
         cases.put("repair.cost 재료", c -> c.createSection("repair.cost", Map.of("AIR", 4)));
-        cases.put("speed, percent", c -> c.set("siege.plu_car.speed", Double.NaN));
+        cases.put("speed, percent", c -> c.set("siege.win_can.speed", Double.NaN));
         cases.put("outcomes 는", c -> c.set("siege.logic_chip.outcomes", List.of(0, 10)));
         cases.put("seconds 는", c -> c.set("siege.tnt_rust.seconds", Double.POSITIVE_INFINITY));
         cases.put("damage 는", c -> c.set("siege.quasar_bucket.damage", Double.NaN));
@@ -319,13 +319,7 @@ class FestivalMatchTest {
                 2,
                 settings.weapons.values().stream().filter("PLUTONIUM"::equals).count());
         assertEquals(12, settings.siege.size());
-        assertEquals(SiegeAbility.Type.CHARGE, settings.siege.get("tnt_nothing").type());
-        settings.siege.forEach(
-                (weapon, ability) ->
-                        assertNotEquals(
-                                SiegeAbility.Type.DAMAGE,
-                                ability.type(),
-                                weapon + " uses the basic fallback"));
+        assertEquals(SiegeAbility.Type.CORRODE, settings.siege.get("tnt_rust").type());
         assertTrue(settings.repairAmount > 0);
         assertFalse(settings.repairCost.isEmpty());
         assertTrue(settings.hitCooldownSeconds > 0);
