@@ -8,7 +8,7 @@ conversations:
         pointers: ramen_ask,festival_ask,school_ask,end_ok
       ramen_offer:
         text: "&e[교감선생님]&f 킁킁... 라, 라면?! 누가 학교에서 라면을 끓였어! 이리 줘 보게."
-        actions: festival_vice_principal
+        pointers: ramen_give
       school_info:
         text: "&e[교감선생님]&f 인천과학고등학교 입학을 환영한다네, 신입생! 이곳은 단순한 학교가 아니라 생존의 전장이지. 기존 동아리 소속은 그대로 이어지고, 처음 참가하면 거점이 살아 있는 동아리를 고를 수 있다네. 각오 단단히 하라고."
         pointers: festival_ask,end_ok
@@ -18,6 +18,9 @@ conversations:
         text: "&e[교감선생님]&f 전설은 한 사람에게서 나오지 않는다네. 면학실의 라면이 먹고 싶은 학생과 학생회장, 기숙사 앞의 축축한 학생과 TNT 짱 박세린을 찾아가 보게. 조각 둘을 모으면 지혜의 샘 사서가 합쳐 줄 걸세. 다만 전설은 하나씩뿐이라, 먼저 얻는 사람이 임자라네. 아, 지혜의 샘 독서대도 끝까지 읽어 보게. 책에 다 적히지 않은 이야기가 있다더군."
         pointers: school_ask,end_ok
     player_options:
+      ramen_give:
+        text: "[라면을 건넨다]"
+        actions: festival_vice_principal
       ramen_ask:
         text: "[라면을 내민다]"
         pointers: ramen_offer

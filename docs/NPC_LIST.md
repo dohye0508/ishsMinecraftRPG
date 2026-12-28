@@ -43,7 +43,7 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 | `park_yunho` | 과외로 돈 맛을 알아버린 10년생 32기 전교 1등 고대 의대 박윤호 | 신관 2층 3-1 교실 | `conversations/park_yunho.yml` | 의뢰 안내: 박지혜이야, 금단의 사진 |
 
 > **동아리 전용 NPC**는 그 동아리 부원하고만 대화합니다. 의뢰가 모두 한 동아리 것이면 자동으로 전용이 됩니다. (`festival-quests.yml`의 `team`)
-> 의뢰를 한 번 본 NPC는 다음부터 이야기 없이 바로 거래 창을 엽니다. 대화 파일의 `trade` 부분과 `main.yml`의 `met_<키>` 태그가 이 일을 합니다.
+> 의뢰를 한 번 본 NPC는 다음부터 긴 이야기 대신 짧게 한마디만 합니다. 창은 대사 아래 버튼을 눌러야 열립니다. 대화 파일의 `trade` 부분과 `main.yml`의 `met_<키>` 태그가 이 일을 합니다.
 
 > 의뢰 창은 NPC에서 7칸 안에서만 열립니다. 사서를 옮기면 옆 독서대(`festival.yml`의 `library`)도 함께 옮깁니다.
 

@@ -8,8 +8,11 @@ conversations:
         pointers: combine,bye
       exchange:
         text: "어떤 기록을 엮어 볼까요? 전설은 하나씩뿐이라, 이미 누군가 가져갔다면 다시 엮을 수 없어요."
-        actions: festival_festival_librarian
+        pointers: exchange_open
     player_options:
+      exchange_open:
+        text: "[조합 창 열기]"
+        actions: festival_festival_librarian
       combine:
         text: "[전설 아이템 조합]"
         pointers: exchange

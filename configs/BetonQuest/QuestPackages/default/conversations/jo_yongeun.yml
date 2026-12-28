@@ -1,25 +1,25 @@
 conversations:
   jo_yongeun:
     quester: "조용은"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 바로 거래 창을 엽니다.
+    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
     first: trade,start
     NPC_options:
       trade:
         text: "&f[조용은]&f 반성문이 더 필요해? 종이만 줘."
         conditions: met_jo_yongeun
-        actions: festival_jo_yongeun
+        pointers: festival_open
       start:
         text: "&f[조용은]&f 운동하고 나니까 사과가 보이길래... 반성하고 있어. 종이 줘, 반성문 쓸게."
         pointers: festival_ask,end_ok
       q_end:
         text: "&7[시스템]&f 대화가 종료되었습니다."
-      festival_offer:
-        text: "필요한 재료를 채팅에 적어 드려요. 다 모아서 다시 말을 걸고, 그림을 누르면 보상을 받아요."
-        actions: meet_jo_yongeun,festival_jo_yongeun
     player_options:
+      festival_open:
+        text: "[의뢰 보기]"
+        actions: festival_jo_yongeun
       festival_ask:
         text: "[의뢰 보기]"
-        pointers: festival_offer
+        actions: meet_jo_yongeun,festival_jo_yongeun
       end_ok:
         text: "[대화를 마친다]"
         pointers: q_end

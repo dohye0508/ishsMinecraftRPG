@@ -265,10 +265,22 @@ class SchoolEconomyTest {
             assertEquals("command 축제의뢰 %player% " + station, actions.getString(action), "main.yml 의 " + action);
             String conversation = npcs.getString(station + ".conversation", station);
             YamlConfiguration conv = TestSupport.yaml(TestSupport.betonQuest("conversations/" + conversation + ".yml").toPath());
-            ConfigurationSection options = conv.getConfigurationSection("conversations." + conversation + ".NPC_options");
-            assertNotNull(options, conversation);
-            assertTrue(options.getKeys(false).stream().anyMatch(k -> action.equals(options.getString(k + ".actions"))),
-                    conversation + " 대화에서 " + action + " 로 의뢰 창을 연다");
+            ConfigurationSection lines = conv.getConfigurationSection("conversations." + conversation + ".NPC_options");
+            ConfigurationSection buttons = conv.getConfigurationSection("conversations." + conversation + ".player_options");
+            assertNotNull(lines, conversation);
+            assertNotNull(buttons, conversation);
+            // A window opened by the line itself covers the line before anyone can read it.
+            for (String line : lines.getKeys(false))
+                assertFalse(lines.getString(line + ".actions", "").contains("festival_"),
+                        conversation + " 의 " + line + " 대사가 창에 가려집니다. 창은 버튼(player_options)에서 여세요");
+            Set<String> opening = new TreeSet<>();
+            for (String button : buttons.getKeys(false))
+                if (List.of(buttons.getString(button + ".actions", "").split(",")).contains(action)) opening.add(button);
+            assertFalse(opening.isEmpty(), conversation + " 대화에서 " + action + " 로 의뢰 창을 연다");
+            for (String button : opening)
+                assertTrue(lines.getKeys(false).stream().anyMatch(
+                                k -> List.of(lines.getString(k + ".pointers", "").split(",")).contains(button)),
+                        conversation + " 의 " + button + " 버튼이 어느 대사에도 나오지 않습니다");
         }
     }
 
