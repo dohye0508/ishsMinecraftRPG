@@ -67,9 +67,11 @@ reward:
 # ---- 동아리 ----
 # 동아리 이름, 아이콘, 보너스 수치는 clubs.yml 에서 수정합니다.
 club:
-  gui-title: "동아리(직업) 선택"
+  gui-title: "동아리를 내 보관함으로 옮기세요"
   # GUI 아이템 설명. {bonuses} 는 보너스 목록으로 바뀝니다.
   bonus-lore: "&7{bonuses}"
+  # 아이콘을 집거나 창 안에서 바꾸는 것만으로는 선택되지 않습니다. 내 보관함(아래쪽 칸)으로 옮겨야 가입됩니다.
+  pick-hint: "&e내 보관함으로 옮기면 가입합니다."
   bonus-entry: "{stat} +{amount}"      # 보너스 하나. {stat} 스탯 이름, {amount} 올라가는 양
   bonus-separator: ", "                # 보너스 사이 구분
   must-auth: "&c먼저 /인증 을 완료해야 합니다."

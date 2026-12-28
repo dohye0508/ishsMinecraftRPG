@@ -144,6 +144,19 @@ class ItemPackBuilderTest {
         assertNotEquals(oldHeader.get("version"), newHeader.get("version"), "베드락은 버전이 바뀌어야 새 그림을 받는다");
     }
 
+    /** 베드락은 팩 버전의 각 자리를 16비트로 담는다. 넘치면 접속할 때 'Block' 오류로 끊긴다. */
+    @Test
+    void bedrockVersionNumbersFitInSixteenBits() throws IOException {
+        for (int i = 0; i < 40; i++) {
+            ItemPackBuilder.Packs packs = ItemPackBuilder.build(sample(png(16, 16, 0xff000000 | i * 6551)));
+            JsonObject manifest = json(unzip(packs.bedrockPack()).get("manifest.json"));
+            JsonArray version = manifest.getAsJsonObject("header").getAsJsonArray("version");
+            assertEquals(3, version.size());
+            version.forEach(n -> assertTrue(n.getAsInt() >= 0 && n.getAsInt() <= 0xffff, "팩 버전이 너무 큽니다: " + version));
+            assertEquals(version, manifest.getAsJsonArray("modules").get(0).getAsJsonObject().get("version"));
+        }
+    }
+
     @Test
     void badIdsAndDuplicatesAreRejected() {
         assertTrue(ItemPackBuilder.validId("win_can"));

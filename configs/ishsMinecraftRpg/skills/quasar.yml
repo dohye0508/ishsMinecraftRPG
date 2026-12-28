@@ -42,8 +42,8 @@
 #                  피해량/회복량은 스탯 비례 공식입니다:
 #                    damage: {base: 22, per-stat: 0.3, stat: intel, max: 26}
 #                    → 22 + (시전자 지능 x 0.3), 최대 26.  stat 은 str(근력) dex(민첩) intel(지능) hp(체력) wis(정신력)
-#                  base-damage: {amount: 3, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
-#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 5, 한 사람 1분 최대 10, 방어 태세 적용).
+#                  base-damage: {amount: 30, radius: 6} 가 있으면 적 거점 신호기 radius 블록 안에서 쓸 때 거점에 amount 피해.
+#                    한도와 규칙은 festival.yml 의 skill-base-damage (한 번 최대 50, 한 사람 1분 최대 100, 방어 태세 적용).
 #
 #  [패시브 passives]  항상 켜져 있는 효과. 항목 하나가 패시브 하나입니다. (name, lore, type, params)
 #
@@ -106,7 +106,7 @@ skills:
     lore:
       - "&7조준한 곳 주변(반지름 6)에 4초 동안 유성 8개를 떨어뜨립니다."
       - "&7유성마다 2블록 안의 적에게 12 + 지능 x 0.1 (최대 13), 한 사람에게 최대 78"
-      - "&7구속 I (3초). 적 거점 6블록 안에 떨어지면 거점 피해 3"
+      - "&7구속 I (3초). 적 거점 6블록 안에 떨어지면 거점 피해 30"
       - "&8블록은 부서지지 않습니다."
     material: MAGMA_CREAM
     slot: 7
@@ -128,7 +128,7 @@ skills:
       fall-slant: 0.3           # 비스듬히 떨어지는 정도 (0 이면 똑바로 아래로)
       impact-radius: 2          # 유성 하나가 피해를 주는 반지름(블록)
       damage: {base: 12, per-stat: 0.1, stat: intel, max: 13}   # 유성 하나의 피해
-      base-damage: {amount: 3, radius: 6}                        # 유성이 적 거점 6블록 안에 떨어지면 거점 피해 3 (한 번만)
+      base-damage: {amount: 30, radius: 6}                        # 유성이 적 거점 6블록 안에 떨어지면 거점 피해 30 (한 번만)
       trail-particle: FLAME     # 떨어지는 꼬리 파티클
       trail-spacing: 0.5        # 꼬리 파티클 간격(블록)
       impact-particle: EXPLOSION     # 떨어진 자리 파티클

@@ -28,20 +28,20 @@ library: [257, -34, 135]
 # 책 한 쪽에는 14줄(한글 약 12자 × 14줄)까지만 보이니 한 쪽을 짧게 유지하세요. 넘치는 부분은 잘려서 안 보입니다.
 # 1쪽의 수리 재료와 수치는 아래 repair 값을 적은 것이고, 동아리 쪽들은 아래 siege 효과를 이야기로 풀어 쓴 것입니다.
 # repair 나 siege 를 바꾸면 이 문구도 같이 고쳐 주세요.
+# "전설의 시간" 쪽의 20분은 festival-quests.yml 의 opens-at-minute 을 옮겨 적은 것입니다.
 # "사라진 사과" 쪽은 아래 library-secret 의 단서입니다. 숨겨진 전설 아이템과 두 선생님의 이름은 책에 적지 마세요.
 library-pages:
-  - "지혜의 샘\n\n동아리 NPC의 의뢰로 받은 특수 아이템을 들고 적 신호기를 우클릭! 아이템마다 효과가 다릅니다.\n\n철 주괴 4개를 갖고 우리 신호기를 우클릭하면 수리(+5, 30초마다). 공격받으면 화면에 경고가 뜹니다."
-  - "학교 특수 자원\n\n특수 아이템과 전설 조각에는 학교에서만 나는 재료가 든다.\n\n야생 재료를 학교 NPC에게 가져가면 만들어 준다. 팀마다 4분쯤에 하나, 한 경기에 8개까지. 정확한 재료는 의뢰 창에."
-  - "어디서 받나\n\n라면 · 야자실 선배\n연못 물 · 연못 지킴이\n보고서 · 화학실 조교\n결재 도장 · 교감\n책장 · 이곳 사서\n발도장 · 인곽냥이\n우유 · 급식실\n\n남은 개수는 /퀘스트"
-  - "전설의 시간\n\n전설 조각 의뢰는 경기 12분에, 사서의 조합은 20분에 열린다.\n\n조각마다 특수 자원 여럿과 다이아몬드가 든다. 미리 모아 두지 않으면 늦는다."
-  - "WIN 물리\n\n깡통 멀리 던지기 대회 출신은 신호기를 바라보고 던지기만 해도 멀리서 맞힌다.\n\n검은 띠 셋이 모이면 블랙홀이 열려 신호기 곁의 적을 빨아들인다."
-  - "QUASAR 천문\n\n관측실 빗물을 퍼내던 양동이. 적 신호기에 쏟으면 한동안 수리도 방어 태세도 못 한다.\n\n반짝이게 닦은 렌즈로 비추면 거점 근처에 숨은 수비수가 빛난다."
-  - "TNT 화학\n\nTNT는 뭐 없더라? 이름값 시한 화약이 있다. 신호기에 붙이면 잠시 뒤 쾅! 수비 팀은 때려서 해체할 것.\n\n천연 녹물 포션은 신호기를 한동안 조금씩 녹슬게 한다."
-  - "PLUTONIUM 공학\n\n고물상에 팔린 자율주행 자동차는 아직 굴러간다. 멀리서 적 거점 쪽을 보고 출발시키면 알아서 달려가 터진다.\n\n94번 원소는 모일수록 임계질량에 가까워진다. 적 신호기 곁에 다 같이 모여라."
-  - "LOGIC 수학\n\n로지노 칩을 걸면 돌림판이 돈다. 대박일 수도, 꽝일 수도. 하우스는 언제나 이긴다.\n\n망했다는 원주율 대회의 파이 한 조각. 체력이 많은 거점일수록 크게 베어 문다."
-  - "LOTTOL 생명과학\n\n전국특상을 받으면 은퇴하겠다던 선생님, 진짜 은퇴하셨다. 그 상장을 내밀면 곁의 부원들이 힘을 얻는다.\n\n마이크로피펫으로 적 거점의 체력을 쭉 빨아 우리 거점에 똑."
-  - "이창봉창봉\n\n교실 냄비에 라면을 끓이면 이창봉 선생님이 교무실을 비운다. 그 틈에 봉을! 삼주체회의의 학생회장 김규원도 도움을 기다린다. 봉과 창을 사서에게."
-  - "박영참도\n\n박영교 선생님은 연못의 물을, 왕사감 박영권은 전설의 호스를 말한다. 두 파편을 사서가 합쳐 준다."
+  - "지혜의 샘\n\n동아리 특수 아이템을 들고 적 신호기를 우클릭! 거점 체력은 1000.\n\n철 주괴 4개를 갖고 우리 신호기를 우클릭하면 수리(+50, 30초마다). 공격받으면 화면에 경고가 뜹니다."
+  - "동아리 퀘스트\n\n우리 동아리 전용 퀘스트는 경기가 시작되면 저절로 받는다.\n\n야생에서 재료를 모아 동아리 NPC에게 건네면 끝. 다른 동아리 NPC는 말도 안 섞어 준다.\n\n재료는 /퀘스트"
+  - "전설의 시간\n\n전설 조각은 누구나 모을 수 있다. 조각 둘을 사서에게 가져오면 경기 20분부터 엮어 준다.\n\n전설 하나는 거점 하나를 파괴한다. 단, 한 경기에 하나씩. 먼저 얻는 사람이 임자."
+  - "WIN 물리\n\n깡통은 신호기를 바라보고 던지기만 해도 멀리서 맞는다. 인곽 냥이는 생선을 좋아한다.\n\n세 명의 검정이 모이면 블랙홀이 열려 신호기 곁의 적을 빨아들인다."
+  - "QUASAR 천문\n\n천관실에 고인 빗물을 적 신호기에 쏟으면 한동안 수리도 방어 태세도 못 한다.\n\n깨끗이 닦은 렌즈로 비추면 거점 근처에 숨은 수비수가 빛난다."
+  - "TNT 화학\n\n30년 전통의 녹물 포션은 신호기를 한동안 조금씩 녹슬게 한다.\n\n오리도 꿈을 꾸면 난다. 신호기를 바라보고 날려 보내자."
+  - "PLUTONIUM 공학\n\n슈우... 웅... 털썩. 로켓?은 멀리서 신호기를 바라보고 쏜다.\n\n돌 도구와 석탄이 있으면 오늘도 공작을 할 수 있다."
+  - "LOGIC 수학\n\n로지노 칩에는 철 조각이 많이 든다. 하우스는 언제나 이긴다.\n\n3.1415926535... 김일규 선생님은 맛있는 파이 재료에 약하다."
+  - "LOTTOL 생명과학\n\n전국특상을 내밀면 곁의 부원들이 힘을 얻는다. 김경민 선생님은 은퇴할 핑계가 필요하다.\n\n마이크로피펫으로 적 거점의 체력을 쭉 빨아 우리 거점에 똑."
+  - "이창봉창봉\n\n라면이 먹고 싶은 학생이 4층 면학실에 있다. 교감 선생님은 라면 냄새를 못 참는다.\n\n학생회장 김규원은 삼주체 회의에 낼 서명 다섯 개를 기다린다."
+  - "박영참도\n\n기숙사 앞 축축한 학생은 왕사감의 호스가 지긋지긋하다.\n\n박세린은 연못물을 뜨러 갈 신발과 병이 없다. 조각 둘은 사서에게."
   - "사라진 사과\n\n연구실에서 사라진 사과는 끝내 돌아오지 않았다.\n\n누군가 사과를 들고 이 독서대를 찾아온다면, 숨겨진 이야기를 들려줄 텐데."
   - "일반 아이템\n\n스트라이크, 자스민 차, 안욱현의 눈물, 현지T 반성문, 전해성의 보리차, 두 도훈 이야기, 청춘 과고생, 헌권쌤의 하트버튼. 야생의 자원을 교장선생님에게 가져가세요."
 # 지혜의 샘 비밀: 경기 중에 item 을 손에 들고 지혜의 샘 독서대(위 library 좌표)를 우클릭하면 독서대가 숨겨진 이야기를 들려주고,
@@ -52,7 +52,7 @@ library-pages:
 #   consume  true 면 처음 알아낼 때 손에 든 아이템 1개를 가져갑니다. 이미 아는 사람이 다시 보여 주면 가져가지 않고 이야기만 다시 들려줍니다.
 #   title, subtitle  화면 가운데 크게 뜨는 제목과 부제목입니다. 둘 다 비우면("") 제목 없이 채팅과 소리만 나갑니다.
 #   reveal   채팅으로 들려줄 이야기. 한 줄이 채팅 한 줄입니다. 줄마다 큰따옴표로 감싸 주세요.
-#   locked   비밀을 모르는 사람이 의뢰가 모두 비밀인 NPC(지금은 두 선생님)에게 의뢰를 물으면 의뢰 창 대신 하는 말. {npc} 는 그 NPC 이름으로 바뀝니다.
+#   locked   비밀을 모르는 사람이 의뢰가 모두 비밀인 NPC(두 선생님과 그 이야기 속 학생들)에게 의뢰를 물으면 의뢰 창 대신 하는 말. {npc} 는 그 NPC 이름으로 바뀝니다.
 #   위 library-pages 에는 이름을 밝히지 않는 단서 쪽("사라진 사과")만 둡니다. item 을 바꾸면 그 쪽 문구도 같이 고쳐 주세요.
 #   이 항목을 통째로 지우면 비밀이 꺼지고, 모든 사람이 처음부터 secret 의뢰를 봅니다.
 #   리허설에서 다시 시험하려면 운영진이 /축제 비밀초기화 <플레이어> 로 그 사람의 기록을 지웁니다. (경기 중에도 됩니다)
@@ -64,10 +64,10 @@ library-secret:
   reveal:
     - "&6[지혜의 샘]&f 사과 향기에 독서대의 책장이 저절로 넘어갑니다…"
     - "&f안지혜 선생님 연구실에서 사라진 &c사과&f, 그리고 박지혜 선생님의 파묘당한 &7옛 사진&f."
-    - "&f두 선생님을 찾아가 의뢰를 받고, 두 기록을 &3지혜의 샘 사서&f에게 건네세요. 전설 &6지혜지혜이야~&f로 엮어 줄 거예요."
+    - "&f과제연구A의 &e어떤 알앤이의 학생&f과 3-1 교실의 &e박윤호&f를 찾아가 의뢰를 받고, 두 기록을 &3지혜의 샘 사서&f에게 건네세요. 전설 &6지혜지혜이야~&f로 엮어 줄 거예요."
   locked: "&6[{npc}&6]&f 음… 그 이야기는 아직 할 수 없어요. 지혜의 샘에 먼저 다녀오세요."
 # 거점 최대 체력. 경기 중에 바꾸면 진행 중인 경기에는 적용되지 않고 다음 경기부터 적용됩니다.
-core-health: 100
+core-health: 1000
 # 경기 시간(분). 시간이 다 되면 아래 순서로 순위를 매겨 끝냅니다. 0이면 시간 제한 없이 한 동아리만 남을 때까지 합니다.
 #   순위: 1) 아직 탈락하지 않은 동아리  2) 거점 체력이 많은 동아리  3) 정복한 거점이 많은 동아리
 #         4) 거점이 함락된 동아리끼리는 더 늦게 함락된 동아리.  모두 같으면 공동 순위(공동 우승)입니다.
@@ -79,7 +79,7 @@ time-limit-minutes: 30
 rank-points: [100, 70, 50, 30, 20, 10]
 # 기본 피해량입니다. 아래 siege 에 효과가 적혀 있지 않은 동아리 특수 아이템은 적 신호기에 이만큼 피해를 줍니다.
 # 지금은 열두 아이템 모두 siege 에 효과가 있어 쓰이지 않지만, 새 아이템을 추가할 때의 기본값이므로 지우지 마세요.
-special-damage: 20
+special-damage: 50
 combat-seconds: 10
 recall-seconds: 3
 
@@ -88,12 +88,12 @@ recall-seconds: 3
 # ============================================================
 # 방어 태세(초): 거점이 특수 아이템에 한 번 맞으면, 이 시간 동안은 누가 와도 그 거점을 다시 공격할 수 없습니다.
 # 여러 팀이 한꺼번에 몰려와도 거점이 순식간에 녹지 않게 하는 장치입니다. 0이면 방어 태세가 없습니다.
-#   - 시한 화약, 자동차, 녹물처럼 나중에 들어가는 피해는 설치·출발하는 순간에만 방어 태세를 확인합니다.
+#   - 녹물(CORRODE)이나 CHARGE, CART 처럼 나중에 들어가는 피해는 발동하는 순간에만 방어 태세를 확인합니다.
 #   - QUASAR 양동이(LOCK)에 맞은 거점은 그동안 방어 태세가 꺼집니다. 전설 아이템은 방어 태세를 무시합니다.
 hit-cooldown-seconds: 3
 # 거점 수리: 자기 팀 신호기를 우클릭하면 가방에서 재료를 내고 거점 체력을 회복합니다. (손에 든 아이템은 상관없음)
 repair:
-  amount: 5             # 한 번에 회복하는 체력. core-health 를 넘지 않습니다. 0이면 수리 기능을 끕니다
+  amount: 50            # 한 번에 회복하는 체력. core-health 를 넘지 않습니다. 0이면 수리 기능을 끕니다
   cooldown-seconds: 30  # 수리한 뒤 다시 수리하기까지 기다리는 시간(초). 같은 팀 전체가 함께 기다립니다
   cost: {IRON_INGOT: 4} # 수리 재료 {재료 영어 이름: 개수}. 여러 개를 넣으면 모두 필요합니다. 예) {IRON_INGOT: 4, COBBLESTONE: 8}
 # 동아리 스킬의 거점 피해: 일부 스킬(skills/<동아리>.yml 의 params.base-damage)은 적 신호기 근처에서 쓰면 거점에 작은 피해를 줍니다.
@@ -102,8 +102,8 @@ repair:
 #   - 스킬 한 번은 한 거점을 한 번만 때립니다. 마지막 한 방이 스킬이어도 그 동아리가 거점을 정복합니다.
 #   - 학교 안에서 쓴 스킬과 경기에 참가하지 않은 사람의 스킬은 거점에 피해를 주지 않습니다.
 skill-base-damage:
-  max-per-hit: 5              # 스킬 한 번이 거점 하나에 줄 수 있는 최대 피해. skills/*.yml 의 값이 더 커도 이 값으로 줄입니다
-  per-player-per-minute: 10   # 한 사람이 최근 60초 동안 스킬로 거점에 줄 수 있는 피해 합계. core-health 보다 작아야 합니다 (0 이면 스킬 거점 피해 없음)
+  max-per-hit: 50             # 스킬 한 번이 거점 하나에 줄 수 있는 최대 피해. skills/*.yml 의 값이 더 커도 이 값으로 줄입니다
+  per-player-per-minute: 100  # 한 사람이 최근 60초 동안 스킬로 거점에 줄 수 있는 피해 합계. core-health 보다 작아야 합니다 (0 이면 스킬 거점 피해 없음)
 resource-drops: [COAL, CHARCOAL, RAW_IRON, IRON_INGOT, RAW_GOLD, GOLD_INGOT, RAW_COPPER, COPPER_INGOT, DIAMOND, EMERALD, LAPIS_LAZULI, REDSTONE, QUARTZ, COBBLESTONE, OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG]
 bridge-blocks: [OAK_PLANKS, SPRUCE_PLANKS, BIRCH_PLANKS, JUNGLE_PLANKS, ACACIA_PLANKS, DARK_OAK_PLANKS, MANGROVE_PLANKS, CHERRY_PLANKS, PALE_OAK_PLANKS, WHITE_WOOL, COBBLESTONE]
 legendary: [legend_changbong, legend_park, legend_wisdom]
@@ -126,12 +126,12 @@ bases:
     core: [618, -44, 197]
     home: [620, -44, 198]
     color: YELLOW_CONCRETE
-    weapons: [tnt_nothing, tnt_rust]
+    weapons: [tnt_rust, tnt_duck]
   PLUTONIUM:
     core: [131, -44, 437]
     home: [133, -44, 438]
     color: GRAY_CONCRETE
-    weapons: [plu_car, plu_element94]
+    weapons: [plu_rocket, plu_craft]
   LOGIC:
     core: [-40, -44, 197]
     home: [-38, -44, 198]
@@ -183,24 +183,25 @@ bases:
 #
 #  CHARGE 의 화약, CART 의 자동차, CORRODE 의 부식은 서버를 껐다 켜면 사라집니다. (피해도 들어가지 않습니다)
 siege:
-  # WIN: 인곽냥이의 참치캔 던지기, 검은 띠 셋의 블랙홀
-  win_can: {type: THROW, damage: 15, range: 20}
-  win_blackhole: {type: PULL, damage: 10, radius: 8}
-  # QUASAR: 관측실 빗물 양동이, 반짝이는 망원경 렌즈
-  quasar_bucket: {type: LOCK, damage: 5, seconds: 15}
-  quasar_lens: {type: REVEAL, damage: 10, radius: 40, seconds: 10}
-  # TNT: 이름값 시한 화약, 천연 녹물포션 (10초 동안 1초마다 3 = 총 30)
-  tnt_nothing: {type: CHARGE, damage: 35, seconds: 5}
-  tnt_rust: {type: CORRODE, damage: 3, seconds: 10}
-  # PLUTONIUM: 고물상 자율주행 자동차, 94번 원소 (혼자 14, 6명이 모이면 최대 40)
-  plu_car: {type: CART, damage: 40, range: 80, speed: 8}
-  plu_element94: {type: SWARM, damage: 8, per-member: 6, max: 40, radius: 10}
-  # LOGIC: 로지노 돌림판 (꽝 40%, 10 피해 30%, 25 피해 20%, 50 피해 10%), 원주율 파이
-  logic_chip: {type: GAMBLE, outcomes: {"0": 40, "10": 30, "25": 20, "50": 10}}
-  logic_pi: {type: PERCENT, percent: 31.4}
-  # LOTTOL: 전국특상의 기운, 마이크로피펫으로 체력 빼 오기
-  lottol_award: {type: RALLY, damage: 5, radius: 10, seconds: 8}
-  lottol_pipette: {type: DRAIN, damage: 15, heal: 15}
+  # 피해량은 특수 아이템 기획집의 "거점 데미지" 그대로입니다. 거점 체력은 위 core-health (1000).
+  # WIN: 깡통 90, 블랙홀 120
+  win_can: {type: THROW, damage: 90, range: 20}
+  win_blackhole: {type: PULL, damage: 120, radius: 8}
+  # QUASAR: 빗물 양동이 170, 렌즈 60
+  quasar_bucket: {type: LOCK, damage: 170, seconds: 15}
+  quasar_lens: {type: REVEAL, damage: 60, radius: 40, seconds: 10}
+  # TNT: 녹물 포션 130 (10초 동안 1초마다 13), 오리 날다 70
+  tnt_rust: {type: CORRODE, damage: 13, seconds: 10}
+  tnt_duck: {type: THROW, damage: 70, range: 30}
+  # PLUTONIUM: 로켓 150, 공작 50
+  plu_rocket: {type: THROW, damage: 150, range: 40}
+  plu_craft: {type: DAMAGE, damage: 50}
+  # LOGIC: 로지노 칩 140, 파이 90
+  logic_chip: {type: DAMAGE, damage: 140}
+  logic_pi: {type: DAMAGE, damage: 90}
+  # LOTTOL: 전국특상 150, 마이크로피펫 50
+  lottol_award: {type: RALLY, damage: 150, radius: 10, seconds: 8}
+  lottol_pipette: {type: DRAIN, damage: 50, heal: 50}
 
 # ============================================================
 #  보물상자

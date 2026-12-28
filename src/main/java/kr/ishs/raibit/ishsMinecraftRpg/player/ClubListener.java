@@ -3,6 +3,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.player;
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.gui.MenuPick;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
 import org.bukkit.Bukkit;
@@ -58,18 +59,20 @@ public class ClubListener implements Listener {
     public void onInventoryClick(InventoryClickEvent event) {
         if (!PluginGui.is(event, PluginGui.Type.CLUB)) return;
 
-        // 아이템을 가져가지 못하도록 이벤트를 취소합니다.
-        event.setCancelled(true);
-
-        // GUI 위쪽 칸을 클릭한 경우만 처리 (내 인벤토리 클릭은 무시)
-        if (event.getClickedInventory() != event.getView().getTopInventory()) return;
-
+        // 아이콘을 내 보관함으로 옮겼을 때만 고른 것으로 봅니다.
+        String choice = MenuPick.handle(event);
+        if (choice == null) return;
         Player p = (Player) event.getWhoClicked();
+        Bukkit.getScheduler().runTask(IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class), () -> {
+            if (PluginGui.hasOpen(p, PluginGui.Type.CLUB)) join(p, choice);
+        });
+    }
+
+    private void join(Player p, String choice) {
         PlayerData data = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
         if (data == null || data.hasClub()) return;
 
-        // 클릭한 칸에 있는 동아리 (칸 위치와 동아리는 clubs.yml)
-        ClubConfig.Club club = ClubConfig.bySlot(event.getRawSlot());
+        ClubConfig.Club club = ClubConfig.all().stream().filter(c -> c.id.equals(choice)).findFirst().orElse(null);
         if (club == null) return;
 
         if (!IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).festival().select(p, club.id)) return;

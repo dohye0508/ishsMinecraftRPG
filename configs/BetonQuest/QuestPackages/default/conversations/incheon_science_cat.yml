@@ -1,20 +1,25 @@
 conversations:
   incheon_science_cat:
-    quester: "인천과학고양이"
-    first: start
+    quester: "인곽 냥이"
+    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 바로 거래 창을 엽니다.
+    first: trade,start
     NPC_options:
-      start:
-        text: "&6[인천과학고양이]&f 냐아옹~ (이 학교의 진짜 주인은 나다냥. 간식은 가져왔냥?)"
-        pointers: paw_ask,end_ok
-      paw_offer:
-        text: "&6[인천과학고양이]&f 생선 세 마리면 발도장을 찍어 주겠다냥. (꾹)"
+      trade:
+        text: "&6[인곽 냥이]&f 냐옹. (물고기가 든 양동이를 기다린다)"
+        conditions: met_incheon_science_cat
         actions: festival_incheon_science_cat
+      start:
+        text: "&6[인곽 냥이]&f 냐아옹~ (배가 고파 보인다. 물고기가 든 양동이를 가져오면 좋아할 것 같다. 옆에 빈 깡통이 굴러다닌다)"
+        pointers: festival_ask,end_ok
       q_end:
         text: "&7[시스템]&f 대화가 종료되었습니다."
+      festival_offer:
+        text: "필요한 재료를 채팅에 적어 드려요. 다 모아서 다시 말을 걸고, 그림을 누르면 보상을 받아요."
+        actions: meet_incheon_science_cat,festival_incheon_science_cat
     player_options:
-      paw_ask:
-        text: "[생선을 내민다]"
-        pointers: paw_offer
+      festival_ask:
+        text: "[의뢰 보기]"
+        pointers: festival_offer
       end_ok:
-        text: "[쓰다듬고 지나간다]"
+        text: "[대화를 마친다]"
         pointers: q_end

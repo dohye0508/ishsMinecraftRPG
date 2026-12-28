@@ -4,6 +4,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.gui.MenuPick;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -26,7 +27,8 @@ public class ClubGUI {
         Inventory inv = PluginGui.create(PluginGui.Type.CLUB, ClubConfig.guiSize, Messages.get("club.gui-title"));
         for (ClubConfig.Club club : ClubConfig.all()) {
             if (!match.joinable(club.id)) continue;
-            inv.setItem(club.slot, createItem(club.material, club.displayName(), bonusText(club)));
+            inv.setItem(club.slot, MenuPick.tag(
+                    createItem(club.material, club.displayName(), bonusText(club), Messages.get("club.pick-hint")), club.id));
         }
 
         player.openInventory(inv);

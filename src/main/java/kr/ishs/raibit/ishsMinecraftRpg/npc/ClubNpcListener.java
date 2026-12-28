@@ -1,0 +1,31 @@
+package kr.ishs.raibit.ishsMinecraftRpg.npc;
+
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
+import kr.ishs.raibit.ishsMinecraftRpg.festival.SchoolQuests;
+import net.citizensnpcs.api.event.NPCRightClickEvent;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+
+/**
+ * 동아리 전용 NPC(의뢰가 모두 한 동아리 것인 NPC)는 그 동아리 부원하고만 대화한다.
+ * BetonQuest 는 취소된 클릭을 무시하므로, 대화가 열리기 전에 여기서 막는다.
+ */
+public class ClubNpcListener implements Listener {
+
+    private final SchoolQuests quests;
+
+    public ClubNpcListener(SchoolQuests quests) {
+        this.quests = quests;
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onClick(NPCRightClickEvent event) {
+        Object key = event.getNPC().data().get(NpcManager.DATA_KEY);
+        if (key == null) return;
+        String club = quests.clubOf(String.valueOf(key));
+        if (club == null || club.equals(FestivalGame.club(event.getClicker()))) return;
+        event.setCancelled(true);
+        quests.brushOff(event.getClicker(), String.valueOf(key), club);
+    }
+}

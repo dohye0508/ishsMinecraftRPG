@@ -50,7 +50,7 @@ npcs:
     conversation: principal
 
   vice_principal:
-    name: "&e교감선생님"
+    name: "&e교감선생님 이창봉"
     skin-texture: "ewogICJ0aW1lc3RhbXAiIDogMTc5NzgyMDQwMjk0NiwKICAicHJvZmlsZUlkIiA6ICJkMjU0ZjQxMDkyNTE0NTdlYmU5NGM5NDQ2ZmIzZTc3YyIsCiAgInByb2ZpbGVOYW1lIiA6ICJUcmFzaEFwcCIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS8zMTZjYzA1YzRiMmY3MDAyZmNjY2ViZDMwMDBlOTMzMjhkYTczOTA1ZjE1ZGQ3ZGMwMWJhOWRkNWEwN2Q0Nzc5IgogICAgfQogIH0KfQ=="
     skin-signature: "EKkCK1qmlfpjmdBiE/J/s5x434DQaxKvARB17Vr+JRg+hxGi3dTG98AdSGfiFaAdwqr/kSqyuUkjZdBxC3ZZLGEfdJvgm2jabIfqLh8VkNk+BaYkFcnVKQYwpk825o8EBKA8EK5g9c0tRq+sSjLD+RdVVh2J5Bjap80EUFJ63Y5jFwFUhAmZaYcQi2cA0M6JDdEjblbdYzvkw789OnDrIS6j5MyzkFJGxsRc1zyS6lKu72n54bLpyqE/yqcZ9cO39mvaO6QGLwu7obxUa4zhuVr4rpA1/43TJBw4bqPWBTWazgnNnjau/DkmP/CkSiboGFlbF6FbW48AECMtIcTMkwPm4x/rksPVR1y7VRs1nAdTK+UhuyGCGO1eEKeQ184q+CAFm8Sn4B1GRAcOorVvKWzb03FhZv6IR5n5dHBEj1OtGjPSFARFTXx6PDAkOP1dX2zjoECkW7uqrcgUuthy9eyyGx74nTImnco2ZfNd2fkdbfzt1uIVHTLazCkbmXSEMqRqQGqs6z+NbSf8PoMSmw9u8GDeFo5+IkIvkdCk1JwImg8npsMRgOEVghATycq8fYB7vaGPy0ZBxLzcA2150oDOIo8F4qlExhI4hXjtAIg+UWfii7X7DnaMH5rstjy+SRMr6e7ACvTZp6ITeqOdhd1gSf/ZPSvQWiQryfMgIxo="
     model: vice_principal
@@ -59,7 +59,7 @@ npcs:
     conversation: vice_principal
 
   incheon_science_cat:
-    name: "&0인천과학고양이"
+    name: "&0인곽 냥이"
     type: CAT
     variant: BRITISH_SHORTHAIR
     location: {x: 305.5, y: -34, z: 131.5, yaw: 0}  # 본관 1층 중정
@@ -73,59 +73,11 @@ npcs:
     location: {x: 258.5, y: -34, z: 133.5, yaw: 90}  # 본관 1층 지혜의샘 (도서관). 옆 독서대는 festival.yml 의 library
     conversation: festival_librarian
 
-  win_judge:
-    name: "&cWIN의 검정"
-    location: {x: 315.5, y: -34, z: 111.5, yaw: 0}  # 본관 1층 무한상상실
-    look-at-player: true
-    conversation: win_judge
-
-  quasar_observer:
-    name: "&5QUASAR 관측부원"
-    location: {x: 286.5, y: -29, z: 110.5, yaw: 90}  # 본관 2층 지구과학실험실Ⅰ
-    look-at-player: true
-    conversation: quasar_observer
-
-  tnt_analyst:
-    name: "&eTNT 녹물 분석가"
-    location: {x: 323.5, y: -34, z: 109.5, yaw: 0}  # 본관 1층 전자현미경실
-    look-at-player: true
-    conversation: tnt_analyst
-
-  plu_junk:
-    name: "&7고물상 주인"
-    location: {x: 328.5, y: -34, z: 109.5, yaw: 0}  # 본관 1층 공작실
-    look-at-player: true
-    conversation: plu_junk
-
-  logic_dealer:
-    name: "&bLOGIC 로지노 딜러"
-    location: {x: 274.5, y: -34, z: 109.5, yaw: 270}  # 본관 1층 수학실 (필즈실)
-    look-at-player: true
-    conversation: logic_dealer
-
-  lottol_teacher:
-    name: "&a은퇴한 선생님"
-    location: {x: 321.5, y: -34, z: 126.5, yaw: 90}  # 본관 1층 북카페
-    look-at-player: true
-    conversation: lottol_teacher
-
-  lee_changbong:
-    name: "&6이창봉 선생님"
-    location: {x: 292.5, y: -29, z: 145.5, yaw: 180}  # 본관 2층 1학년교무실. festival-quests.yml 의 lure 와 함께 옮깁니다
-    look-at-player: true
-    conversation: lee_changbong
-
   kim_gyuwon:
     name: "&6학생회장 김규원"
     location: {x: 309.5, y: -34, z: 109.5, yaw: 90}  # 본관 1층 운영위원회실
     look-at-player: true
     conversation: kim_gyuwon
-
-  park_yeonggyo:
-    name: "&6박영교 선생님"
-    location: {x: 312.5, y: -34, z: 164.5, yaw: 180}
-    look-at-player: true
-    conversation: park_yeonggyo
 
   park_yeonggwon:
     name: "&6왕사감 박영권"
@@ -145,27 +97,164 @@ npcs:
     look-at-player: true
     conversation: park_jihye
 
-  # 학교 특수 자원 NPC. 생태연못 지킴이와 박영교 선생님은 연못을 지은 뒤 옮깁니다. (/엔피씨 이동 [키])
-  ramen_senior:
-    name: "&f야자실 라면 선배"
+  jo_hanbi:
+    name: "&cWIN 조한비"
+    location: {x: 315.5, y: -34, z: 111.5, yaw: 0}  # 본관 1층 무한상상실
+    look-at-player: true
+    conversation: jo_hanbi
+
+  jeong_taeung:
+    name: "&cWIN 정태웅"
+    location: {x: 312.5, y: -34, z: 107.5, yaw: 0}  # 본관 1층 무한상상실
+    look-at-player: true
+    conversation: jeong_taeung
+
+  jeon_songhyeon:
+    name: "&cWIN 전송현"
+    location: {x: 319.5, y: -34, z: 110.5, yaw: 90}  # 본관 1층 무한상상실
+    look-at-player: true
+    conversation: jeon_songhyeon
+
+  an_ukhyeon:
+    name: "&7PLU 짱 안욱현"
+    location: {x: 328.5, y: -34, z: 109.5, yaw: 0}  # 본관 1층 공작실
+    look-at-player: true
+    conversation: an_ukhyeon
+
+  lee_doyun:
+    name: "&7PLU 이도윤"
+    location: {x: 327.5, y: -34, z: 111.5, yaw: 0}  # 본관 1층 공작실
+    look-at-player: true
+    conversation: lee_doyun
+
+  kim_gyeongmin:
+    name: "&a김경민 선생님"
+    location: {x: 321.5, y: -34, z: 126.5, yaw: 90}  # 본관 1층 북카페
+    look-at-player: true
+    conversation: kim_gyeongmin
+
+  lee_minhyeong:
+    name: "&aLOTTOL 짱 이민형"
+    location: {x: 285.5, y: -19, z: 77.5, yaw: 0}  # 실험동 3층 생물실험실
+    look-at-player: true
+    conversation: lee_minhyeong
+
+  baek_jihun:
+    name: "&5QUASAR 짱 백지훈"
+    location: {x: 286.5, y: -29, z: 110.5, yaw: 90}  # 본관 2층 지구과학실험실Ⅰ
+    look-at-player: true
+    conversation: baek_jihun
+
+  jeong_doyun:
+    name: "&5QUASAR 부짱 정도윤"
+    location: {x: 281.5, y: -29, z: 107.5, yaw: 0}  # 본관 2층 지구과학실험실Ⅰ
+    look-at-player: true
+    conversation: jeong_doyun
+
+  kim_seungchan:
+    name: "&eTNT 김승찬"
+    location: {x: 323.5, y: -34, z: 109.5, yaw: 0}  # 본관 1층 전자현미경실
+    look-at-player: true
+    conversation: kim_seungchan
+
+  won_dagyeong:
+    name: "&eTNT 원다경"
+    location: {x: 325.5, y: -34, z: 106.5, yaw: 0}  # 본관 1층 전자현미경실
+    look-at-player: true
+    conversation: won_dagyeong
+
+  bae_yun:
+    name: "&bLOGIC 짱 배윤"
+    location: {x: 274.5, y: -34, z: 109.5, yaw: 270}  # 본관 1층 수학실 (필즈실)
+    look-at-player: true
+    conversation: bae_yun
+
+  kim_ilgyu:
+    name: "&b김일규 선생님"
+    location: {x: 291.5, y: -34, z: 107.5, yaw: 0}  # 본관 1층 수학실 (아벨실)
+    look-at-player: true
+    conversation: kim_ilgyu
+
+  ramen_student:
+    name: "&f라면이 먹고 싶은 학생"
     location: {x: 316.5, y: -18, z: 112.5, yaw: 0}  # 본관 4층 면학실
     look-at-player: true
-    conversation: ramen_senior
+    conversation: ramen_student
 
-  pond_keeper:
-    name: "&2생태연못 지킴이"
-    location: {x: 298.5, y: -34, z: 168.5, yaw: 180}
+  monkey:
+    name: "&f원숭이"
+    location: {x: 301.5, y: -29, z: 141.5, yaw: 0}  # 본관 2층 1-4 교실
     look-at-player: true
-    conversation: pond_keeper
+    conversation: monkey
 
-  lab_assistant:
-    name: "&b화학실 조교"
-    location: {x: 245.5, y: -29, z: 80.5, yaw: 90}  # 실험동 1층 화학실험실
+  student_1:
+    name: "&f학생 1"
+    location: {x: 327.5, y: -29, z: 142.5, yaw: 0}  # 본관 2층 1-1 교실
     look-at-player: true
-    conversation: lab_assistant
+    conversation: student_1
 
-  cafeteria_cook:
-    name: "&6급식실 조리사님"
-    location: {x: 405.5, y: -25, z: 114.5, yaw: 90}  # 식당 배식대
+  student_2:
+    name: "&f학생 2"
+    location: {x: 317.5, y: -29, z: 142.5, yaw: 0}  # 본관 2층 1-2 교실
     look-at-player: true
-    conversation: cafeteria_cook
+    conversation: student_2
+
+  student_3:
+    name: "&f학생 3"
+    location: {x: 307.5, y: -29, z: 142.5, yaw: 0}  # 본관 2층 1-3 교실
+    look-at-player: true
+    conversation: student_3
+
+  student_4:
+    name: "&f학생 4"
+    location: {x: 327.5, y: -24, z: 142.5, yaw: 0}  # 본관 3층 2-1 교실
+    look-at-player: true
+    conversation: student_4
+
+  student_5:
+    name: "&f학생 5"
+    location: {x: 317.5, y: -24, z: 142.5, yaw: 0}  # 본관 3층 2-2 교실
+    look-at-player: true
+    conversation: student_5
+
+  wet_student:
+    name: "&f축축한 학생"
+    location: {x: 363.5, y: -28, z: 59.5, yaw: 0}  # 기숙사 앞 정원
+    look-at-player: true
+    conversation: wet_student
+
+  park_serin:
+    name: "&fTNT 짱 박세린"
+    location: {x: 298.5, y: -34, z: 168.5, yaw: 180}  # 최초 스폰 앞 (연못을 지으면 옮김)
+    look-at-player: true
+    conversation: park_serin
+
+  rne_student:
+    name: "&f어떤 알앤이의 학생"
+    location: {x: 165.5, y: -34, z: 82.5, yaw: 0}  # 신관 3층 과제연구A
+    look-at-player: true
+    conversation: rne_student
+
+  lee_junwoo:
+    name: "&f이준우"
+    location: {x: 405.5, y: -25, z: 114.5, yaw: 90}  # 식당
+    look-at-player: true
+    conversation: lee_junwoo
+
+  park_chaewon:
+    name: "&f박채원"
+    location: {x: 324.5, y: -19, z: 134.5, yaw: 0}  # 본관 4층 노트북실
+    look-at-player: true
+    conversation: park_chaewon
+
+  jo_yongeun:
+    name: "&f조용은"
+    location: {x: 160.5, y: -29, z: 94.5, yaw: 0}  # 신관 4층 체육관
+    look-at-player: true
+    conversation: jo_yongeun
+
+  park_yunho:
+    name: "&f과외로 돈 맛을 알아버린 10년생 32기 전교 1등 고대 의대 박윤호"
+    location: {x: 177.5, y: -39, z: 99.5, yaw: 0}  # 신관 2층 3-1 교실
+    look-at-player: true
+    conversation: park_yunho

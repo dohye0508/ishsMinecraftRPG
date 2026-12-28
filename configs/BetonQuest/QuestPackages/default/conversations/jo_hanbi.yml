@@ -1,0 +1,13 @@
+conversations:
+  jo_hanbi:
+    quester: "WIN 조한비"
+    # 처음 한 번은 start 의 한마디만 하고, 그 뒤로는 상인처럼 바로 거래 창(trade)을 엽니다.
+    first: trade,start
+    NPC_options:
+      trade:
+        text: "&c[WIN 조한비]&f 조각이 더 필요해?"
+        conditions: met_jo_hanbi
+        actions: festival_jo_hanbi
+      start:
+        text: "&c[WIN 조한비]&f JO BLACK"
+        actions: meet_jo_hanbi

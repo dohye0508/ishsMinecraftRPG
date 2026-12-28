@@ -1,0 +1,25 @@
+conversations:
+  ramen_student:
+    quester: "라면이 먹고 싶은 학생"
+    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 바로 거래 창을 엽니다.
+    first: trade,start
+    NPC_options:
+      trade:
+        text: "&f[라면이 먹고 싶은 학생]&f 라면 봉지랑 물 양동이 구했어?"
+        conditions: met_ramen_student
+        actions: festival_ramen_student
+      start:
+        text: "&f[라면이 먹고 싶은 학생]&f 아... 라면 먹고 싶다. 교감 선생님도 라면 냄새는 못 참으신다던데. 1-4 교실 원숭이가 라면 봉지를 숨겨 놨대. 물 양동이까지 가져오면 내가 끓여 줄게!"
+        pointers: festival_ask,end_ok
+      q_end:
+        text: "&7[시스템]&f 대화가 종료되었습니다."
+      festival_offer:
+        text: "필요한 재료를 채팅에 적어 드려요. 다 모아서 다시 말을 걸고, 그림을 누르면 보상을 받아요."
+        actions: meet_ramen_student,festival_ramen_student
+    player_options:
+      festival_ask:
+        text: "[의뢰 보기]"
+        pointers: festival_offer
+      end_ok:
+        text: "[대화를 마친다]"
+        pointers: q_end

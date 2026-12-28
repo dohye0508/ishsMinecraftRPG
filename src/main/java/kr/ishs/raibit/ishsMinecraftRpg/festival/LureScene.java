@@ -63,7 +63,7 @@ final class LureScene {
     }
 
     private static String key(String team, SchoolQuests.Offer offer) {
-        return team + "/" + offer.result();
+        return team + "/" + offer.id();
     }
 
     boolean active(String team, SchoolQuests.Offer offer) {

@@ -15,11 +15,13 @@ import kr.ishs.raibit.ishsMinecraftRpg.listener.StatListener;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcManager;
+import kr.ishs.raibit.ishsMinecraftRpg.npc.ClubNpcListener;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcStartupListener;
 import kr.ishs.raibit.ishsMinecraftRpg.pack.ItemPacks;
 import kr.ishs.raibit.ishsMinecraftRpg.pack.PackServer;
 import kr.ishs.raibit.ishsMinecraftRpg.plan.FloorMap;
 import kr.ishs.raibit.ishsMinecraftRpg.plan.FloorPlans;
+import kr.ishs.raibit.ishsMinecraftRpg.plan.WorldBoard;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingBoard;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingConfig;
@@ -61,6 +63,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
     private FestivalGame festival;
     private ItemPacks itemPacks;
     private FloorMap floorMap;
+    private WorldBoard worldBoard;
 
     public FestivalGame festival() { return festival; }
 
@@ -141,8 +144,11 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         floorMap = new FloorMap(this, packServer); // 학교 지도 (실 안내도)
         getServer().getPluginManager().registerEvents(floorMap, this);
         floorMap.start();
+        worldBoard = new WorldBoard(this); // 스폰 앞 전체 지도 게시판
+        worldBoard.refresh(loadYaml("plans.yml").getConfigurationSection("board"), this::openDataFile);
         getServer().getPluginManager().registerEvents(new StatListener(playerManager, statManager), this);
         getServer().getPluginManager().registerEvents(new ClubListener(), this);
+        getServer().getPluginManager().registerEvents(new kr.ishs.raibit.ishsMinecraftRpg.gui.MenuPick(), this);
         // 스킬 리스너는 RpgListener(PvP 규칙) 다음에 등록해야 같은 priority 에서 PvP 규칙이 먼저 적용된다
         getServer().getPluginManager().registerEvents(new SkillListener(skillService), this);
         for (org.bukkit.event.Listener l : skillService.registry().listeners()) {
@@ -195,6 +201,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         npcManager = new NpcManager(this);
         if (getServer().getPluginManager().getPlugin("Citizens") != null) {
             getServer().getPluginManager().registerEvents(new NpcStartupListener(this), this);
+            getServer().getPluginManager().registerEvents(new ClubNpcListener(festival.quests), this);
         }
 
         getLogger().info("ISHSMinecraftRpg 활성화 완료 (동아리 " + ClubConfig.all().size()
@@ -250,6 +257,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         QuestCommand.loadQuestNames(getConfig());
         reloadContent();
         if (floorMap != null) floorMap.reload();
+        if (worldBoard != null) worldBoard.refresh(loadYaml("plans.yml").getConfigurationSection("board"), this::openDataFile);
     }
 
     /** npcs.yml 을 다시 읽어 게임 안 NPC 를 그 내용대로 만들고, 옮기고, 지웁니다. @return 반영된 NPC 수 (Citizens 가 없으면 -1) */
@@ -285,6 +293,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         if (skillService != null) skillService.shutdown();
         if (npcManager != null) npcManager.removeModels();
         if (floorMap != null) floorMap.shutdown();
+        if (worldBoard != null) worldBoard.remove();
         rankingBoard.remove();
         playerManager.saveAll();
         if (festival != null) {

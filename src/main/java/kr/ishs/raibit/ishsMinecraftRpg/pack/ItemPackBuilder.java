@@ -205,6 +205,7 @@ public final class ItemPackBuilder {
         return name == null ? "" : COLOR.matcher(name).replaceAll("").trim();
     }
 
+    /** Bedrock keeps each version part in 16 bits, and a client that gets a larger one drops the connection. */
     private static JsonArray bedrockVersion(Map<String, byte[]> files) {
         MessageDigest sha = sha1();
         files.forEach(
@@ -213,8 +214,9 @@ public final class ItemPackBuilder {
                     sha.update(bytes);
                 });
         byte[] h = sha.digest();
-        int patch = ((h[0] & 0x7f) << 16) | ((h[1] & 0xff) << 8) | (h[2] & 0xff);
-        return ints(1, 0, patch);
+        int minor = 1 + (((h[0] & 0x7f) << 8) | (h[1] & 0xff));
+        int patch = ((h[2] & 0xff) << 8) | (h[3] & 0xff);
+        return ints(1, minor, patch);
     }
 
     private static JsonArray ints(int... values) {

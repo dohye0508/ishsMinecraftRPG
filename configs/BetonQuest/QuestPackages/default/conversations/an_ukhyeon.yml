@@ -1,0 +1,25 @@
+conversations:
+  an_ukhyeon:
+    quester: "PLU 짱 안욱현"
+    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 바로 거래 창을 엽니다.
+    first: trade,start
+    NPC_options:
+      trade:
+        text: "&7[PLU 짱 안욱현]&f 다음 로켓도 쏴 볼까? 재료는?"
+        conditions: met_an_ukhyeon
+        actions: festival_an_ukhyeon
+      start:
+        text: "&7[PLU 짱 안욱현]&f 슈우... 웅... 털썩. 분명 로켓인데 자꾸 떨어져. 화약, 부싯돌, 철 주괴 하나씩만 있으면 이번엔 진짜 날아갈 거야."
+        pointers: festival_ask,end_ok
+      q_end:
+        text: "&7[시스템]&f 대화가 종료되었습니다."
+      festival_offer:
+        text: "필요한 재료를 채팅에 적어 드려요. 다 모아서 다시 말을 걸고, 그림을 누르면 보상을 받아요."
+        actions: meet_an_ukhyeon,festival_an_ukhyeon
+    player_options:
+      festival_ask:
+        text: "[의뢰 보기]"
+        pointers: festival_offer
+      end_ok:
+        text: "[대화를 마친다]"
+        pointers: q_end

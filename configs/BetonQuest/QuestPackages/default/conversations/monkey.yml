@@ -1,0 +1,25 @@
+conversations:
+  monkey:
+    quester: "원숭이"
+    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 바로 거래 창을 엽니다.
+    first: trade,start
+    NPC_options:
+      trade:
+        text: "&f[원숭이]&f 우끼? (사과 냄새를 맡는다)"
+        conditions: met_monkey
+        actions: festival_monkey
+      start:
+        text: "&f[원숭이]&f 우끼끼! (사과를 바라본다. 등 뒤에 라면 봉지를 숨기고 있다)"
+        pointers: festival_ask,end_ok
+      q_end:
+        text: "&7[시스템]&f 대화가 종료되었습니다."
+      festival_offer:
+        text: "필요한 재료를 채팅에 적어 드려요. 다 모아서 다시 말을 걸고, 그림을 누르면 보상을 받아요."
+        actions: meet_monkey,festival_monkey
+    player_options:
+      festival_ask:
+        text: "[의뢰 보기]"
+        pointers: festival_offer
+      end_ok:
+        text: "[대화를 마친다]"
+        pointers: q_end

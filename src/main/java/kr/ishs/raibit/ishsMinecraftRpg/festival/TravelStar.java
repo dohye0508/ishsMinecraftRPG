@@ -1,5 +1,6 @@
 package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
+import kr.ishs.raibit.ishsMinecraftRpg.gui.MenuPick;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
 import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
 
@@ -18,7 +19,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -89,14 +89,14 @@ public final class TravelStar implements Listener {
 
     private void open(Player p) {
         if (!game.playing(p)) return;
-        Inventory menu = PluginGui.create(PluginGui.Type.TRAVEL, 9, "어디로 갈까요?");
-        MENU.forEach((slot, trip) -> menu.setItem(slot, switch (trip) {
+        Inventory menu = PluginGui.create(PluginGui.Type.TRAVEL, 9, "갈 곳을 내 보관함으로 옮기세요");
+        MENU.forEach((slot, trip) -> menu.setItem(slot, MenuPick.tag(switch (trip) {
             case WILD -> icon(Material.IRON_PICKAXE, "백운산", NamedTextColor.GREEN, "자원 채집, 몬스터 사냥");
             case BASE -> game.destination(p, trip) == null
                     ? icon(Material.BARRIER, "동아리 거점", NamedTextColor.RED, "거점이 함락되어 갈 수 없습니다.")
                     : icon(Material.BEACON, "동아리 거점", NamedTextColor.GOLD, "우리 동아리의 섬");
             case SCHOOL -> icon(Material.BOOKSHELF, "학교", NamedTextColor.AQUA, "본관 앞");
-        }));
+        }, trip.name())));
         p.openInventory(menu);
     }
 
@@ -117,18 +117,15 @@ public final class TravelStar implements Listener {
     }
 
     @EventHandler
-    public void drag(InventoryDragEvent e) {
-        if (PluginGui.is(e, PluginGui.Type.TRAVEL)) e.setCancelled(true);
-    }
-
-    @EventHandler
     public void choose(InventoryClickEvent e) {
         if (!PluginGui.is(e, PluginGui.Type.TRAVEL)) return;
-        e.setCancelled(true);
-        FestivalGame.Trip trip = MENU.get(e.getRawSlot());
-        if (trip == null || !(e.isLeftClick() || e.isRightClick())) return;
+        // Lifting or swapping icons goes nowhere; moving one to the own inventory does.
+        String choice = MenuPick.handle(e);
+        if (choice == null) return;
+        FestivalGame.Trip trip = FestivalGame.Trip.valueOf(choice);
         Player p = (Player) e.getWhoClicked();
         Bukkit.getScheduler().runTask(game.plugin, () -> {
+            if (!PluginGui.hasOpen(p, PluginGui.Type.TRAVEL)) return;
             p.closeInventory();
             game.travel(p, trip);
         });

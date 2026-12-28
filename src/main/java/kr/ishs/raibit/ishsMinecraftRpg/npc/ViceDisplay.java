@@ -2,6 +2,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.npc;
 
 import com.destroystokyo.paper.profile.ProfileProperty;
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
+import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 import net.citizensnpcs.api.npc.NPC;
 import net.citizensnpcs.util.NMS;
 import org.bukkit.Bukkit;
@@ -27,6 +28,7 @@ import static kr.ishs.raibit.ishsMinecraftRpg.npc.ViceModel.UNIT;
 /**
  * 교감선생님 NPC 위에 여섯 개의 서명된 머리 큐브를 띄우는 실행 모형.
  * 원래 Citizens NPC 는 투명하게만 만들어 클릭과 대화는 그대로 둔다.
+ * 베드락에는 큐브(ItemDisplay)가 나오지 않으므로, 베드락 플레이어에게만 원래 몸이 보이게 한다.
  */
 final class ViceDisplay {
     private final NPC npc;
@@ -34,6 +36,7 @@ final class ViceDisplay {
     private final List<ItemDisplay> displays = new ArrayList<>();
     private Entity hidden;
     private final BukkitTask task;
+    private int ticks;
 
     ViceDisplay(IshsMinecraftRpg plugin, NPC npc, NpcConfig.Npc def) {
         this.npc = npc;
@@ -94,6 +97,13 @@ final class ViceDisplay {
         // 모형을 전부 만든 뒤에만 원래 몸을 감춘다. 클릭·대화는 기존 Citizens NPC가 처리한다.
         hidden = entity;
         if (!entity.isInvisible()) entity.setInvisible(true);
+        if (ticks++ % 5 == 0) showToBedrock(entity); // 0.5초마다. 다가오거나 다시 접속한 사람에게도 곧 보인다
+    }
+
+    private static void showToBedrock(Entity entity) {
+        for (Player viewer : entity.getTrackedBy()) {
+            if (BedrockSupport.typeOf(viewer).isBedrockFamily()) VisibleBody.send(viewer, entity);
+        }
     }
 
     private static ItemDisplay spawn(Location at, ViceModel.Part p, boolean head) {

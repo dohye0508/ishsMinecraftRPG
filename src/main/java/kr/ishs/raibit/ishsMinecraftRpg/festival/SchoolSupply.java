@@ -22,11 +22,16 @@ public final class SchoolSupply {
      * @param teamCooldownSeconds seconds a team waits after completing it before the next completion
      * @param perTeam completions allowed for one team in one round
      * @param perPlayer completions allowed for one player in one round
+     * @param perMatch completions allowed for everyone together in one round
      */
-    public record Limit(int opensAtMinute, int teamCooldownSeconds, int perTeam, int perPlayer) {
+    public record Limit(int opensAtMinute, int teamCooldownSeconds, int perTeam, int perPlayer, int perMatch) {
         public static final Limit NONE = new Limit(0, 0, 0, 0);
         private static final Set<String> KEYS =
-                Set.of("opens-at-minute", "team-cooldown-seconds", "per-team", "per-player");
+                Set.of("opens-at-minute", "team-cooldown-seconds", "per-team", "per-player", "per-match");
+
+        public Limit(int opensAtMinute, int teamCooldownSeconds, int perTeam, int perPlayer) {
+            this(opensAtMinute, teamCooldownSeconds, perTeam, perPlayer, 0);
+        }
 
         public boolean none() {
             return equals(NONE);
@@ -54,7 +59,8 @@ public final class SchoolSupply {
                     SiegeAbility.whole(s, "opens-at-minute", 0, 24 * 60, at),
                     SiegeAbility.whole(s, "team-cooldown-seconds", 0, 3600, at),
                     SiegeAbility.whole(s, "per-team", 0, 10_000, at),
-                    SiegeAbility.whole(s, "per-player", 0, 10_000, at));
+                    SiegeAbility.whole(s, "per-player", 0, 10_000, at),
+                    SiegeAbility.whole(s, "per-match", 0, 10_000, at));
         }
     }
 
@@ -64,6 +70,8 @@ public final class SchoolSupply {
         NOT_OPEN,
         /** The team completed it recently; {@code waitMillis} until the next one. */
         TEAM_COOLDOWN,
+        /** Everyone together used all of this round's {@code perMatch}. */
+        MATCH_CAP,
         /** The team used all of this round's {@code perTeam}. */
         TEAM_CAP,
         /** The player used all of this round's {@code perPlayer}. */
@@ -187,6 +195,11 @@ public final class SchoolSupply {
         return teamCount.getOrDefault(team, Map.of()).getOrDefault(quest, 0);
     }
 
+    /** Completions of {@code quest} by every team together. */
+    public int matchUsed(String quest) {
+        return teamCount.values().stream().mapToInt(quests -> quests.getOrDefault(quest, 0)).sum();
+    }
+
     public int playerUsed(UUID player, String quest) {
         return playerCount.getOrDefault(player, Map.of()).getOrDefault(quest, 0);
     }
@@ -213,6 +226,9 @@ public final class SchoolSupply {
     /** Whether {@code player} of {@code team} may complete {@code quest} at {@code now}. */
     public Check check(String quest, Limit limit, String team, UUID player, long now) {
         int teamUsed = teamUsed(team, quest), playerUsed = playerUsed(player, quest);
+        // First, so nobody waits for an opening time or a cooldown on something already gone.
+        if (limit.perMatch() > 0 && matchUsed(quest) >= limit.perMatch())
+            return new Check(Block.MATCH_CAP, 0, teamUsed, playerUsed);
         if (limit.opensAtMinute() > 0) {
             long opens = startedAt + limit.opensAtMinute() * 60_000L;
             if (startedAt <= 0) return new Check(Block.NOT_OPEN, limit.opensAtMinute() * 60_000L, teamUsed, playerUsed);
