@@ -227,16 +227,16 @@ quests:
     npc: student_5
     story: "삼주체 회의 안건에 서명해 줄게."
     cost: {}
-  # ---- 박영참도 = 박영권의 호스 + 박영교의 연못 ----
+  # ---- 박영참도 = 왕사감의 호스 + 박영교의 연못물 ----
   legend_park:
     npc: festival_librarian
-    story: "호스와 연못, 두 조각을 사서에게 건네세요."
+    story: "호스와 연못물, 두 조각을 사서에게 건네세요."
     cost: {hose_shard: 1, pond_shard: 1}
     limit: {opens-at-minute: 20, per-match: 1}
   hose_shard:
     npc: park_yeonggwon
     title: "아니 아침마다 계속 물을 뿌려..."
-    story: "왕사감 선생님의 물 호스를 망가뜨리세요."
+    story: "왕사감은 왕이라 호스도 누가 가져다줘야 해. 그때 고장난 호스를 준다면 어떻게 될까?"
     cost: {broken_hose: 1}
     giver: wet_student
   broken_hose:
@@ -246,7 +246,7 @@ quests:
   pond_shard:
     npc: park_serin
     title: "저 물을 떠오라고요?"
-    story: "TNT 짱 '박세린'이 연못물을 뜰 수 있도록 도와주세요. 물을 담을 유리병과 젖어도 되는 가죽 신발이 필요합니다."
+    story: "박영교 선생님의 막강한 권력 앞에 굴복했어... 연못에 들어가 수질검사를 해야 해. 야생에서 유리병과 가죽 장화를 구해다 줘."
     cost: {GLASS_BOTTLE: 1, LEATHER_BOOTS: 1}
   # ---- 지혜지혜이야~ = 안지혜이야 + 박지혜이야 (지혜의 샘 비밀을 알아낸 사람에게만 보임) ----
   legend_wisdom:

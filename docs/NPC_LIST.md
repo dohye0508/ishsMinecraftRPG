@@ -11,7 +11,7 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 | `incheon_science_cat` | 인곽 냥이 (고양이 모습) | 본관 1층 중정 | `conversations/incheon_science_cat.yml` | **WIN 전용.** 깡통 |
 | `festival_librarian` | 지혜의 샘 사서 | 본관 1층 지혜의샘 (도서관) | `conversations/festival_librarian.yml` | 전설 조각 둘을 합쳐 줌 (전설마다 한 경기에 하나) |
 | `kim_gyuwon` | 학생회장 김규원 | 본관 1층 운영위원회실 | `conversations/kim_gyuwon.yml` | 이봉창도 창이다 |
-| `park_yeonggwon` | 왕사감 박영권 | 기숙사 앞 정원 | `conversations/park_yeonggwon.yml` | 박영권의 호스 |
+| `park_yeonggwon` | 왕사감 박영권 | 기숙사 앞 정원 | `conversations/park_yeonggwon.yml` | 왕사감의 호스 |
 | `ahn_jihye` | 안지혜 선생님 | 실험동 3층 생물연구실 | `conversations/ahn_jihye.yml` | 안지혜이야 |
 | `park_jihye` | 박지혜 선생님 | 본관 1층 역사관 | `conversations/park_jihye.yml` | 박지혜이야 |
 | `jo_hanbi` | WIN 조한비 | 본관 1층 무한상상실 | `conversations/jo_hanbi.yml` | **WIN 전용 상인.** 조한비의 조각 |
@@ -34,8 +34,8 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 | `student_3` | 학생 3 | 본관 2층 1-3 교실 | `conversations/student_3.yml` | 학생 3의 서명 |
 | `student_4` | 학생 4 | 본관 3층 2-1 교실 | `conversations/student_4.yml` | 학생 4의 서명 |
 | `student_5` | 학생 5 | 본관 3층 2-2 교실 | `conversations/student_5.yml` | 학생 5의 서명 |
-| `wet_student` | 축축한 학생 | 기숙사 앞 정원 | `conversations/wet_student.yml` | 의뢰 안내: 박영권의 호스, 고장난 호스 |
-| `park_serin` | TNT 짱 박세린 | 최초 스폰 앞 (연못을 지으면 옮김) | `conversations/park_serin.yml` | 박영교의 연못 |
+| `wet_student` | 축축한 학생 | 기숙사 앞 정원 | `conversations/wet_student.yml` | 의뢰 안내: 왕사감의 호스, 고장난 호스 |
+| `park_serin` | TNT 짱 박세린 | 최초 스폰 앞 (연못을 지으면 옮김) | `conversations/park_serin.yml` | 박영교의 연못물 |
 | `rne_student` | 어떤 알앤이의 학생 | 신관 3층 과제연구A | `conversations/rne_student.yml` | 의뢰 안내: 안지혜이야 |
 | `lee_junwoo` | 이준우 | 식당 | `conversations/lee_junwoo.yml` | 이준우의 반성문 |
 | `park_chaewon` | 박채원 | 본관 4층 노트북실 | `conversations/park_chaewon.yml` | 박채원의 반성문 |

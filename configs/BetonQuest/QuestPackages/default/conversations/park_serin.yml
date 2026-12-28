@@ -5,11 +5,11 @@ conversations:
     first: trade,start
     NPC_options:
       trade:
-        text: "&f[TNT 짱 박세린]&f 연못물 더 필요해요? 유리병이랑 가죽 신발 주세요."
+        text: "&f[TNT 짱 박세린]&f 연못물 더 필요해? 유리병이랑 가죽 신발 줘."
         conditions: met_park_serin
         pointers: festival_open
       start:
-        text: "&f[TNT 짱 박세린]&f 저 물을 떠오라고요? 유리병도 없고, 신발도 다 젖을 텐데... 유리병이랑 가죽 신발만 있으면 떠 올게요."
+        text: "&f[TNT 짱 박세린]&f 자..! 이제 너는 연못에 들어가서 수질검사를 하면 돼! ...라고 박영교 선생님이 그러셨어. 엄마가 옷 더러워진다고 싫어하실텐데.. 유리병이랑 가죽 신발만 있으면 들어갈게."
         pointers: festival_ask,end_ok
       q_end:
         text: "&7[시스템]&f 대화가 종료되었습니다."

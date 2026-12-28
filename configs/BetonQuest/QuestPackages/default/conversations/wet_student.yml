@@ -9,7 +9,7 @@ conversations:
         conditions: met_wet_student
         pointers: festival_open
       start:
-        text: "&f[축축한 학생]&f 아니, 아침마다 계속 물을 뿌려... 왕사감 선생님 호스 좀 어떻게 해 줘. 자갈이랑 흙을 가져오면 호스를 막아 놓을게."
+        text: "&f[축축한 학생]&f 으으 빨리 나가자!! 뭐야..? 저기 맨날 호스로 물주고있어.. 자갈이랑 흙을 가져오면 호스를 막아 놓을게."
         pointers: festival_ask,end_ok
       q_end:
         text: "&7[시스템]&f 대화가 종료되었습니다."
