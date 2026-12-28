@@ -13,6 +13,7 @@ import java.util.List;
 
 /**
  * /인증      - 인증 재시작 (이미 인증된 경우 정보 표시)
+ * /인증 해제 - 다음 접속부터 자동 로그인 해제
  * /인증정보  - 본인의 리로스쿨 정보 확인
  * /인증목록  - (OP 전용) 현재 접속자 인증 현황
  * 문구는 messages.yml 의 auth 항목에서 온다.
@@ -48,6 +49,10 @@ public class AuthCommand implements CommandExecutor, TabCompleter {
 
     private void handleAuthCmd(Player player, String[] args) {
         if (authManager.isAuthenticated(player)) {
+            if (args.length == 1 && args[0].equals("해제")) {
+                Messages.send(player, authManager.forgetLogin(player) ? "auth.forgotten" : "auth.no-saved-login");
+                return;
+            }
             PlayerAuthData data = authManager.getAuthData(player);
             if (data != null) {
                 Messages.send(player, "auth.already");
@@ -110,6 +115,9 @@ public class AuthCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (command.getName().equals("인증") && args.length == 1 && "해제".startsWith(args[0])) {
+            return List.of("해제");
+        }
         return Collections.emptyList();
     }
 }
