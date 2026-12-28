@@ -36,6 +36,7 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 | `student_5` | 학생 5 | 본관 3층 2-2 교실 | `conversations/student_5.yml` | 학생 5의 서명 |
 | `wet_student` | 축축한 학생 | 기숙사 앞 정원 | `conversations/wet_student.yml` | 의뢰 안내: 왕사감의 호스, 고장난 호스 |
 | `park_serin` | TNT 짱 박세린 | 최초 스폰 앞 (연못을 지으면 옮김) | `conversations/park_serin.yml` | 박영교의 연못물 |
+| `park_yeonggyo` | 박영교 선생님 | 실험동 1층 화학세미나실 | `conversations/park_yeonggyo.yml` | 박세린을 안내 |
 | `rne_student` | 어떤 알앤이의 학생 | 신관 3층 과제연구A | `conversations/rne_student.yml` | 의뢰 안내: 안지혜이야 |
 | `lee_junwoo` | 이준우 | 식당 | `conversations/lee_junwoo.yml` | 이준우의 반성문 |
 | `park_chaewon` | 박채원 | 본관 4층 노트북실 | `conversations/park_chaewon.yml` | 박채원의 반성문 |
@@ -58,7 +59,7 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 
 ## 삭제된 NPC
 
-특수·전설 아이템 기획집을 반영하면서 동아리 담당 NPC 6명(WIN의 검정, QUASAR 관측부원, TNT 녹물 분석가, 고물상 주인, LOGIC 로지노 딜러, 은퇴한 선생님)과 이창봉 선생님, 박영교 선생님, 야자실 라면 선배, 생태연못 지킴이, 화학실 조교, 급식실 조리사님을 새 인물로 바꿨습니다. 이창봉 선생님은 교감선생님과 한 사람이 되었습니다.
+특수·전설 아이템 기획집을 반영하면서 동아리 담당 NPC 6명(WIN의 검정, QUASAR 관측부원, TNT 녹물 분석가, 고물상 주인, LOGIC 로지노 딜러, 은퇴한 선생님)과 이창봉 선생님, 야자실 라면 선배, 생태연못 지킴이, 화학실 조교, 급식실 조리사님을 새 인물로 바꿨습니다. 이창봉 선생님은 교감선생님과 한 사람이 되었습니다.
 서버에 남은 옛 대화 파일은 `배포.bat`이 백업 폴더로 옮깁니다. (`configs/sync.ps1`의 `$retired`)
 
 행정실장, 7개 동아리 짱·부짱 14명, 1·2학년 사감쌤의 NPC와 대화 파일은 삭제되었습니다. 필요하면 Git 기록(`conversations/` 폴더)에서 복원합니다.

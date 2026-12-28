@@ -229,6 +229,12 @@ npcs:
     look-at-player: true
     conversation: park_serin
 
+  park_yeonggyo:
+    name: "&6박영교 선생님"
+    location: {x: 267.5, y: -29, z: 80.5, yaw: 90}  # 실험동 1층 화학세미나실
+    look-at-player: true
+    conversation: park_yeonggyo
+
   rne_student:
     name: "&f어떤 알앤이의 학생"
     location: {x: 165.5, y: -34, z: 82.5, yaw: 0}  # 신관 3층 과제연구A

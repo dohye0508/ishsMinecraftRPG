@@ -1,0 +1,20 @@
+conversations:
+  park_yeonggyo:
+    quester: "박영교 선생님"
+    first: start
+    NPC_options:
+      start:
+        text: "&6[박영교 선생님]&f 1. 연못에 들어가 수질검사를 하면 2. 먹꺼리를 제공할게요"
+        pointers: hint_ask,end_ok
+      hint:
+        text: "&6[박영교 선생님]&f 뭐? 엄마가? 엄・・・ 그 일은 TNT 짱 박세린에게 맡겼다. 학교 앞 연못 자리에 있는 박세린을 찾아가라."
+        pointers: end_ok
+      q_end:
+        text: "&7[시스템]&f 대화가 종료되었습니다."
+    player_options:
+      hint_ask:
+        text: "[엄마가 옷 더러워진다고 싫어하실텐데..]"
+        pointers: hint
+      end_ok:
+        text: "[대화를 마친다]"
+        pointers: q_end
