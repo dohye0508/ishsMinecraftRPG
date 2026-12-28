@@ -14,7 +14,7 @@ commands:
     aliases: [help, ?]
   인증:
     description: 리로스쿨 인증을 시작하거나 인증 정보를 확인합니다.
-    usage: /인증
+    usage: /인증 [해제]
   인증정보:
     description: 나의 리로스쿨 인증 정보를 확인합니다.
     usage: /인증정보

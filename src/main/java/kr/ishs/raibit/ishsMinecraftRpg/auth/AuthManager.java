@@ -39,6 +39,8 @@ public class AuthManager {
         FAILED            // 인증 실패 (재시도 가능)
     }
 
+    private enum LoginSource { RIRO, REMEMBERED, TEST, EDUCATION }
+
     private final IshsMinecraftRpg plugin;
     private final RiroSchoolAuth riroAuth;
 
@@ -62,12 +64,14 @@ public class AuthManager {
 
     private final NamespacedKey returnWorld;
     private final NamespacedKey returnPosition;
+    private final NamespacedKey rememberedLogin;
 
     public AuthManager(IshsMinecraftRpg plugin) {
         this.plugin = plugin;
         this.riroAuth = new RiroSchoolAuth(plugin.getLogger());
         returnWorld = new NamespacedKey(plugin, "auth_return_world");
         returnPosition = new NamespacedKey(plugin, "auth_return_position");
+        rememberedLogin = new NamespacedKey(plugin, "riro_login_v1");
     }
 
     /** § 색상 코드가 들어 있는 문구를 채팅/퇴장 화면용 Component 로 바꿉니다. */
@@ -99,9 +103,22 @@ public class AuthManager {
         formReopens.remove(uuid);
         failCount.putIfAbsent(uuid, 0);
 
+        PersistentDataContainer saved = player.getPersistentDataContainer();
+        ClientType type = BedrockSupport.typeOf(player);
+        String tenant = BedrockSupport.tenantOf(player);
+        boolean trusted = BedrockConfig.maySkipLogin(type, tenant);
+        RememberedLogin account = accountFor(player, type, tenant);
+        if (!trusted && account != null && saved.has(rememberedLogin)) {
+            PlayerAuthData data = readLogin(saved, account, player.getName());
+            if (data != null) {
+                onAuthSuccess(player, data, LoginSource.REMEMBERED);
+                return;
+            }
+            forgetLogin(player);
+        }
+
         // 대기 중 연결이 끊기거나 서버를 재시작해도 첫 접속 때의 복귀 지점을 유지한다.
         Location loc = player.getLocation();
-        PersistentDataContainer saved = player.getPersistentDataContainer();
         boolean inLobby = FestivalGame.isMain(loc.getWorld())
                 && Math.abs(loc.getX() - MapConfig.authX) <= MapConfig.authLockHalf
                 && Math.abs(loc.getZ() - MapConfig.authZ) <= MapConfig.authLockHalf;
@@ -116,13 +133,11 @@ public class AuthManager {
         player.setGameMode(MapConfig.authGameModeWaiting);
 
         // 교육용 에디션: 믿을 수 있는 학교 계정(config.yml 의 bedrock.education)이면 리로스쿨 로그인을 건너뛴다
-        ClientType type = BedrockSupport.typeOf(player);
-        String tenant = BedrockSupport.tenantOf(player);
         if (type == ClientType.EDUCATION) {
             // 운영자가 config.yml 의 bedrock.education.trusted-tenants 에 넣을 학교 테넌트 ID 를 확인할 수 있게 남긴다
             plugin.getLogger().info("[Bedrock] 교육용 에디션 접속: " + player.getName() + " (tenant " + tenant + ")");
         }
-        if (BedrockConfig.maySkipLogin(type, tenant)) {
+        if (trusted) {
             authenticateEducation(player);
             return;
         }
@@ -215,18 +230,34 @@ public class AuthManager {
         return true;
     }
 
+    private RememberedLogin accountFor(Player player, ClientType type, String tenant) {
+        return RememberedLogin.forAccount(MapConfig.rememberLogin, plugin.getServer().getOnlineMode(),
+                player.getUniqueId(), type, tenant);
+    }
+
+    private PlayerAuthData readLogin(PersistentDataContainer saved, RememberedLogin account, String name) {
+        try {
+            return account.restore(saved.get(rememberedLogin, PersistentDataType.LIST.strings()), name);
+        } catch (IllegalArgumentException | ClassCastException invalidProfile) {
+            return null;
+        }
+    }
+
+    boolean forgetLogin(Player player) {
+        PersistentDataContainer saved = player.getPersistentDataContainer();
+        if (!saved.has(rememberedLogin)) return false;
+        saved.remove(rememberedLogin);
+        return true;
+    }
+
     /** 교육용 에디션 학교 계정 자동 인증 (리로스쿨 대신 Microsoft 365 학교 계정을 믿는다) */
     private void authenticateEducation(Player player) {
-        UUID uuid = player.getUniqueId();
         String display = PlayerNames.strip(player.getName(), BedrockSupport.namePrefixes());
         PlayerAuthData data = new PlayerAuthData(player.getName(), display,
                 Messages.get("auth.education.student-id"), Messages.get("auth.education.generation"), true);
-        authenticatedPlayers.put(uuid, data);
-        authSteps.put(uuid, AuthStep.AUTHENTICATED);
-        failCount.remove(uuid);
         plugin.getLogger().info("[Auth] 교육용 에디션 학교 계정으로 인증: " + player.getName());
         Messages.send(player, "auth.education.trusted");
-        onAuthSuccess(player, data);
+        onAuthSuccess(player, data, LoginSource.EDUCATION);
     }
 
     /** 플레이어 채팅 입력 처리 */
@@ -284,9 +315,10 @@ public class AuthManager {
         // 비동기로 HTTP 요청 (메인 스레드 블로킹 방지)
         plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
             RiroLoginResult result;
-            if (MapConfig.testAccountEnabled
+            boolean testAccount = MapConfig.testAccountEnabled
                     && MapConfig.testAccountId.equals(userId)
-                    && MapConfig.testAccountPassword.equals(password)) {
+                    && MapConfig.testAccountPassword.equals(password);
+            if (testAccount) {
                 // 계정이 없는 사람(테스트용)을 위한 임시 계정. config.yml 의 auth.test-account 로 켜고 끈다.
                 plugin.getLogger().warning("[Auth] 테스트 계정으로 인증되었습니다: " + player.getName());
                 result = RiroLoginResult.success(new PlayerAuthData(player.getName(), MapConfig.testAccountName,
@@ -300,11 +332,7 @@ public class AuthManager {
                 if (!player.isOnline() || plugin.getServer().getPlayer(uuid) != player
                         || authSteps.get(uuid) != AuthStep.VERIFYING) return;
                 if (result.isSuccess()) {
-                    PlayerAuthData data = result.getData();
-                    authenticatedPlayers.put(uuid, data);
-                    authSteps.put(uuid, AuthStep.AUTHENTICATED);
-                    failCount.remove(uuid);
-                    onAuthSuccess(player, data);
+                    onAuthSuccess(player, result.getData(), testAccount ? LoginSource.TEST : LoginSource.RIRO);
                 } else if (result.countsAsFailedAttempt()) {
                     int fails = failCount.merge(uuid, 1, Integer::sum);
                     authSteps.put(uuid, AuthStep.WAITING_ID);
@@ -326,18 +354,32 @@ public class AuthManager {
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> openLoginForm(player), 60L);
     }
 
-    private void onAuthSuccess(Player player, PlayerAuthData data) {
+    private void onAuthSuccess(Player player, PlayerAuthData data, LoginSource source) {
+        UUID uuid = player.getUniqueId();
+        PersistentDataContainer saved = player.getPersistentDataContainer();
+        if (source == LoginSource.RIRO) {
+            RememberedLogin account = accountFor(player, BedrockSupport.typeOf(player), BedrockSupport.tenantOf(player));
+            if (account != null) saved.set(rememberedLogin, PersistentDataType.LIST.strings(), account.encode(data));
+            else forgetLogin(player);
+        }
+        authenticatedPlayers.put(uuid, data);
+        authSteps.put(uuid, AuthStep.AUTHENTICATED);
+        failCount.remove(uuid);
         Messages.send(player, "auth.success-header");
         Messages.send(player, data.isStudent() ? "auth.success-student" : "auth.success-teacher",
                 "name", data.getRealName(), "id", data.getStudentId(), "generation", data.getGeneration());
         Messages.send(player, "auth.success-footer");
+        if (source == LoginSource.REMEMBERED || (source == LoginSource.RIRO && saved.has(rememberedLogin))) {
+            Messages.send(player, "auth.remembered");
+        }
 
         // 모든 플레이어에게 입장 메시지
         String joinMsg = Messages.get(data.isStudent() ? "auth.join-student" : "auth.join-teacher",
                 "player", player.getName(), "name", data.getRealName(), "id", data.getStudentId());
         plugin.getServer().broadcast(legacy(joinMsg));
 
-        restoreLocation(player);
+        // 자동 로그인은 대기소를 거치지 않으므로 현재 위치를 유지한다.
+        if (source != LoginSource.REMEMBERED || saved.has(returnWorld)) restoreLocation(player);
 
         // 로그인 성공 시 게임모드 변경 (config.yml 의 auth.gamemode.after)
         player.setGameMode(MapConfig.authGameModeAfter);
@@ -400,7 +442,6 @@ public class AuthManager {
         pendingUserId.remove(uuid);
         formReopens.remove(uuid);
         failCount.remove(uuid);
-        // 인증 데이터는 유지 (재접속 시 재인증 필요하므로 제거)
         authenticatedPlayers.remove(uuid);
     }
 

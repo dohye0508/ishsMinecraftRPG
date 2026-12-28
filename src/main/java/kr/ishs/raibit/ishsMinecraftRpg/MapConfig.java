@@ -17,6 +17,7 @@ public final class MapConfig {
 
     // ---- 리로스쿨 인증 ----
     public static boolean authEnabled = true;
+    public static boolean rememberLogin = true;
     public static double authX = 231.5;
     public static double authY = -43.0;
     public static double authZ = 363.5;
@@ -69,6 +70,7 @@ public final class MapConfig {
     /** config.yml 값을 읽어 반영합니다. log 가 있으면 잘못된 안전 구역을 경고합니다. */
     public static void load(FileConfiguration c, java.util.logging.Logger log) {
         authEnabled = c.getBoolean("auth.enabled", true);
+        rememberLogin = c.getBoolean("auth.remember-login", true);
         authX = c.getInt("auth.room.x", 231) + 0.5;
         authY = c.getDouble("auth.room.y", -43.0);
         authZ = c.getInt("auth.room.z", 363) + 0.5;
