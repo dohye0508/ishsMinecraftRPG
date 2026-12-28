@@ -84,4 +84,22 @@ class RiroMypageParseTest {
         assertFalse(text.contains("20415"), text);
         assertFalse(text.contains("홍길동"), text);
     }
+
+    @Test
+    void teacherAndGraduateKeywordClassificationWorks() {
+        assertTrue(RiroSchoolAuth.isTeacherRole("교사"));
+        assertTrue(RiroSchoolAuth.isTeacherRole("교원"));
+        assertFalse(RiroSchoolAuth.isTeacherRole("학생"));
+        assertFalse(RiroSchoolAuth.isTeacherRole("졸업"));
+        assertFalse(RiroSchoolAuth.isTeacherRole("졸업생 교사"));
+        assertFalse(RiroSchoolAuth.isTeacherRole(""));
+    }
+
+    @Test
+    void boundedBodyReaderAllowsWithinLimitAndRejectsOversizedStream() throws Exception {
+        byte[] ok = "hello world".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals("hello world", RiroSchoolAuth.readBounded(new java.io.ByteArrayInputStream(ok), ok.length));
+        org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class,
+                () -> RiroSchoolAuth.readBounded(new java.io.ByteArrayInputStream(ok), ok.length - 1));
+    }
 }

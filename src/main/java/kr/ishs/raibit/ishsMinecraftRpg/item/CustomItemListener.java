@@ -63,6 +63,8 @@ public class CustomItemListener implements Listener {
         if (!(event.getEntity() instanceof LivingEntity)) return;
 
         Player attacker = (Player) event.getDamager();
+        if (attacker.getGameMode() == GameMode.SPECTATOR
+                || !IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).getAuthManager().isAuthenticated(attacker)) return;
         String id = CustomItems.getId(attacker.getInventory().getItemInMainHand());
         if (id == null) return;
 

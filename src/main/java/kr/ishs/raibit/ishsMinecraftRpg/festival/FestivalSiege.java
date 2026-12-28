@@ -66,6 +66,8 @@ public final class FestivalSiege implements Listener {
     private final Map<String, Long> lastAlert = new HashMap<>();
     /** Charges and carts in the world, removed if the plugin is disabled. */
     private final Set<Entity> devices = new HashSet<>();
+    /** Active siege timers cancelled on round reset or plugin disable. */
+    private final Set<BukkitRunnable> tasks = new HashSet<>();
     /** Armed charges per chunk; the chunk stays loaded while any of them is armed. */
     private final Map<Chunk, Integer> held = new HashMap<>();
 
@@ -322,12 +324,19 @@ public final class FestivalSiege implements Listener {
 
     private void corrode(UUID attacker, String own, String target, SiegeAbility ability) {
         tell(target, own + " 동아리의 녹물포션이 거점을 부식시킵니다! " + ability.seconds() + "초 동안 피해를 입습니다.");
-        new BukkitRunnable() {
+        final int round = match.round();
+        BukkitRunnable task = new BukkitRunnable() {
             int left = ability.seconds();
 
             @Override
+            public void cancel() {
+                tasks.remove(this);
+                super.cancel();
+            }
+
+            @Override
             public void run() {
-                if (left-- <= 0 || !match.running() || match.hp(target) <= 0
+                if (left-- <= 0 || match.round() != round || !match.running() || match.hp(target) <= 0
                         || !strike(attacker, own, target, ability.damage(), 0)) {
                     cancel();
                     return;
@@ -336,7 +345,9 @@ public final class FestivalSiege implements Listener {
                 core.getWorld().spawnParticle(Particle.DRIPPING_LAVA, core, 20, .6, .6, .6, 0);
                 core.getWorld().playSound(core, Sound.BLOCK_LAVA_EXTINGUISH, .6f, 1.4f);
             }
-        }.runTaskTimer(game.plugin, 20L, 20L);
+        };
+        tasks.add(task);
+        task.runTaskTimer(game.plugin, 20L, 20L);
     }
 
     private boolean plantCharge(UUID attacker, String own, String target, SiegeAbility ability) {
@@ -363,13 +374,20 @@ public final class FestivalSiege implements Listener {
         world.playSound(at, Sound.ENTITY_TNT_PRIMED, 1.5f, 1f);
         tell(target, own + " 동아리가 거점에 시한 화약을 설치했습니다! " + ability.seconds() + "초 안에 때려서 해체하세요.");
         alert(target, own, 0);
-        new BukkitRunnable() {
+        final int round = match.round();
+        BukkitRunnable task = new BukkitRunnable() {
             int left = ability.seconds();
+
+            @Override
+            public void cancel() {
+                tasks.remove(this);
+                super.cancel();
+            }
 
             @Override
             public void run() {
                 // The chunk ticket keeps the charge loaded, so a missing charge was defused or removed.
-                if (!charge.isValid() || !match.running() || match.hp(target) <= 0) {
+                if (!charge.isValid() || match.round() != round || !match.running() || match.hp(target) <= 0) {
                     discard(charge);
                     release(chunk);
                     cancel();
@@ -386,7 +404,9 @@ public final class FestivalSiege implements Listener {
                 cancel();
                 strike(attacker, own, target, ability.damage(), 0);
             }
-        }.runTaskTimer(game.plugin, 20L, 20L);
+        };
+        tasks.add(task);
+        task.runTaskTimer(game.plugin, 20L, 20L);
         return true;
     }
 
@@ -418,13 +438,20 @@ public final class FestivalSiege implements Listener {
         tell(target, own + " 동아리의 자율주행 자동차가 거점으로 달려옵니다! 때려서 멈추세요.");
         alert(target, own, 0);
         p.sendMessage("자율주행 자동차가 " + target + " 거점으로 출발했습니다.");
-        new BukkitRunnable() {
+        final int round = match.round();
+        BukkitRunnable task = new BukkitRunnable() {
             int ticks;
+
+            @Override
+            public void cancel() {
+                tasks.remove(this);
+                super.cancel();
+            }
 
             @Override
             public void run() {
                 if (!cart.isValid() || !FestivalGame.isMain(cart.getWorld())
-                        || !match.running() || match.hp(target) <= 0 || ++ticks > limit) {
+                        || match.round() != round || !match.running() || match.hp(target) <= 0 || ++ticks > limit) {
                     discard(cart);
                     cancel();
                     return;
@@ -448,7 +475,9 @@ public final class FestivalSiege implements Listener {
                 cart.teleport(next);
                 if (ticks % 10 == 0) world.playSound(next, Sound.ENTITY_MINECART_RIDING, .6f, 1.5f);
             }
-        }.runTaskTimer(game.plugin, 1L, 1L);
+        };
+        tasks.add(task);
+        task.runTaskTimer(game.plugin, 1L, 1L);
         return true;
     }
 
@@ -509,6 +538,10 @@ public final class FestivalSiege implements Listener {
         StringJoiner text = new StringJoiner(", ");
         cost.forEach((m, n) -> text.add(m.name() + " " + n + "개"));
         return text.toString();
+    }
+
+    boolean isDevice(Entity entity) {
+        return siegeDevice(entity);
     }
 
     private boolean siegeDevice(Entity entity) {
@@ -677,8 +710,12 @@ public final class FestivalSiege implements Listener {
         lastAlert.clear();
     }
 
-    /** Plugin disable: remove charges and carts still in the world and take the bars down. */
+    /** Plugin disable: cancel active timers, remove charges and carts still in the world, and take the bars down. */
     public void shutdown() {
+        for (BukkitRunnable task : List.copyOf(tasks)) {
+            try { task.cancel(); } catch (IllegalStateException ignored) {}
+        }
+        tasks.clear();
         for (Entity thing : List.copyOf(devices)) thing.remove();
         devices.clear();
         held.keySet().forEach(chunk -> chunk.removePluginChunkTicket(game.plugin));

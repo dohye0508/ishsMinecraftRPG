@@ -71,7 +71,8 @@ public final class ItemPacks implements Listener {
         FileConfiguration cfg = plugin.getConfig();
         boolean enabled = cfg.getBoolean("resource-pack.enabled", true);
         int port = cfg.getInt("resource-pack.port", 8163);
-        server.configure(cfg.getString("resource-pack.address", ""));
+        server.configure(cfg.getString("resource-pack.address", ""),
+                cfg.getStringList("resource-pack.allowed-hosts"));
         required = cfg.getBoolean("resource-pack.required", true);
         prompt = LegacyComponentSerializer.legacyAmpersand().deserialize(cfg.getString("resource-pack.prompt", ""));
         warnedAddress = false;

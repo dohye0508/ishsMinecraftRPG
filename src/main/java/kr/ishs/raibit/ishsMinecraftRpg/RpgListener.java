@@ -196,6 +196,13 @@ public class RpgListener implements Listener {
         }
     }
 
+    @EventHandler
+    public void onInventoryDrag(org.bukkit.event.inventory.InventoryDragEvent event) {
+        if (PluginGui.is(event, PluginGui.Type.ACHIEVEMENTS)) {
+            event.setCancelled(true);
+        }
+    }
+
     /** PvP 규칙: gameplay.yml 의 rules.pvp */
     @EventHandler
     public void onPvp(EntityDamageByEntityEvent event) {

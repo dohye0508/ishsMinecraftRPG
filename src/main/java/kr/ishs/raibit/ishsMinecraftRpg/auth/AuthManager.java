@@ -19,8 +19,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.net.InetSocketAddress;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -41,6 +44,9 @@ public class AuthManager {
 
     private enum LoginSource { RIRO, REMEMBERED, TEST, EDUCATION }
 
+    /** 인증 직후 비밀번호 중복 입력이 전체 채팅으로 새는 것을 막는 대기 시간 */
+    static final long POST_AUTH_CHAT_COOLDOWN_MS = 3_000L;
+
     private final IshsMinecraftRpg plugin;
     private final RiroSchoolAuth riroAuth;
 
@@ -53,8 +59,14 @@ public class AuthManager {
     /** UUID → 입력한 아이디 (비밀번호 입력 대기 단계에서 임시 보관) */
     private final Map<UUID, String> pendingUserId = new ConcurrentHashMap<>();
 
-    /** UUID → 인증 실패 횟수 */
-    private final Map<UUID, Integer> failCount = new ConcurrentHashMap<>();
+    /** UUID / IP 단위 시간 기반 로그인 실패 제한기 (재접속해도 초기화되지 않음) */
+    private final AuthRateLimiter rateLimiter = new AuthRateLimiter();
+
+    /** 현재 미인증 상태인 플레이어 닉네임(소문자) — Log4j2 명령어 로그 필터용 */
+    private final Set<String> unauthenticatedNames = ConcurrentHashMap.newKeySet();
+
+    /** UUID → 인증 직후 채팅 제한 해제 시각(밀리초) */
+    private final Map<UUID, Long> recentAuthTime = new ConcurrentHashMap<>();
 
     /** 로그인하지 않고 닫힌 창을 저절로 다시 띄우는 횟수. 느린 기기에서는 창이 떠 보지도 못하고 닫히는 일이 있다 */
     static final int MAX_AUTO_REOPEN = 2;
@@ -86,6 +98,7 @@ public class AuthManager {
         // 인증 비활성화 시 대기소 이동 없이 바로 인증 완료 처리
         if (!MapConfig.authEnabled) {
             authSteps.put(uuid, AuthStep.AUTHENTICATED);
+            unauthenticatedNames.remove(player.getName().toLowerCase(Locale.ROOT));
             if (player.getPersistentDataContainer().has(returnWorld)) {
                 restoreLocation(player);
                 player.setGameMode(MapConfig.authGameModeAfter);
@@ -99,9 +112,9 @@ public class AuthManager {
             return;
         }
         authSteps.put(uuid, AuthStep.WAITING_ID);
+        unauthenticatedNames.add(player.getName().toLowerCase(Locale.ROOT));
         pendingUserId.remove(uuid);
         formReopens.remove(uuid);
-        failCount.putIfAbsent(uuid, 0);
 
         PersistentDataContainer saved = player.getPersistentDataContainer();
         ClientType type = BedrockSupport.typeOf(player);
@@ -142,6 +155,14 @@ public class AuthManager {
             return;
         }
 
+        long lockedMs = rateLimiter.lockedRemainingMs(uuid, ipOf(player));
+        if (lockedMs > 0) {
+            Messages.send(player, "auth.locked-out", "seconds", (lockedMs + 999) / 1000);
+            plugin.getServer().getScheduler().runTaskLater(plugin,
+                    () -> player.kick(legacy(Messages.get("auth.kick-too-many"))), 60L);
+            return;
+        }
+
         if (type.isBedrockFamily() && BedrockConfig.loginForm) {
             Messages.send(player, "auth.prompt-form");
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> openLoginForm(player),
@@ -158,7 +179,8 @@ public class AuthManager {
     public boolean openLoginForm(Player player) {
         UUID uuid = player.getUniqueId();
         AuthStep step = authSteps.get(uuid);
-        if (!player.isOnline() || step == null || step == AuthStep.AUTHENTICATED || step == AuthStep.VERIFYING) {
+        if (!player.isOnline() || step == null || step == AuthStep.AUTHENTICATED || step == AuthStep.VERIFYING
+                || rateLimiter.lockedRemainingMs(uuid, ipOf(player)) > 0) {
             return false;
         }
         LoginFormText text = new LoginFormText(
@@ -267,9 +289,10 @@ public class AuthManager {
 
         if (step == null || step == AuthStep.AUTHENTICATED) return false; // 인증 완료된 경우 일반 채팅 허용
 
-        // 인증 실패 횟수 초과
-        if (failCount.getOrDefault(uuid, 0) >= MapConfig.authMaxFail) {
-            Messages.send(player, "auth.too-many-fails");
+        // 인증 실패 횟수 / 잠금 확인
+        long lockedMs = rateLimiter.lockedRemainingMs(uuid, ipOf(player));
+        if (lockedMs > 0) {
+            Messages.send(player, "auth.locked-out", "seconds", (lockedMs + 999) / 1000);
             plugin.getServer().getScheduler().runTask(plugin,
                     () -> player.kick(legacy(Messages.get("auth.kick-too-many"))));
             return true;
@@ -303,8 +326,10 @@ public class AuthManager {
      */
     public void submitCredentials(Player player, String userId, String password) {
         UUID uuid = player.getUniqueId();
-        if (failCount.getOrDefault(uuid, 0) >= MapConfig.authMaxFail) {
-            Messages.send(player, "auth.too-many-fails");
+        String ip = ipOf(player);
+        long lockedMs = rateLimiter.lockedRemainingMs(uuid, ip);
+        if (lockedMs > 0) {
+            Messages.send(player, "auth.locked-out", "seconds", (lockedMs + 999) / 1000);
             player.kick(legacy(Messages.get("auth.kick-too-many")));
             return;
         }
@@ -329,15 +354,26 @@ public class AuthManager {
 
             // 결과 처리는 메인 스레드에서
             plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (result.countsAsFailedAttempt()) {
+                    int fails = rateLimiter.recordFailure(uuid, ip, MapConfig.authMaxFail);
+                    long remainingLockMs = rateLimiter.lockedRemainingMs(uuid, ip);
+                    if (!player.isOnline() || plugin.getServer().getPlayer(uuid) != player
+                            || authSteps.get(uuid) != AuthStep.VERIFYING) return;
+                    authSteps.put(uuid, AuthStep.WAITING_ID);
+                    if (remainingLockMs > 0 && fails < MapConfig.authMaxFail) {
+                        Messages.send(player, "auth.locked-out", "seconds", (remainingLockMs + 999) / 1000);
+                        plugin.getServer().getScheduler().runTaskLater(plugin,
+                                () -> player.kick(legacy(Messages.get("auth.kick-too-many"))), 60L);
+                    } else {
+                        onAuthFailed(player, fails);
+                        if (remainingLockMs <= 0 && fails < MapConfig.authMaxFail) reopenFormLater(player);
+                    }
+                    return;
+                }
                 if (!player.isOnline() || plugin.getServer().getPlayer(uuid) != player
                         || authSteps.get(uuid) != AuthStep.VERIFYING) return;
                 if (result.isSuccess()) {
                     onAuthSuccess(player, result.getData(), testAccount ? LoginSource.TEST : LoginSource.RIRO);
-                } else if (result.countsAsFailedAttempt()) {
-                    int fails = failCount.merge(uuid, 1, Integer::sum);
-                    authSteps.put(uuid, AuthStep.WAITING_ID);
-                    onAuthFailed(player, fails);
-                    if (fails < MapConfig.authMaxFail) reopenFormLater(player);
                 } else {
                     // 서버 쪽 네트워크/응답 문제: 플레이어 잘못이 아니므로 실패 횟수를 깎지 않는다
                     authSteps.put(uuid, AuthStep.WAITING_ID);
@@ -364,7 +400,11 @@ public class AuthManager {
         }
         authenticatedPlayers.put(uuid, data);
         authSteps.put(uuid, AuthStep.AUTHENTICATED);
-        failCount.remove(uuid);
+        unauthenticatedNames.remove(player.getName().toLowerCase(Locale.ROOT));
+        rateLimiter.recordSuccess(uuid);
+        if (source == LoginSource.RIRO || source == LoginSource.TEST) {
+            recentAuthTime.put(uuid, System.currentTimeMillis() + POST_AUTH_CHAT_COOLDOWN_MS);
+        }
         Messages.send(player, "auth.success-header");
         Messages.send(player, data.isStudent() ? "auth.success-student" : "auth.success-teacher",
                 "name", data.getRealName(), "id", data.getStudentId(), "generation", data.getGeneration());
@@ -373,10 +413,10 @@ public class AuthManager {
             Messages.send(player, "auth.remembered");
         }
 
-        // 모든 플레이어에게 입장 메시지
+        // 인증 완료된 플레이어와 콘솔에만 닉네임 기반 입장 알림 전송 (실명·학번 미노출)
         String joinMsg = Messages.get(data.isStudent() ? "auth.join-student" : "auth.join-teacher",
-                "player", player.getName(), "name", data.getRealName(), "id", data.getStudentId());
-        plugin.getServer().broadcast(legacy(joinMsg));
+                "player", player.getName());
+        broadcastAuthenticated(legacy(joinMsg), null);
 
         // 자동 로그인은 대기소를 거치지 않으므로 현재 위치를 유지한다.
         if (source != LoginSource.REMEMBERED || saved.has(returnWorld)) restoreLocation(player);
@@ -393,6 +433,16 @@ public class AuthManager {
                 }
             }
         }, 20L); // 텔레포트 이후 인벤토리 여는 것이 안정적 (1초)
+    }
+
+    /** 인증 완료된 온라인 플레이어와 콘솔에만 알림을 보낸다. */
+    public void broadcastAuthenticated(Component message, UUID excludeUuid) {
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            if (isAuthenticated(p) && !p.getUniqueId().equals(excludeUuid)) {
+                p.sendMessage(message);
+            }
+        }
+        plugin.getServer().getConsoleSender().sendMessage(message);
     }
 
     private void restoreLocation(Player player) {
@@ -435,19 +485,40 @@ public class AuthManager {
         Messages.send(player, "auth.unavailable-retry");
     }
 
-    /** 플레이어가 서버를 떠날 때 정리 */
+    /** 플레이어가 서버를 떠날 때 정리 (실패 제한 기록은 재접속 우회 방지를 위해 유지) */
     public void onLeave(Player player) {
         UUID uuid = player.getUniqueId();
         authSteps.remove(uuid);
         pendingUserId.remove(uuid);
         formReopens.remove(uuid);
-        failCount.remove(uuid);
         authenticatedPlayers.remove(uuid);
+        recentAuthTime.remove(uuid);
+        unauthenticatedNames.remove(player.getName().toLowerCase(Locale.ROOT));
     }
 
     /** 플레이어가 인증 완료되었는지 확인 */
     public boolean isAuthenticated(Player player) {
         return authSteps.get(player.getUniqueId()) == AuthStep.AUTHENTICATED;
+    }
+
+    /** 해당 닉네임이 현재 미인증 상태인지 확인 (명령어 로그 필터용) */
+    public boolean isUnauthenticatedName(String name) {
+        return name != null && unauthenticatedNames.contains(name.toLowerCase(Locale.ROOT));
+    }
+
+    /** 인증 직후 비밀번호 실수 재입력 방지 채팅 쿨다운 중인지 확인 */
+    public boolean isInPostAuthChatCooldown(Player player) {
+        Long until = recentAuthTime.get(player.getUniqueId());
+        if (until == null) return false;
+        if (System.currentTimeMillis() < until) return true;
+        recentAuthTime.remove(player.getUniqueId(), until);
+        return false;
+    }
+
+    private static String ipOf(Player player) {
+        InetSocketAddress addr = player.getAddress();
+        if (addr == null || addr.getAddress() == null) return null;
+        return addr.getAddress().getHostAddress();
     }
 
     /** 인증된 플레이어의 데이터 반환 */

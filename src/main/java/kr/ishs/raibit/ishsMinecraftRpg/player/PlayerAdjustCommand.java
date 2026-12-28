@@ -30,7 +30,7 @@ public class PlayerAdjustCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.isOp()) {
+        if (!sender.hasPermission("ishsrpg.stat.admin")) {
             Messages.send(sender, "common.no-permission");
             return true;
         }
@@ -135,7 +135,7 @@ public class PlayerAdjustCommand implements CommandExecutor, TabCompleter {
         StringBuilder stats = new StringBuilder();
         for (String id : GameplayConfig.STAT_IDS) {
             if (stats.length() > 0) stats.append("  ");
-            stats.append(GameplayConfig.stat(id).label).append(' ').append(data.getStat(id));
+            stats.append(GameplayConfig.stat(id).label).append(' ').append(data.getEffectiveStat(id));
         }
         Messages.send(sender, "admin.info-stats", "stats", stats.toString());
     }
@@ -149,7 +149,7 @@ public class PlayerAdjustCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> out = new ArrayList<>();
-        if (!sender.isOp()) return out;
+        if (!sender.hasPermission("ishsrpg.stat.admin")) return out;
         if (args.length == 1) {
             out.addAll(BedrockSupport.completeOnline(args[0]));
         } else if (args.length == 2) {

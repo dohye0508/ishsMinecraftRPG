@@ -40,7 +40,7 @@ public class StatManager {
         PlayerData data = playerManager.getPlayerData(player.getUniqueId());
         if (data == null) return;
 
-        double maxHp = GameplayConfig.maxHp(data.getHpStat());
+        double maxHp = GameplayConfig.maxHp(data.getEffectiveHpStat());
         data.setMaxHp(maxHp);
 
         // 접속 시 체력을 최대로 설정 (또는 저장된 값 로드 후 보정)
@@ -48,7 +48,7 @@ public class StatManager {
             data.setCurrentHp(maxHp);
         }
 
-        player.setWalkSpeed(GameplayConfig.walkSpeed(data.getDex()));
+        player.setWalkSpeed(GameplayConfig.walkSpeed(data.getEffectiveDex()));
 
         updateHealthBar(player);
     }
@@ -59,11 +59,20 @@ public class StatManager {
         if (data == null) return;
 
         double maxHp = data.getMaxHp();
+        if (!Double.isFinite(maxHp) || maxHp <= 0.0) return;
         double currentHp = data.getCurrentHp();
 
         player.setMaxHealth(VANILLA_HEALTH_BAR);
-        // 현재 체력을 비율에 맞게 설정, 최소 1.0으로 설정하여 죽지 않게 함
-        player.setHealth(Math.max(1.0, (currentHp / maxHp) * VANILLA_HEALTH_BAR));
+        // 현재 체력을 [1.0, VANILLA_HEALTH_BAR] 범위로 클램핑하여 예외 및 의도치 않은 즉사 방지
+        player.setHealth(scaledHealth(currentHp, maxHp));
+    }
+
+    static double scaledHealth(double currentHp, double maxHp) {
+        if (!Double.isFinite(maxHp) || maxHp <= 0.0 || !Double.isFinite(currentHp)) {
+            return VANILLA_HEALTH_BAR;
+        }
+        double scaled = (currentHp / maxHp) * VANILLA_HEALTH_BAR;
+        return Math.max(1.0, Math.min(VANILLA_HEALTH_BAR, scaled));
     }
 
     public void updateActionBar(Player player) {

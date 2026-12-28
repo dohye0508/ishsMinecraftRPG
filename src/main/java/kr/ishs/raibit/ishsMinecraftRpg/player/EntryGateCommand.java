@@ -15,7 +15,7 @@ public class EntryGateCommand implements CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.isOp()) {
+        if (!sender.hasPermission("ishsrpg.entry.admin")) {
             Messages.send(sender, "common.no-permission");
             return true;
         }

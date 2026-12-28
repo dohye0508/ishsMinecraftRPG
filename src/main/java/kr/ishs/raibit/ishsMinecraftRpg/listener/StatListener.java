@@ -135,4 +135,11 @@ public class StatListener implements Listener {
         statManager.applyStats(player); // 스탯 재적용
         StatGUI.open(player); // GUI 갱신
     }
+
+    @EventHandler
+    public void onInventoryDrag(org.bukkit.event.inventory.InventoryDragEvent event) {
+        if (PluginGui.is(event, PluginGui.Type.STATS)) {
+            event.setCancelled(true);
+        }
+    }
 }

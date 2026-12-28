@@ -1,23 +1,28 @@
 package kr.ishs.raibit.ishsMinecraftRpg.listener;
 
+import io.papermc.paper.entity.TeleportFlag;
+import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
+import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthManager;
 import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
 import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalMatch;
 import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalSettings;
-
-import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
-import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.vehicle.VehicleMoveEvent;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.util.Vector;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -26,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 직사각형 맵 경계.
  * 바닐라 월드보더는 정사각형만 가능해서 다음 두 가지로 직사각형처럼 동작시킨다.
  * <ul>
- *   <li>이동 제한: 이동 이벤트로 직사각형 밖으로 못 나가게 막는다. (텔레포트는 막지 않음)</li>
+ *   <li>이동 제한: 도보 이동·탈것 이동·텔레포트 이벤트로 직사각형 밖으로 못 나가게 막는다.</li>
  *   <li>시각 표시: 플레이어마다 가상 월드보더(Player#setWorldBorder)를 보내서,
  *       가까운 경계 변에 바닐라 월드보더의 파란 벽이 정확히 겹쳐 보이게 한다.</li>
  * </ul>
@@ -82,12 +87,53 @@ public class MapBorderListener implements Listener {
     private boolean festivalBorder() { return festival.match.phase() != FestivalMatch.Phase.WAITING; }
     private double minX() { return festivalBorder() ? festival.settings().arena.minX() : MapConfig.borderMinX; }
     private double minZ() { return festivalBorder() ? festival.settings().arena.minZ() : MapConfig.borderMinZ; }
-    private double maxX() { return festivalBorder() ? festival.settings().arena.maxX()+1 : MapConfig.borderMaxX; }
-    private double maxZ() { return festivalBorder() ? festival.settings().arena.maxZ()+1 : MapConfig.borderMaxZ; }
+    private double maxX() { return festivalBorder() ? festival.settings().arena.maxX() + 1 : MapConfig.borderMaxX; }
+    private double maxZ() { return festivalBorder() ? festival.settings().arena.maxZ() + 1 : MapConfig.borderMaxZ; }
 
     /** Both ends of the block range shown to staff are inclusive. */
     public FestivalSettings.Area activeArea() {
         return new FestivalSettings.Area((int) minX(), (int) minZ(), (int) maxX() - 1, (int) maxZ() - 1);
+    }
+
+    /** Returns whether the location is inside the active rectangular border (or outside the main world). */
+    public boolean isInsideBorder(Location loc) {
+        if (loc == null || loc.getWorld() == null) return false;
+        return !FestivalGame.isMain(loc.getWorld()) || isInside(loc.getX(), loc.getZ());
+    }
+
+    private boolean isInside(double x, double z) {
+        return x >= minX() && x < maxX() && z >= minZ() && z < maxZ();
+    }
+
+    private boolean isBorderAdmin(Player player) {
+        return player.isOp()
+                || player.hasPermission("ishsrpg.border.admin")
+                || player.hasPermission("ishsrpg.festival.admin");
+    }
+
+    private Location clampLocation(Location loc) {
+        double minX = minX(), maxX = maxX();
+        double minZ = minZ(), maxZ = maxZ();
+        double loX = minX + MARGIN, hiX = maxX - MARGIN;
+        double loZ = minZ + MARGIN, hiZ = maxZ - MARGIN;
+        Location clamped = loc.clone();
+        clamped.setX(loX <= hiX ? Math.min(Math.max(loc.getX(), loX), hiX) : (minX + maxX) / 2.0);
+        clamped.setZ(loZ <= hiZ ? Math.min(Math.max(loc.getZ(), loZ), hiZ) : (minZ + maxZ) / 2.0);
+        return clamped;
+    }
+
+    private void clampVehicle(Entity vehicle, Location to) {
+        Location clamped = clampLocation(to);
+        vehicle.setVelocity(new Vector());
+        if (vehicle.teleport(clamped, TeleportFlag.EntityState.RETAIN_PASSENGERS)) {
+            return;
+        }
+        List<Entity> passengers = List.copyOf(vehicle.getPassengers());
+        vehicle.eject();
+        vehicle.teleport(clamped);
+        for (Entity passenger : passengers) {
+            passenger.teleport(clamped);
+        }
     }
 
     private void updateVirtualBorder(Player player) {
@@ -154,16 +200,58 @@ public class MapBorderListener implements Listener {
                 && from.getBlockY() == to.getBlockY()
                 && from.getBlockZ() == to.getBlockZ()) return;
 
-        double minX = minX(), maxX = maxX();
-        double minZ = minZ(), maxZ = maxZ();
-        double x = to.getX();
-        double z = to.getZ();
-        if (x >= minX && x < maxX && z >= minZ && z < maxZ) return; // 경계 안
+        if (isInside(to.getX(), to.getZ())) return; // 경계 안
+
+        if (player.isInsideVehicle() && player.getVehicle() != null) {
+            if (!isBorderAdmin(player)) {
+                clampVehicle(player.getVehicle(), to);
+            }
+            return;
+        }
 
         // 경계 밖이면 가장 가까운 경계 안쪽으로 되돌림
-        Location clamped = to.clone();
-        clamped.setX(Math.min(Math.max(x, minX + MARGIN), maxX - MARGIN));
-        clamped.setZ(Math.min(Math.max(z, minZ + MARGIN), maxZ - MARGIN));
-        event.setTo(clamped);
+        event.setTo(clampLocation(to));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onVehicleMove(VehicleMoveEvent event) {
+        if (!MapConfig.borderEnabled) return;
+
+        Location to = event.getTo();
+        if (to == null || to.getWorld() == null || !FestivalGame.isMain(to.getWorld())) return;
+        if (isInside(to.getX(), to.getZ())) return;
+
+        Entity vehicle = event.getVehicle();
+        boolean hasRestrictedRider = false;
+        for (Entity passenger : vehicle.getPassengers()) {
+            if (passenger instanceof Player p && authManager.isAuthenticated(p) && !isBorderAdmin(p)) {
+                hasRestrictedRider = true;
+                break;
+            }
+        }
+        if (hasRestrictedRider) {
+            clampVehicle(vehicle, to);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        if (!MapConfig.borderEnabled) return;
+
+        Player player = event.getPlayer();
+        Location to = event.getTo();
+        if (to == null || to.getWorld() == null || !FestivalGame.isMain(to.getWorld())) return;
+        if (!authManager.isAuthenticated(player) || isBorderAdmin(player)) return;
+        if (MapConfig.isInAuthArea(to.getX(), to.getZ())) return;
+        if (isInside(to.getX(), to.getZ())) return;
+
+        PlayerTeleportEvent.TeleportCause cause = event.getCause();
+        if (cause == PlayerTeleportEvent.TeleportCause.ENDER_PEARL
+                || cause == PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT
+                || cause == PlayerTeleportEvent.TeleportCause.CONSUMABLE_EFFECT) {
+            event.setCancelled(true);
+            return;
+        }
+        event.setTo(clampLocation(to));
     }
 }

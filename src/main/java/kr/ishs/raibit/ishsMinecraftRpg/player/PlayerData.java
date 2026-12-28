@@ -1,5 +1,6 @@
 package kr.ishs.raibit.ishsMinecraftRpg.player;
 
+import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -81,7 +82,7 @@ public class PlayerData {
     public void setMaxHp(double maxHp) { this.maxHp = maxHp; }
     public void setClub(String club) { this.club = club; }
 
-    /** 스탯 ID(str, dex, intel, hp, wis)로 현재 스탯 값을 읽습니다. */
+    /** 스탯 ID(str, dex, intel, hp, wis)로 현재 기본 스탯 값을 읽습니다. */
     public int getStat(String statId) {
         switch (statId) {
             case "str": return str;
@@ -92,6 +93,23 @@ public class PlayerData {
             default: return 0;
         }
     }
+
+    /** 현재 소속 동아리가 부여하는 보너스 스탯 값을 읽습니다. */
+    public int getClubBonus(String statId) {
+        ClubConfig.Club c = ClubConfig.get(this.club);
+        return c == null ? 0 : c.bonus.getOrDefault(statId, 0);
+    }
+
+    /** 기본 스탯과 현재 소속 동아리 보너스를 합산한 실효 스탯 값을 반환합니다. */
+    public int getEffectiveStat(String statId) {
+        return getStat(statId) + getClubBonus(statId);
+    }
+
+    public int getEffectiveStr() { return getEffectiveStat("str"); }
+    public int getEffectiveDex() { return getEffectiveStat("dex"); }
+    public int getEffectiveIntel() { return getEffectiveStat("intel"); }
+    public int getEffectiveHpStat() { return getEffectiveStat("hp"); }
+    public int getEffectiveWis() { return getEffectiveStat("wis"); }
 
     /** 스탯 ID(str, dex, intel, hp, wis)의 스탯을 amount 만큼 올립니다. */
     public void addStat(String statId, int amount) {

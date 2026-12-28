@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -39,6 +40,11 @@ final class FloorScreen {
 
     /** CHECKING 내려받을 수 있는 주소를 알아보는 중, LOADING 플레이어가 받는 중 */
     private enum State { CHECKING, LOADING, READY, UNAVAILABLE }
+
+    private static final int MAX_REACHABLE_CACHE = 64;
+    private static final long REACHABLE_TTL_MS = 300_000L;
+
+    private record ReachableEntry(CompletableFuture<Boolean> future, long expiresAt) {}
 
     private static final UUID PACK_ID = UUID.nameUUIDFromBytes("ishsrpg:floor-map".getBytes(StandardCharsets.UTF_8));
     private static final String SERVED_AS = "floor-map";
@@ -59,8 +65,13 @@ final class FloorScreen {
     private final PackServer server;
     private final Map<UUID, State> states = new HashMap<>();
     private final Map<UUID, Shown> shown = new HashMap<>();
-    /** 주소마다 밖에서 닿는지 확인한 결과 */
-    private final Map<String, CompletableFuture<Boolean>> reachable = new HashMap<>();
+    /** 주소마다 밖에서 닿는지 확인한 결과 (최대 개수와 만료 시간 제한) */
+    private final Map<String, ReachableEntry> reachable = new LinkedHashMap<>(MAX_REACHABLE_CACHE, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, ReachableEntry> eldest) {
+            return size() > MAX_REACHABLE_CACHE;
+        }
+    };
     private ScreenPack.Built pack;
     /** 서버가 직접 내려보낼 수도 있는지 (포트를 열었는지) */
     private boolean served;
@@ -176,7 +187,7 @@ final class FloorScreen {
         // 터널이나 공유기를 거쳐 들어온 주소: 게임 포트만 열려 있고 리소스팩 포트는 막혀 있을 수 있다.
         // 그대로 보내면 받는 사람이 한참 기다렸다가 실패하므로 서버가 먼저 그 주소로 받아 본다
         states.put(p.getUniqueId(), State.CHECKING);
-        reachable.computeIfAbsent(address, a -> PackServer.reachable(url(a))).thenAccept(open -> Bukkit.getScheduler().runTask(plugin, () -> {
+        checkReachable(address).thenAccept(open -> Bukkit.getScheduler().runTask(plugin, () -> {
             if (!p.isOnline() || states.get(p.getUniqueId()) != State.CHECKING) return;
             if (open) {
                 send(p, url(address), pack.sha1());
@@ -186,6 +197,15 @@ final class FloorScreen {
             plugin.getLogger().info("[지도] " + p.getName() + ": " + address + " 로 리소스팩을 받을 수 없어 왼손 지도로 보여 줍니다."
                     + " (화면에 띄우려면 그 포트를 열거나 plans.yml 의 screen.url 을 쓰세요)");
         }));
+    }
+
+    private CompletableFuture<Boolean> checkReachable(String address) {
+        long now = System.currentTimeMillis();
+        ReachableEntry cached = reachable.get(address);
+        if (cached != null && cached.expiresAt() > now) return cached.future();
+        CompletableFuture<Boolean> future = PackServer.reachablePublic(url(address));
+        reachable.put(address, new ReachableEntry(future, now + REACHABLE_TTL_MS));
+        return future;
     }
 
     private String url(String address) {

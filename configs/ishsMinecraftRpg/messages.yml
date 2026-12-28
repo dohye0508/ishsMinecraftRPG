@@ -382,10 +382,13 @@ auth:
     trusted: "&a학교 계정(교육용 에디션)으로 확인되어 리로스쿨 로그인을 건너뜁니다."
     student-id: "교육용"
     generation: "0"
-  ask-password: "&a▶ 비밀번호를 입력해 주세요: &7(채팅창은 다른 플레이어에게 보이지 않습니다)"
-  ask-password-retry: "&a▶ 비밀번호를 입력해 주세요:"
+  ask-password: "&a▶ 비밀번호를 입력해 주세요: &7(채팅창은 다른 플레이어에게 보이지 않습니다. 앞에 / 를 붙이지 마세요. 공용 PC에서는 사용 후 게임을 종료하세요)"
+  ask-password-retry: "&a▶ 비밀번호를 입력해 주세요: &7(앞에 / 를 붙이지 마세요)"
+  command-blocked: "&c인증 완료 전에는 /인증 외의 명령어를 사용할 수 없습니다."
+  no-slash-password: "&c비밀번호 앞에 / 를 붙이지 말고 그대로 채팅으로 입력해 주세요."
+  chat-cooldown: "&e인증 직후 비밀번호 실수 입력 방지를 위해 잠시 채팅이 제한됩니다."
+  locked-out: "&c인증 실패 횟수를 초과하여 {seconds}초 동안 로그인 시도가 제한됩니다."
   connecting: "&e리로스쿨 서버에 접속 중... 잠시 기다려 주세요."
-  too-many-fails: "&c인증 시도 횟수를 초과했습니다. 서버에서 퇴장됩니다."
   kick-too-many: "&c리로스쿨 인증 실패 (시도 횟수 초과)"
 
   # 인증 성공
@@ -403,11 +406,11 @@ auth:
     - "&b즐거운 모험 되세요! ⚔"
     - "&8&l--------------------------------------------------"
 
-  # 입장/퇴장 알림 (서버 전체에 보임)
-  join-student: "&8[&a+&8] &f{player} &7({name} / {id}) &f님이 접속했습니다."
-  join-teacher: "&8[&a+&8] &f{player} &7({name} 선생님) &f님이 접속했습니다."
-  quit-student: "&8[&c-&8] &f{player} &7({name} / {id}) &f님이 퇴장했습니다."
-  quit-teacher: "&8[&c-&8] &f{player} &7({name} 선생님) &f님이 퇴장했습니다."
+  # 입장/퇴장 알림 (인증 완료자에게만 닉네임 중심으로 표시, 실명·학번은 OP 전용 /인증목록 에서만 조회)
+  join-student: "&8[&a+&8] &f{player} &f님이 접속했습니다."
+  join-teacher: "&8[&a+&8] &f{player} &7(선생님) &f님이 접속했습니다."
+  quit-student: "&8[&c-&8] &f{player} &f님이 퇴장했습니다."
+  quit-teacher: "&8[&c-&8] &f{player} &7(선생님) &f님이 퇴장했습니다."
 
   # 인증 실패. {remaining} 남은 시도 횟수
   failed-header:
