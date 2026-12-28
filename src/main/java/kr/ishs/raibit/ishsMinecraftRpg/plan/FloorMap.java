@@ -218,7 +218,7 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
     // ===== 켜고 끄는 키 =====
 
     /**
-     * 웅크리고 F: 학교 안에서 지도를 켜고 끈다. 스킬 아이템을 들고 있어도 되도록, 손 바꾸기가 이미 막혔는지는 보지 않는다.
+     * 웅크리고 F: 학교 안에서 지도를 켜고 끈다. 이동의 별을 들고 있어도 되도록, 손 바꾸기가 이미 막혔는지는 보지 않는다.
      * 지도가 없는 곳에서는 원래대로 손을 바꾼다.
      */
     @EventHandler(priority = EventPriority.LOWEST)

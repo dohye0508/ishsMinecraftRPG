@@ -24,8 +24,6 @@ public class PlayerData {
     // 부스탯 (계산된 값)
     private double currentHp;
     private double maxHp;
-    private double currentMp;
-    private double maxMp;
 
     private String club;
     private final Set<String> achievements = new HashSet<>();
@@ -43,12 +41,10 @@ public class PlayerData {
         this.dex = GameplayConfig.stat("dex").starting;
         this.wis = GameplayConfig.stat("wis").starting;
 
-        // StatManager.applyStats()와 같은 공식(GameplayConfig)으로 최초 HP/MP를 채워서 시작한다.
+        // StatManager.applyStats()와 같은 공식(GameplayConfig)으로 최초 HP를 채워서 시작한다.
         // (새 캐릭터의 실제 체력이 최대체력 대비 극히 일부만 채워진 채로 시작해 한두 대에 죽는 것을 막는다)
         this.maxHp = GameplayConfig.maxHp(this.hpStat);
         this.currentHp = this.maxHp;
-        this.maxMp = GameplayConfig.maxMp(this.intel);
-        this.currentMp = this.maxMp;
 
         this.club = null;
     }
@@ -65,8 +61,6 @@ public class PlayerData {
     public int getWis() { return wis; }
     public double getCurrentHp() { return currentHp; }
     public double getMaxHp() { return maxHp; }
-    public double getCurrentMp() { return currentMp; }
-    public double getMaxMp() { return maxMp; }
     public String getClub() { return club; }
     public boolean hasClub() { return this.club != null; }
     public Set<String> getAchievements() { return achievements; }
@@ -85,8 +79,6 @@ public class PlayerData {
     public void setWis(int wis) { this.wis = wis; }
     public void setCurrentHp(double currentHp) { this.currentHp = Math.max(0, Math.min(currentHp, this.maxHp)); }
     public void setMaxHp(double maxHp) { this.maxHp = maxHp; }
-    public void setCurrentMp(double currentMp) { this.currentMp = Math.max(0, Math.min(currentMp, this.maxMp)); }
-    public void setMaxMp(double maxMp) { this.maxMp = maxMp; }
     public void setClub(String club) { this.club = club; }
 
     /** 스탯 ID(str, dex, intel, hp, wis)로 현재 스탯 값을 읽습니다. */
@@ -154,8 +146,6 @@ public class PlayerData {
         config.set("stats.wis", wis);
         config.set("hp.current", currentHp);
         config.set("hp.max", maxHp);
-        config.set("mp.current", currentMp);
-        config.set("mp.max", maxMp);
         config.set("club", club);
         config.set("achievements", new java.util.ArrayList<>(achievements));
         config.set("completedNpcEvents", new java.util.ArrayList<>(completedNpcEvents));
@@ -170,11 +160,9 @@ public class PlayerData {
         this.hpStat = config.getInt("stats.hpStat", GameplayConfig.stat("hp").starting);
         this.dex = config.getInt("stats.dex", GameplayConfig.stat("dex").starting);
         this.wis = config.getInt("stats.wis", GameplayConfig.stat("wis").starting);
-        // HP/MP는 StatManager에서 스탯 기반으로 재계산하므로 저장된 값은 참고용으로만 로드
+        // HP는 StatManager에서 스탯 기반으로 재계산하므로 저장된 값은 참고용으로만 로드
         this.maxHp = config.getDouble("hp.max", 0);
         this.currentHp = config.getDouble("hp.current", 0);
-        this.maxMp = config.getDouble("mp.max", 0);
-        this.currentMp = config.getDouble("mp.current", 0);
         this.club = config.getString("club", null);
         List<String> achList = config.getStringList("achievements");
         if (achList != null) {

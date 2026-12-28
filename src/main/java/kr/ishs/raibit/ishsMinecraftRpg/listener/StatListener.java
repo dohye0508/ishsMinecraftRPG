@@ -38,7 +38,7 @@ public class StatListener implements Listener {
     }
 
     /**
-     * 리스폰하면 HP/MP 를 가득 채운다. (커스텀 HP 는 죽어도 0 으로 남아 있어서, 채워 주지 않으면
+     * 리스폰하면 HP 를 가득 채운다. (커스텀 HP 는 죽어도 0 으로 남아 있어서, 채워 주지 않으면
      * 리스폰 직후 아주 작은 피해에도 계속 죽는다)
      */
     @EventHandler
@@ -47,9 +47,8 @@ public class StatListener implements Listener {
         PlayerData data = playerManager.getPlayerData(player.getUniqueId());
         if (data == null) return;
 
-        statManager.applyStats(player); // 최대 HP/MP 다시 계산
+        statManager.applyStats(player); // 최대 HP 다시 계산
         data.setCurrentHp(data.getMaxHp());
-        data.setCurrentMp(data.getMaxMp());
 
         // 바닐라가 리스폰 때 체력을 채운 다음에 체력바와 액션바를 맞춘다
         Bukkit.getScheduler().runTaskLater(IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class), () -> {

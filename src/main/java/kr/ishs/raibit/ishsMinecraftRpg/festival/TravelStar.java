@@ -2,7 +2,6 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
 import kr.ishs.raibit.ishsMinecraftRpg.gui.MenuPick;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
-import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -32,10 +31,12 @@ import java.util.Map;
 
 /**
  * The nether star in the last hotbar slot of everyone who plays the round. Right-clicking it opens
- * the travel menu. SkillListener keeps it in place together with the skill items.
+ * the travel menu. {@link StarGuard} keeps it in place.
  */
 public final class TravelStar implements Listener {
     private static final NamespacedKey KEY = new NamespacedKey("ishsminecraftrpg", "travel_star");
+    /** Club skills no longer exist, but inventories saved before may still hold their items. */
+    private static final NamespacedKey OLD_SKILL = new NamespacedKey("ishsminecraftrpg", "skill");
     private static final int SLOT = 8;
     private static final Map<Integer, FestivalGame.Trip> MENU =
             Map.of(2, FestivalGame.Trip.WILD, 4, FestivalGame.Trip.BASE, 6, FestivalGame.Trip.SCHOOL);
@@ -53,20 +54,27 @@ public final class TravelStar implements Listener {
                 && item.getItemMeta().getPersistentDataContainer().has(KEY);
     }
 
-    /** Gives the star to a player of the round and takes it from everyone else. */
+    static boolean isOldSkill(ItemStack item) {
+        return item != null
+                && item.hasItemMeta()
+                && item.getItemMeta().getPersistentDataContainer().has(OLD_SKILL);
+    }
+
+    /** Gives the star to a player of the round and takes it from everyone else. Takes old skill items from all. */
     public void keep(Player p) {
         PlayerInventory inv = p.getInventory();
         boolean playing = game.playing(p) && !p.isDead();
-        for (int slot = 0; slot < inv.getSize(); slot++)
-            if ((slot != SLOT || !playing) && is(inv.getItem(slot))) inv.setItem(slot, null);
+        for (int slot = 0; slot < inv.getSize(); slot++) {
+            ItemStack item = inv.getItem(slot);
+            if (((slot != SLOT || !playing) && is(item)) || isOldSkill(item)) inv.setItem(slot, null);
+        }
         if (!playing) return;
         ItemStack held = inv.getItem(SLOT);
         if (is(held)) return;
         if (held != null && !held.isEmpty()) {
-            // The staff kit has skills in this slot. Anything else moves over once there is room.
-            SkillService skills = SkillService.get();
+            // Anything else in this slot moves over once there is room.
             int free = inv.firstEmpty();
-            if (free < 0 || (skills != null && skills.hotbar().isSkillItem(held))) return;
+            if (free < 0) return;
             inv.setItem(free, held);
         }
         ItemStack star = icon(Material.NETHER_STAR, "이동의 별", NamedTextColor.AQUA, "우클릭하면 갈 곳을 고릅니다.");

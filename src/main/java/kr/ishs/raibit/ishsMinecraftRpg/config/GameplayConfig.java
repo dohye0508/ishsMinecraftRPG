@@ -81,9 +81,7 @@ public final class GameplayConfig {
     public static int shiftClickAmount;
     public static int startingPoints;
     public static double hpBase, hpPerPoint;
-    public static double mpBase, mpPerPoint;
     public static double walkSpeedBase, walkSpeedPerDex, walkSpeedMaxBonus;
-    public static double manaRegenBase, manaRegenPerIntel;
 
     // ---- leveling ----
     public static int maxLevel;
@@ -154,13 +152,9 @@ public final class GameplayConfig {
         startingPoints = (int) num(c, "stats.starting-points", log);
         hpBase = num(c, "stats.max-hp.base", log);
         hpPerPoint = num(c, "stats.max-hp.per-point", log);
-        mpBase = num(c, "stats.max-mp.base", log);
-        mpPerPoint = num(c, "stats.max-mp.per-point", log);
         walkSpeedBase = num(c, "stats.walk-speed.base", log);
         walkSpeedPerDex = num(c, "stats.walk-speed.bonus-per-dex-point", log);
         walkSpeedMaxBonus = num(c, "stats.walk-speed.max-bonus-ratio", log);
-        manaRegenBase = num(c, "stats.mana-regen.base-per-second", log);
-        manaRegenPerIntel = num(c, "stats.mana-regen.per-intel-point", log);
 
         // ---- 레벨 ----
         maxLevel = (int) num(c, "leveling.max-level", log);
@@ -254,21 +248,11 @@ public final class GameplayConfig {
         return hpBase + (hpPoints * hpPerPoint);
     }
 
-    /** 지능 스탯 포인트로 계산한 최대 MP */
-    public static double maxMp(int intelPoints) {
-        return mpBase + (intelPoints * mpPerPoint);
-    }
-
     /** 민첩 스탯 포인트로 계산한 걷기 속도 (상한 적용) */
     public static float walkSpeed(int dexPoints) {
         float baseSpeed = (float) walkSpeedBase;
         float speedBonus = (float) (dexPoints * walkSpeedPerDex);
         return baseSpeed + (baseSpeed * Math.min(speedBonus, (float) walkSpeedMaxBonus));
-    }
-
-    /** 초당 마나 재생량 */
-    public static double manaRegenPerSecond(int intelPoints) {
-        return manaRegenBase + (manaRegenPerIntel * intelPoints);
     }
 
     /** 해당 레벨에서 다음 레벨로 오르는 데 필요한 경험치 (최대 레벨이면 사실상 무한) */

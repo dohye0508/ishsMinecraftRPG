@@ -29,10 +29,6 @@ import kr.ishs.raibit.ishsMinecraftRpg.player.*;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItemListener;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItemCommand;
-import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillEffects;
-import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillListener;
-import kr.ishs.raibit.ishsMinecraftRpg.skill.SkillService;
-import kr.ishs.raibit.ishsMinecraftRpg.skill.club.ClubSkills;
 import kr.ishs.raibit.ishsMinecraftRpg.stat.StatCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.stat.StatManager;
 import kr.ishs.raibit.ishsMinecraftRpg.task.RpgUpdateTask;
@@ -56,7 +52,6 @@ public final class IshsMinecraftRpg extends JavaPlugin {
     private AuthManager authManager;
     private PlayerManager playerManager;
     private StatManager statManager;
-    private SkillService skillService;
     private RpgListener rpgListener;
     private NpcManager npcManager;
     private RankingBoard rankingBoard;
@@ -83,9 +78,6 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         playerManager = PlayerManager.getInstance();
         statManager = new StatManager(this, playerManager);
         authManager = new AuthManager(this);
-        // 스킬: 동아리별 동작(핸들러)은 skill/club/<Club>Skills.java 가 등록하고, 수치는 skills/<동아리>.yml 에서 읽는다
-        SkillEffects.init(this);
-        skillService = new SkillService(this, ClubSkills.createRegistry());
         rankingBoard = new RankingBoard(this);
 
         // 커스텀 아이템 태그 초기화
@@ -107,6 +99,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new TreasureChests(festival), this);
         TravelStar travelStar = new TravelStar(festival);
         getServer().getPluginManager().registerEvents(travelStar, this);
+        getServer().getPluginManager().registerEvents(new StarGuard(festival), this);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             festival.tick();
             festival.siege.refresh();
@@ -127,7 +120,6 @@ public final class IshsMinecraftRpg extends JavaPlugin {
             // 스탯 적용
             statManager.applyStats(p);
         }
-        skillService.refreshAll(); // 접속 중인 플레이어의 스킬 핫바 지급
 
         // 이벤트 리스너 등록
         rpgListener = new RpgListener(this);
@@ -149,12 +141,6 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new StatListener(playerManager, statManager), this);
         getServer().getPluginManager().registerEvents(new ClubListener(), this);
         getServer().getPluginManager().registerEvents(new kr.ishs.raibit.ishsMinecraftRpg.gui.MenuPick(), this);
-        // 스킬 리스너는 RpgListener(PvP 규칙) 다음에 등록해야 같은 priority 에서 PvP 규칙이 먼저 적용된다
-        getServer().getPluginManager().registerEvents(new SkillListener(skillService), this);
-        for (org.bukkit.event.Listener l : skillService.registry().listeners()) {
-            getServer().getPluginManager().registerEvents(l, this);
-        }
-        skillService.start();
         getServer().getPluginManager().registerEvents(new CustomItemListener(), this);
 
         // 커맨드 등록
@@ -180,9 +166,6 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getCommand("동아리점수").setExecutor(new ClubScoreCommand());
         getCommand("스탯조정").setExecutor(new PlayerAdjustCommand(this));
         getCommand("설정리로드").setExecutor(new ReloadCommand(this, mapBorderListener));
-        kr.ishs.raibit.ishsMinecraftRpg.skill.StaffSkillCommand staffSkills = new kr.ishs.raibit.ishsMinecraftRpg.skill.StaffSkillCommand(skillService);
-        getCommand("스태프스킬").setExecutor(staffSkills);
-        getCommand("스태프스킬").setTabCompleter(staffSkills);
 
         // PlaceholderAPI가 설치되어 있다면 연동
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
@@ -190,7 +173,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         }
 
         // 반복 태스크
-        getServer().getScheduler().runTaskTimer(this, new RpgUpdateTask(this, skillService), 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, new RpgUpdateTask(this), 20L, 20L);
         statManager.startActionBarTask(); // 액션바 업데이트 태스크 시작
 
         for (World world : Bukkit.getWorlds()) {
@@ -206,7 +189,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
         getLogger().info("ISHSMinecraftRpg 활성화 완료 (동아리 " + ClubConfig.all().size()
                 + "개, 아이템 " + CustomItems.getIds().size() + "종, 도전과제 " + AchievementConfig.all().size()
-                + "개, 스킬 " + kr.ishs.raibit.ishsMinecraftRpg.skill.SkillConfig.skillCount() + "개 로드)");
+                + "개 로드)");
     }
 
     public AuthManager getAuthManager() {
@@ -215,10 +198,6 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
     public StatManager getStatManager() {
         return statManager;
-    }
-
-    public SkillService getSkillService() {
-        return skillService;
     }
 
     /**
@@ -247,10 +226,10 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         return file.isFile() ? new java.io.FileInputStream(file) : getResource(path);
     }
 
-    /** config.yml 과 모든 설정 파일(zones, plans, messages, gameplay, clubs, items, achievements, help, skills/*)을 다시 읽습니다. */
+    /** config.yml 과 모든 설정 파일(zones, plans, messages, gameplay, clubs, items, achievements, help)을 다시 읽습니다. */
     public void reloadAll() {
         reloadConfig();
-        MapConfig.load(getConfig(), getLogger());
+        MapConfig.load(getConfig());
         Zones.load(loadYaml("zones.yml"), getLogger());
         FloorPlans.load(loadYaml("plans.yml"), this::openDataFile, getLogger());
         BedrockConfig.load(getConfig());
@@ -277,7 +256,6 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         ClubConfig.load(loadYaml("clubs.yml"), getLogger());
         AchievementConfig.load(loadYaml("achievements.yml"), getLogger());
         HelpCommand.load(loadYaml("help.yml"));
-        skillService.reload(); // skills/<동아리>.yml 7개 (clubs.yml 다음에 읽어야 동아리 목록을 안다)
         reloadRanking();
     }
 
@@ -289,8 +267,6 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        // 스킬 일시 상태(임시 게임모드, 조종, 소환물 등)를 먼저 되돌린 뒤 저장한다
-        if (skillService != null) skillService.shutdown();
         if (npcManager != null) npcManager.removeModels();
         if (floorMap != null) floorMap.shutdown();
         if (worldBoard != null) worldBoard.remove();

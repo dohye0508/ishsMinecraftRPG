@@ -21,7 +21,7 @@ graph TD
     D --> RAIBIT[RAIBIT : 정보]
     D --> PLUTONIUM[PLUTONIUM : 공학]
     
-    LOGIC --> F[직업별 스킬 획득]
+    LOGIC --> F[동아리 특수 아이템]
     WIN --> F
     TNT --> F
     LOTTOL --> F

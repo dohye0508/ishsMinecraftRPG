@@ -93,7 +93,6 @@ copy_tree() { # $1 저장소 폴더, $2 서버 폴더, $3 find 조건...
   done
 }
 copy_tree ishsMinecraftRpg ishsMinecraftRpg -maxdepth 1 -name '*.yml' ! -name 'club-scores.yml'
-copy_tree ishsMinecraftRpg/skills ishsMinecraftRpg/skills -maxdepth 1 -name '*.yml'
 copy_tree BetonQuest BetonQuest -maxdepth 1 -name 'config.yml'
 copy_tree BetonQuest/lang BetonQuest/lang -maxdepth 1 -name 'ko-KR.yml'
 copy_tree BetonQuest/QuestPackages/default BetonQuest/QuestPackages/default -name '*.yml' ! -name 'npcs_generated.yml'

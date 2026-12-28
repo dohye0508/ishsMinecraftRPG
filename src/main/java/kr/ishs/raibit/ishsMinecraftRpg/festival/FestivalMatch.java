@@ -135,14 +135,6 @@ public final class FestivalMatch {
         return running() ? startedAt : 0;
     }
 
-    /**
-     * Milliseconds since the running round started; 0 while waiting or after it finished. {@code /축제 시간}
-     * moves only the end, so it does not change this.
-     */
-    public long elapsedMillis(long now) {
-        return running() && startedAt > 0 ? Math.max(0, now - startedAt) : 0;
-    }
-
     boolean awarded() {
         return awarded;
     }

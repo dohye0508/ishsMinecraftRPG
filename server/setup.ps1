@@ -85,7 +85,6 @@ function Copy-Tree($repoDir, $serverDir, $filter, [switch]$Recurse, $exclude = @
     }
 }
 Copy-Tree 'ishsMinecraftRpg' 'ishsMinecraftRpg' '*.yml' -exclude @('club-scores.yml')
-Copy-Tree 'ishsMinecraftRpg\skills' 'ishsMinecraftRpg\skills' '*.yml'
 Copy-Tree 'BetonQuest' 'BetonQuest' 'config.yml'
 Copy-Tree 'BetonQuest\lang' 'BetonQuest\lang' 'ko-KR.yml'
 Copy-Tree 'BetonQuest\QuestPackages\default' 'BetonQuest\QuestPackages\default' '*.yml' -Recurse -exclude @('npcs_generated.yml')

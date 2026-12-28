@@ -108,6 +108,6 @@ public final class ZoneListener implements Listener {
         Long last = lastMessage.get(p.getUniqueId());
         if (last != null && now - last < MESSAGE_GAP_MILLIS) return;
         lastMessage.put(p.getUniqueId(), now);
-        plugin.getSkillService().actionBar(p, Messages.get("zone.blocked", "zone", zone.name()));
+        plugin.getStatManager().notice(p, Messages.get("zone.blocked", "zone", zone.name()));
     }
 }

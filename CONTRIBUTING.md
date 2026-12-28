@@ -8,7 +8,6 @@ GitHub 저장소 상단의 **Contributing** 탭에 표시되는 문서입니다.
 |---|---|---|
 | 스탯 공식, 레벨, 보상, 게임 규칙 | `ishsMinecraftRpg/gameplay.yml` | `/설정리로드` |
 | 동아리 (이름, 아이콘, 가입 보너스) | `ishsMinecraftRpg/clubs.yml` | `/설정리로드` |
-| 동아리 스킬 (이름, 설명, 칸, 등급, 쿨타임, 마나, 피해 상한, 수치, 문구, 패시브). 해금 시각은 `config.yml` 의 `skills.tiers`. 목록은 [docs/SKILL_LIST.md](docs/SKILL_LIST.md) | `ishsMinecraftRpg/skills/<동아리>.yml` | `/설정리로드` |
 | 커스텀 아이템 (이름, 설명, 기능) | `ishsMinecraftRpg/items.yml` | `/설정리로드` |
 | 아이템 그림 (16×16 PNG, 파일 이름 = 아이템 ID) | `ishsMinecraftRpg/textures/` | 자바 `/설정리로드`, 베드락 서버 재시작 |
 | NPC (이름, 스킨, 위치, 연결할 대화) | `ishsMinecraftRpg/npcs.yml` | `/설정리로드` |
@@ -40,7 +39,7 @@ Java와 Gradle이 있는 PC에서는 서버 없이 설정 파일의 연결과 �
 
 ## 🌿 브랜치와 Pull Request
 
-1. `main`에서 작업 영역에 맞는 브랜치를 만듭니다. (`feature/quest`, `feature/npc`, `feature/skillset` 또는 `feature/<영역명>`)
+1. `main`에서 작업 영역에 맞는 브랜치를 만듭니다. (`feature/quest`, `feature/npc` 또는 `feature/<영역명>`)
 2. 변경을 커밋합니다. 한 커밋에는 한 가지 변경만 담습니다.
 3. `./gradlew build`가 통과하는지 확인합니다. (코드를 고쳤다면)
 4. `main`을 대상으로 Pull Request를 생성합니다.

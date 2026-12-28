@@ -40,7 +40,6 @@ class GameplayConfigTest {
     // ===== 옮기기 전 코드의 계산식 (참조) =====
 
     private static double referenceMaxHp(int hpStat) { return 100 + (hpStat * 15); }
-    private static double referenceMaxMp(int intel) { return 50 + (intel * 10); }
 
     private static float referenceWalkSpeed(int dex) {
         float baseSpeed = 0.2f;
@@ -68,10 +67,9 @@ class GameplayConfigTest {
     }
 
     @Test
-    void maxHpAndMpMatchPreviousFormula() {
+    void maxHpMatchesPreviousFormula() {
         for (int stat = 0; stat <= 200; stat++) {
             assertEquals(referenceMaxHp(stat), GameplayConfig.maxHp(stat), 1e-9, "maxHp(" + stat + ")");
-            assertEquals(referenceMaxMp(stat), GameplayConfig.maxMp(stat), 1e-9, "maxMp(" + stat + ")");
         }
     }
 
@@ -82,13 +80,6 @@ class GameplayConfigTest {
         }
         // 상한: 민첩이 아주 높아도 기본 속도의 1.5배를 넘지 않는다
         assertEquals(0.2f * 1.5f, GameplayConfig.walkSpeed(1_000_000), 1e-6f);
-    }
-
-    @Test
-    void manaRegenMatchesPreviousFormula() {
-        for (int intel = 0; intel <= 300; intel++) {
-            assertEquals(2 + intel / 5.0, GameplayConfig.manaRegenPerSecond(intel), 1e-9, "manaRegen(" + intel + ")");
-        }
     }
 
     @Test
