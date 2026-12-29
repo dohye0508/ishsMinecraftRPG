@@ -81,10 +81,6 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         boolean assignedTo(String club) {
             return !team.isEmpty() && team.equals(club) && !title.isEmpty();
         }
-
-        boolean hasIngredients(Map<String, Integer> stock) {
-            return cost.entrySet().stream().allMatch(c -> stock.getOrDefault(c.getKey(), 0) >= c.getValue());
-        }
     }
 
     /** Ingredients that one material name cannot tell apart, by the name quests use for them. */
@@ -767,7 +763,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return out;
     }
 
-    private static boolean affords(Offer offer, Map<String, Integer> stock) {
+    static boolean affords(Offer offer, Map<String, Integer> stock) {
         return offer.cost.entrySet().stream().allMatch(c -> stock.getOrDefault(c.getKey(), 0) >= c.getValue());
     }
 
@@ -1314,7 +1310,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             SchoolSupply.Check check = check(p, o);
             String limit = limitLine(o.limit, check);
             if (limit != null) lore.add(Component.text(limit, NamedTextColor.GRAY));
-            boolean ready = o.hasIngredients(stock);
+            boolean ready = affords(o, stock);
             String action;
             NamedTextColor color;
             if (handsOutOnly && check.allowed()) {
