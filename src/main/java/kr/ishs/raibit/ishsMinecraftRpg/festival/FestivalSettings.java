@@ -1,7 +1,9 @@
 package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
+import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 
@@ -13,6 +15,10 @@ public final class FestivalSettings {
             List<Integer> v = cfg.getIntegerList(path);
             if (v.size() != 3) throw new IllegalArgumentException(path + " 좌표 세 개가 필요합니다");
             return new Point(v.get(0), v.get(1), v.get(2));
+        }
+
+        List<Integer> list() {
+            return List.of(x, y, z);
         }
 
         public Location center(World world) {
@@ -46,6 +52,9 @@ public final class FestivalSettings {
     }
 
     public record Base(Point core, Point home, Material color) {}
+
+    /** One 지혜의 샘 lectern from festival.yml {@code library-books}. A sign with the title hangs above it. */
+    public record Book(String title, Point at, BlockFace facing, List<String> pages) {}
 
     /**
      * The rounded outline of the main island from festival.yml {@code island}: the points where
@@ -82,7 +91,8 @@ public final class FestivalSettings {
 
     final Map<String, Object> layout;
     public final NamespacedKey wildKey;
-    public final Point portal, library;
+    public final Point portal;
+    public final List<Book> library;
     public final Area school, arena;
     /** {@code null} when festival.yml has no {@code island}: the land keeps its shape. */
     public final Shape island;
@@ -91,7 +101,6 @@ public final class FestivalSettings {
     public final Map<String, Base> bases = new LinkedHashMap<>();
     public final Map<String, String> weapons = new HashMap<>();
     public final Set<String> legendary;
-    public final List<String> libraryPages;
     /** {@code null} when festival.yml has no {@code library-secret}: secret quests are then shown to everyone. */
     public final LibrarySecret librarySecret;
     public final Set<Material> bridges;
@@ -114,15 +123,13 @@ public final class FestivalSettings {
         if (wildKey == null || wildKey.getNamespace().equals("minecraft"))
             throw new IllegalArgumentException("야생 전용 월드 키가 필요합니다");
         portal = Point.read(cfg, "portal");
-        library = Point.read(cfg, "library");
         school = Area.read(cfg, "school-area");
         arena = Area.read(cfg, "arena-area");
-        if (portal.equals(library)) throw new IllegalArgumentException("학교 포털과 독서대의 좌표가 같습니다");
         if (!school.contains(portal.x, portal.z)
-                || !school.contains(library.x, library.z)
                 || !arena.contains(school.minX, school.minZ)
                 || !arena.contains(school.maxX, school.maxZ))
             throw new IllegalArgumentException("학교, 포털, 전장 범위가 어긋납니다");
+        library = readLibrary(cfg, portal, school);
         island = readShape(cfg);
         sea = readSea(cfg, arena);
         if (island != null && sea == null) throw new IllegalArgumentException("island 를 쓰려면 sea 도 적어야 합니다");
@@ -153,8 +160,6 @@ public final class FestivalSettings {
                     throw new IllegalArgumentException("중복 공격 아이템 " + id);
             }
         }
-        libraryPages = List.copyOf(cfg.getStringList("library-pages"));
-        if (libraryPages.isEmpty()) throw new IllegalArgumentException("도서관 단서가 필요합니다");
         librarySecret = readSecret(cfg);
         legendary = Set.copyOf(cfg.getStringList("legendary"));
         if (!Collections.disjoint(weapons.keySet(), legendary))
@@ -226,6 +231,38 @@ public final class FestivalSettings {
         seaTreasure.check();
     }
 
+    static List<Book> readLibrary(ConfigurationSection cfg, Point portal, Area school) {
+        List<Book> books = new ArrayList<>();
+        Set<Point> used = new HashSet<>(Set.of(portal));
+        for (Map<?, ?> entry : cfg.getMapList("library-books")) {
+            String title = entry.get("title") instanceof String s ? s.trim() : "";
+            String where = "library-books 의 '" + title + "'";
+            // Minecraft refuses longer book titles.
+            if (title.isEmpty() || title.length() > 32)
+                throw new IllegalArgumentException("library-books 의 title 을 1~32자로 적으세요: " + title);
+            if (!(entry.get("at") instanceof List<?> at) || at.size() != 3 || !at.stream().allMatch(Integer.class::isInstance))
+                throw new IllegalArgumentException(where + " at 은 [X, Y, Z] 여야 합니다");
+            Point point = new Point((Integer) at.get(0), (Integer) at.get(1), (Integer) at.get(2));
+            if (!school.contains(point.x, point.z) || !used.add(point))
+                throw new IllegalArgumentException(where + " 자리는 학교 안에서 포털이나 다른 독서대와 겹치지 않아야 합니다");
+            BlockFace facing = switch (String.valueOf(entry.get("facing"))) {
+                case "north" -> BlockFace.NORTH;
+                case "south" -> BlockFace.SOUTH;
+                case "east" -> BlockFace.EAST;
+                case "west" -> BlockFace.WEST;
+                default -> throw new IllegalArgumentException(where + " facing 은 north, south, east, west 중 하나여야 합니다");
+            };
+            if (!(entry.get("pages") instanceof List<?> pages) || pages.isEmpty() || !pages.stream().allMatch(String.class::isInstance))
+                throw new IllegalArgumentException(where + " pages 의 각 줄은 큰따옴표로 감싸 한 쪽 이상 적으세요");
+            books.add(new Book(title, point, facing, pages.stream().map(p -> Messages.color((String) p)).toList()));
+        }
+        return List.copyOf(books);
+    }
+
+    public boolean isLibrary(Block block) {
+        return library.stream().anyMatch(book -> book.at().at(block));
+    }
+
     static Shape readShape(ConfigurationSection cfg) {
         if (!cfg.isSet("island")) return null;
         List<Integer> center = cfg.getIntegerList("island.center");
@@ -257,7 +294,7 @@ public final class FestivalSettings {
     static Map<String, Object> readLayout(ConfigurationSection cfg) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("wild-world", cfg.getString("wild-world", "ishsrpg:baegunsan"));
-        for (String key : List.of("school-area", "arena-area", "portal", "library"))
+        for (String key : List.of("school-area", "arena-area", "portal"))
             result.put(key, List.copyOf(cfg.getIntegerList(key)));
         for (String team : FestivalMatch.TEAMS) {
             String base = "bases." + team + ".";
@@ -270,6 +307,8 @@ public final class FestivalSettings {
 
     static boolean useSavedLayout(
             FileConfiguration cfg, Map<String, Object> saved, boolean reloading) {
+        saved = new LinkedHashMap<>(saved);
+        saved.remove("library"); // Rounds saved by older versions; the books are not part of the arena.
         if (saved.isEmpty() || saved.equals(readLayout(cfg))) return false;
         if (reloading) throw new IllegalArgumentException("진행 중인 경기의 야생 월드와 전장 좌표를 확인하세요");
         saved.forEach(cfg::set);

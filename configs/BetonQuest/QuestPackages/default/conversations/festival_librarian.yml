@@ -6,7 +6,7 @@ conversations:
     first: ready,greeting
     NPC_options:
       greeting:
-        text: "&3[지혜의 샘 사서]&f 옆 독서대에 지혜의 샘 기록이 있어요. 조각 둘을 찾아오면 전설로 엮어 드려요. 전설은 하나씩뿐이라, 먼저 엮는 사람이 임자랍니다."
+        text: "&3[지혜의 샘 사서]&f 저기 줄지어 선 독서대에 지혜의 샘 기록이 있어요. 조각 둘을 찾아오면 전설로 엮어 드려요. 전설은 하나씩뿐이라, 먼저 엮는 사람이 임자랍니다."
         pointers: ask_changbong,ask_park,ask_wisdom,bye
       tell_changbong:
         text: "&3[지혜의 샘 사서]&f ‘이창봉도 봉이다’와 ‘이봉창도 창이다’가 필요해요. 본관 4층 면학실의 라면이 먹고 싶은 학생, 그리고 본관 1층 운영위원회실의 학생회장 김규원을 찾아가 보세요."
@@ -46,7 +46,7 @@ conversations:
         pointers: tell_park
       ask_wisdom:
         text: "[지혜지혜이야~에 필요한 조각을 묻는다]"
-        conditions: "!legend_has_wisdom,knows_secret"
+        conditions: "!legend_has_wisdom"
         actions: legend_make_wisdom
         pointers: tell_wisdom
       bye:

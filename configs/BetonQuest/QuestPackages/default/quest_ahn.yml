@@ -14,8 +14,6 @@
 #    2. 이준우, 박채원, 조용은에게 종이를 하나씩 건넨다 -> 반성문 세 장
 #    3. 안지혜 선생님에게 반성문 세 장을 건넨다 -> 안지혜이야
 #
-#  지혜의 샘 비밀(festival.yml 의 library-secret)을 알아낸 사람만 의뢰를 받을 수 있습니다. (knows_secret)
-#
 #  만드는 방식은 quest_ramen.yml 과 같습니다. 필요한 재료와 개수는 festival-quests.yml 에도 적혀 있으니 같이 바꾸세요.
 # ============================================================
 
@@ -30,8 +28,6 @@ items:
   ahn_letter_yongeun: 'simple PAPER "name:&e<!b><!i><!u><!st><!obf>조용은의 반성문"'
 
 conditions:
-  # 지혜의 샘 비밀을 이번 경기에서 알아냈는지 (플러그인이 알려 줍니다)
-  knows_secret: "variable %ph.ishsrpg_secret% yes"
   ahn_on: "objective ahn_quest"
   ahn_helped: "tag ahn_helped"
   ahn_has_paper: "item ahn_paper:1"
@@ -46,7 +42,7 @@ conditions:
 
 actions:
   # 의뢰 수락
-  ahn_accept: "folder ahn_progress_0,ahn_start,ahn_accept_msg,ahn_forget_steps conditions:!ahn_on,knows_secret"
+  ahn_accept: "folder ahn_progress_0,ahn_start,ahn_accept_msg,ahn_forget_steps conditions:!ahn_on"
   ahn_start: "objective start ahn_quest"
   ahn_accept_msg: "notify &a의뢰 수락 · &e“알앤이 연구용 사과가 사라졌어”&f 진행 상황은 /퀘스트에서 볼 수 있습니다. io:chat"
 

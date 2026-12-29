@@ -37,7 +37,7 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 | `student_5` | 학생 5 | 본관 3층 2-2 교실 | `conversations/student_5.yml` | 학생 5의 서명 |
 | `wet_student` | 축축한 학생 | 기숙사 앞 정원 | `conversations/wet_student.yml` | 의뢰 안내: 박영권의 호스, 고장난 호스 |
 | `park_serin` | TNT 짱 박세린 | 최초 스폰 앞 (연못을 지으면 옮김) | `conversations/park_serin.yml` | 박영교의 연못 |
-| `park_yeonggyo` | 박영교 선생님 | 실험동 1층 화학세미나실 | `conversations/park_yeonggyo.yml` | 박세린 위치 안내, "신나는 설교시간"을 끝까지 들은 경기 참가자에게 꼬질꼬질한 실험복 지급 |
+| `park_yeonggyo` | 박영교 선생님 | 실험동 1층 화학세미나실 | `conversations/park_yeonggyo.yml` | 박세린 위치 안내, "신나는 설교시간" (이야기만) |
 | `rne_student` | 어떤 알앤이의 학생 | 신관 3층 과제연구A | `conversations/rne_student.yml` | 의뢰 안내: 안지혜이야 |
 | `lee_junwoo` | 이준우 | 식당 | `conversations/lee_junwoo.yml` | 이준우의 반성문 |
 | `park_chaewon` | 박채원 | 본관 4층 노트북실 | `conversations/park_chaewon.yml` | 박채원의 반성문 |
@@ -48,7 +48,7 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 > 동아리 전용 NPC는 처음에는 이야기만 하고, 두 번째부터 짧게 한마디 하며 [거래하기] 버튼을 보여 줍니다. 대화 파일의 `trade` 부분과 `main.yml`의 `met_<키>` 태그가 이 일을 합니다. 안욱현, 이도윤, 정도윤, 김일규 선생님은 재료가 셋 이상이라 상인 창 대신 재료를 한 번에 내는 창이 열립니다.
 > 전설 조각 의뢰의 NPC(학생회장 김규원, 학생 1~5, 축축한 학생, 박영권, 박세린, 어떤 알앤이의 학생 등)와 사서는 창 없이 대화 선택지로만 재료를 받습니다.
 
-> 의뢰 창과 거래 창은 NPC에서 7칸 안에서만 열립니다. 사서를 옮기면 옆 독서대(`festival.yml`의 `library`)도 함께 옮깁니다.
+> 의뢰 창과 거래 창은 NPC에서 7칸 안에서만 열립니다. 독서대는 `festival.yml`의 `library-books`에서 옮깁니다.
 
 ## 스킨
 

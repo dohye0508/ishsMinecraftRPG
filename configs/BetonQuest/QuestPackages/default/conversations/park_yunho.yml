@@ -3,20 +3,15 @@ conversations:
     quester: "박윤호"
     # 의뢰 "이 삼각김밥은 누구시죠?" 의 대사. 조건과 보상은 quest_photo.yml 에 있습니다.
     # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
-    # 지혜의 샘 비밀을 모르는 사람에게는 locked 만 말합니다.
-    first: has_photo,no_room,can_buy,need_diamond,again,start,locked
+    first: has_photo,no_room,can_buy,need_diamond,again,start
     NPC_options:
       # ---- 의뢰를 받기 전 ----
-      locked:
-        text: "&f[박윤호]&f 음... 그 이야기는 아직 할 수 없어. 지혜의 샘에 먼저 다녀와."
-        pointers: end_ok
       start:
         text: "&f[박윤호]&f 이 삼각김밥은 누구시죠? ...궁금해? 역사 선생님의 옛날 사진이 내 손에 있거든. 관심 있어?"
-        conditions: knows_secret
         pointers: accept,end_ok
       again:
         text: "&f[박윤호]&f 사진이 한 장 더 있는데. 이번에도 다이아몬드 하나야. 관심 있어?"
-        conditions: knows_secret,photo_helped
+        conditions: photo_helped
         pointers: accept,end_ok
       accepted:
         text: "&f[박윤호]&f 다이아몬드 하나면 금단의 사진을 넘기지. 과외비보다 싸다. 사진은 본관 1층 역사관의 박지혜 선생님께 보여 드려 봐."

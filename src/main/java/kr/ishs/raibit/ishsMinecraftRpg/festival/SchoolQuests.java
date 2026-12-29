@@ -188,7 +188,8 @@ public final class SchoolQuests implements CommandExecutor, Listener {
 
     /** Scene blocks must be inside the school, and each block can only mean one thing. */
     static void checkLures(List<Offer> offers, FestivalSettings settings) {
-        Set<FestivalSettings.Point> used = new HashSet<>(List.of(settings.portal, settings.library));
+        Set<FestivalSettings.Point> used = new HashSet<>(List.of(settings.portal));
+        for (var book : settings.library) used.add(book.at());
         for (Offer o : offers) {
             if (o.lure == null) continue;
             for (var p : List.of(o.lure.pot(), o.lure.desk()))

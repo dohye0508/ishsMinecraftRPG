@@ -50,8 +50,7 @@ class SchoolEconomyTest {
         var active = QuestRoute.active(all, selected, "WIN", false);
         assertTrue(active.contains(byId.get("win_blackhole")));
         assertFalse(active.contains(byId.get("logic_pi")));
-        assertFalse(active.contains(byId.get("ahn_wisdom")));
-        assertTrue(QuestRoute.active(all, selected, "WIN", true).contains(byId.get("ahn_wisdom")));
+        assertTrue(active.contains(byId.get("ahn_wisdom")));
 
         var legend = byId.get("legend_changbong");
         assertEquals("ramen_student", QuestRoute.next(all, List.of(legend), legend, Map.of(), "WIN", false).station());
@@ -249,16 +248,11 @@ class SchoolEconomyTest {
     }
 
     @Test
-    void wisdomQuestKeysStayForTheLibrarySecretPullRequest() {
+    void wisdomQuestsAreOpenToEveryone() {
         ConfigurationSection all = quests().getConfigurationSection("quests");
         for (String key : List.of("ahn_wisdom", "park_wisdom", "legend_wisdom"))
-            assertTrue(all.isConfigurationSection(key), key + " 키는 #7 의 secret 표시가 붙는 자리라 이름을 바꾸지 않는다");
-        // The library secret hides the wisdom legend; ingredient lore must not give it away.
-        ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
-        for (String id : ingredients())
-            for (String line : items.getStringList(id + ".lore"))
-                for (String name : List.of("안지혜 선생님", "박지혜 선생님", "지혜지혜"))
-                    assertFalse(line.contains(name), id + " 설명에 숨겨진 전설의 이름이 있다: " + line);
+            assertTrue(all.isConfigurationSection(key), key);
+        for (String key : all.getKeys(false)) assertFalse(all.contains(key + ".secret"), key);
     }
 
     @Test
@@ -475,7 +469,7 @@ class SchoolEconomyTest {
         assertTrue(kept.isEmpty(), "새 경기에도 남는 기록: " + kept);
     }
 
-    /** 의뢰 창 밖에서 주는 일반 아이템. 모두 받을 길이 있고, 동아리 전용 NPC가 막지 않아야 한다. */
+    /** 대화로 주는 아이템은 모두 items.yml 에 있고, 동아리 전용 NPC가 막지 않아야 한다. */
     @Test
     void generalItemsHaveTheSourcesThePlannersChose() {
         YamlConfiguration pack = TestSupport.betonQuestPackage();
@@ -486,7 +480,6 @@ class SchoolEconomyTest {
             if (action.startsWith("command 아이템지급 %player% ")) given.add(action.substring(action.lastIndexOf(' ') + 1));
         }
         assertTrue(ITEMS.containsAll(given), given.toString());
-        assertTrue(given.contains("dirty_labcoat"), given.toString());
 
         assertEquals(Set.of("kim_gyeongmin"), SchoolQuests.openNpcs(quests(), STATIONS));
         YamlConfiguration typo = quests();

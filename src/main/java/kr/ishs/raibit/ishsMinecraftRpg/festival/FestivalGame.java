@@ -872,16 +872,9 @@ public final class FestivalGame implements CommandExecutor, Listener {
             sender.sendMessage("야생, 학교 포털, 여섯 코어 및 귀환 발판을 확인하세요.");
             return;
         }
-        // Imported school maps can have all six bases but no library lectern.
-        var library = settings.library;
-        var stand = library.block(mainWorld());
-        if (settings.librarySecret != null && stand.getType().isAir())
-            stand.setType(Material.LECTERN, false);
-        if (!FestivalArena.refreshLibrary(mainWorld(), settings, hintBook)) {
-            sender.sendMessage("지혜의 샘 " + library.x() + " " + library.y() + " " + library.z()
-                    + " 위치에 빈 독서대를 놓아 주세요. 기존 블록과 책은 그대로 두었습니다.");
-            if (settings.librarySecret != null) return;
-        }
+        for (var spot : FestivalArena.refreshLibrary(mainWorld(), settings, hintBook))
+            sender.sendMessage("지혜의 샘 " + spot.x() + " " + spot.y() + " " + spot.z()
+                    + " 자리에 다른 블록이나 책이 있어 독서대를 놓지 못했습니다. 치운 뒤 /설정리로드 를 입력하세요.");
         Map<UUID, String> present = new HashMap<>();
         for (Player p : Bukkit.getOnlinePlayers())
             if (auth(p) && club(p) != null) present.put(p.getUniqueId(), club(p));

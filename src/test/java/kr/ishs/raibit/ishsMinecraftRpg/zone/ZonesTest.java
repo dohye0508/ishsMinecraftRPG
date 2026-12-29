@@ -91,9 +91,11 @@ class ZonesTest {
         for (String key : npcs.getKeys(false))
             open("NPC " + key, npcs.getDouble(key + ".location.x"), npcs.getDouble(key + ".location.z"));
         YamlConfiguration festival = TestSupport.plugin("festival.yml");
-        for (String key : List.of("portal", "library")) {
-            List<Integer> p = festival.getIntegerList(key);
-            open(key, p.get(0), p.get(2));
+        List<Integer> portal = festival.getIntegerList("portal");
+        open("portal", portal.get(0), portal.get(2));
+        for (java.util.Map<?, ?> book : festival.getMapList("library-books")) {
+            List<?> at = (List<?>) book.get("at");
+            open("독서대 " + book.get("title"), (Integer) at.get(0), (Integer) at.get(2));
         }
         ConfigurationSection bases = festival.getConfigurationSection("bases");
         for (String club : bases.getKeys(false)) {

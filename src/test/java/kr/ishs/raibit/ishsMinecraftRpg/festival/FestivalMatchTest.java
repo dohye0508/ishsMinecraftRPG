@@ -123,6 +123,15 @@ class FestivalMatchTest {
     }
 
     @Test
+    void aRoundSavedWithTheOldSingleLecternKeepsRunning() {
+        var config = YamlConfiguration.loadConfiguration(Path.of("configs", "ishsMinecraftRpg", "festival.yml").toFile());
+        Map<String, Object> saved = new HashMap<>(FestivalSettings.readLayout(config));
+        saved.put("library", List.of(257, -34, 135));
+        assertFalse(FestivalSettings.useSavedLayout(config, saved, false));
+        assertFalse(FestivalSettings.useSavedLayout(config, saved, true));
+    }
+
+    @Test
     void importedRunningRoundRecordsItsExistingArenaOnlyOnce() throws Exception {
         var planner =
                 YamlConfiguration.loadConfiguration(
@@ -166,7 +175,7 @@ class FestivalMatchTest {
     void mapSettingsRejectConflictingLandmarksAndTeamsWithoutAttackItems() {
         var path = Path.of("configs", "ishsMinecraftRpg", "festival.yml").toFile();
         var config = YamlConfiguration.loadConfiguration(path);
-        config.set("library", config.getIntegerList("portal"));
+        config.set("portal", new FestivalSettings(config).library.getFirst().at().list());
         assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(config));
         var missingWeapons = YamlConfiguration.loadConfiguration(path);
         missingWeapons.set("bases.TNT.weapons", List.of());

@@ -3,20 +3,15 @@ conversations:
     quester: "어떤 알앤이의 학생"
     # 의뢰 "알앤이 연구용 사과가 사라졌어" 의 대사. 조건과 보상은 quest_ahn.yml 에 있습니다.
     # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
-    # 지혜의 샘 비밀을 모르는 사람에게는 locked 만 말합니다.
-    first: all_found,searching,again,start,locked
+    first: all_found,searching,again,start
     NPC_options:
       # ---- 의뢰를 받기 전 ----
-      locked:
-        text: "&f[어떤 알앤이의 학생]&f 음... 그 이야기는 아직 할 수 없어. 지혜의 샘에 먼저 다녀와."
-        pointers: end_ok
       start:
         text: "&f[어떤 알앤이의 학생]&f 알앤이 연구용 사과가 사라졌어! 안지혜 선생님이 아시면 큰일인데... 도둑은 한 명이 아닌 것 같아. 같이 찾아 줄래?"
-        conditions: knows_secret
         pointers: accept,end_ok
       again:
         text: "&f[어떤 알앤이의 학생]&f 또 사라졌어! 분명 그 셋이야. 한 번 더 반성문을 받아 줄래?"
-        conditions: knows_secret,ahn_helped
+        conditions: ahn_helped
         pointers: accept,end_ok
       accepted:
         text: "&f[어떤 알앤이의 학생]&f 수상한 건 셋이야. 식당의 이준우, 본관 4층 노트북실의 박채원, 신관 4층 체육관의 조용은. 종이를 한 장씩 주고 반성문을 받아서, 실험동 3층 생물연구실의 안지혜 선생님께 가져다드려!"

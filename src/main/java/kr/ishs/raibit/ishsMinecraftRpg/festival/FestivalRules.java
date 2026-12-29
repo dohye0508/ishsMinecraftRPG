@@ -274,7 +274,7 @@ public final class FestivalRules implements Listener {
                 game.attack(p, team, p.getInventory().getItemInMainHand());
                 return;
             }
-            if (game.settings().library.at(b)
+            if (game.settings().isLibrary(b)
                     && b.getType() == Material.LECTERN
                     && game.quests.readSecret(p)) {
                 e.setCancelled(true);
@@ -445,7 +445,7 @@ public final class FestivalRules implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void takeBook(PlayerTakeLecternBookEvent e) {
         if (FestivalGame.isMain(e.getPlayer().getWorld())
-                && game.settings().library.at(e.getLectern().getBlock())
+                && game.settings().isLibrary(e.getLectern().getBlock())
                 && !builder(e.getPlayer())) e.setCancelled(true);
     }
 

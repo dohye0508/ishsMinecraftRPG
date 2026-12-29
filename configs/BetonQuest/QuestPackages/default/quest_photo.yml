@@ -11,8 +11,6 @@
 #    2. 박윤호에게 다이아몬드를 건넨다 -> 금단의 사진
 #    3. 박지혜 선생님에게 금단의 사진을 건넨다 -> 박지혜이야
 #
-#  지혜의 샘 비밀(festival.yml 의 library-secret)을 알아낸 사람만 의뢰를 받을 수 있습니다. (knows_secret)
-#
 #  만드는 방식은 quest_ramen.yml 과 같습니다. 필요한 재료와 개수는 festival-quests.yml 에도 적혀 있으니 같이 바꾸세요.
 # ============================================================
 
@@ -32,7 +30,7 @@ conditions:
 
 actions:
   # 의뢰 수락
-  photo_accept: "folder photo_progress_0,photo_start,photo_accept_msg conditions:!photo_on,knows_secret"
+  photo_accept: "folder photo_progress_0,photo_start,photo_accept_msg conditions:!photo_on"
   photo_start: "objective start photo_quest"
   photo_accept_msg: "notify &a의뢰 수락 · &e“이 삼각김밥은 누구시죠?”&f 진행 상황은 /퀘스트에서 볼 수 있습니다. io:chat"
 

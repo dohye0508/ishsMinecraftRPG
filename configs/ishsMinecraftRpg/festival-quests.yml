@@ -37,7 +37,7 @@
 special-resources: []
 
 # 상인 NPC (npcs.yml 의 키). 이 NPC의 거래는 의뢰 창 대신 주민 상인 같은 거래 창으로 열립니다.
-#   거래 창에는 재료 칸이 두 개뿐이라 일반 재료 한두 가지만 받을 수 있고, giver, after, secret 은 쓸 수 없습니다.
+#   거래 창에는 재료 칸이 두 개뿐이라 일반 재료 한두 가지만 받을 수 있고, giver, after 는 쓸 수 없습니다.
 #   재료가 셋 이상인 안욱현, 이도윤, 정도윤, 김일규 선생님은 [거래하기]를 누르면 상인 창 대신 재료를 한 번에 내는 창이 열립니다.
 #   limit 을 적은 거래는 받을 수 없는 동안 X 표시가 됩니다.
 merchants:
@@ -58,8 +58,6 @@ open-npcs: [kim_gyeongmin]
 
 # lure: NPC에게 바로 재료를 건네는 대신, NPC를 다른 곳으로 유인하고 빈자리에서 보상을 가져오는 의뢰입니다. (지금은 쓰는 의뢰가 없습니다)
 #   쓰는 법과 예시는 docs/기획팀_가이드.md 의 "유인 장면 (lure)" 에 있습니다.
-# secret: true 인 의뢰는 지혜의 샘 비밀(festival.yml 의 library-secret)을 알아낸 사람에게만 보입니다. 모르는 사람에게는 의뢰 창에도, /퀘스트에도 나오지 않습니다.
-#   비밀 의뢰의 보상을 재료로 쓰는 의뢰도 secret: true 여야 합니다. (재료 이름이 의뢰 창에 보이기 때문입니다)
 quests:
   # ============================================================
   #  동아리 특수 아이템. 재료는 기획집 그대로이고, 거점 피해는 festival.yml 의 siege 에 있습니다.
@@ -267,12 +265,11 @@ quests:
     title: "저 물을 떠오라고요?"
     story: "TNT 짱 '박세린'이 연못물을 뜰 수 있도록 도와주세요. 물을 담을 유리병과 젖어도 되는 가죽 신발이 필요합니다."
     cost: {GLASS_BOTTLE: 1, LEATHER_BOOTS: 1}
-  # ---- 지혜지혜이야~ = 안지혜이야 + 박지혜이야 (지혜의 샘 비밀을 알아낸 사람에게만 보임) ----
+  # ---- 지혜지혜이야~ = 안지혜이야 + 박지혜이야 ----
   legend_wisdom:
     npc: festival_librarian
     story: "두 지혜의 기록을 지혜의 샘에서 한 권으로 엮으세요."
     cost: {ahn_wisdom: 1, park_wisdom: 1}
-    secret: true
     limit: {per-match: 1}
   ahn_wisdom:
     npc: ahn_jihye
@@ -281,25 +278,21 @@ quests:
     story: "사과 도둑을 찾아 반성문을 제출하도록 하세요."
     cost: {junwoo_apology: 1, chaewon_apology: 1, yongeun_apology: 1}
     giver: rne_student
-    secret: true
   junwoo_apology:
     npc: lee_junwoo
     after: ahn_wisdom
     story: "반성문을 쓸 종이를 주면... 쓸게요. 쓰면 되잖아요."
     cost: {PAPER: 1}
-    secret: true
   chaewon_apology:
     npc: park_chaewon
     after: ahn_wisdom
     story: "반성문을 쓸 종이를 주면... 쓸게요. 쓰면 되잖아요."
     cost: {PAPER: 1}
-    secret: true
   yongeun_apology:
     npc: jo_yongeun
     after: ahn_wisdom
     story: "반성문을 쓸 종이를 주면... 쓸게요. 쓰면 되잖아요."
     cost: {PAPER: 1}
-    secret: true
   park_wisdom:
     npc: park_jihye
     objective: photo_quest
@@ -307,13 +300,11 @@ quests:
     story: "역사 선생님의 과거를 파묘하세요."
     cost: {forbidden_photo: 1}
     giver: park_yunho
-    secret: true
   forbidden_photo:
     npc: park_yunho
     after: park_wisdom
     story: "다이아몬드 하나면 금단의 사진을 넘기지. 과외비보다 싸다."
     cost: {DIAMOND: 1}
-    secret: true
 
   # ============================================================
   #  일반 아이템 (교장선생님, 야생 재료만)
@@ -354,10 +345,6 @@ quests:
     npc: principal
     story: "디맥기를 고칠 레드스톤과 구리 주괴를 가져오세요."
     cost: {REDSTONE: 4, COPPER_INGOT: 2}
-  wanil_staff:
-    npc: principal
-    story: "지팡이를 깎을 막대와 손잡이 가죽을 가져오세요."
-    cost: {STICK: 4, LEATHER: 1}
   festival_twix:
     npc: principal
     story: "트윅수를 만들 설탕과 밀 씨앗을 가져오세요."

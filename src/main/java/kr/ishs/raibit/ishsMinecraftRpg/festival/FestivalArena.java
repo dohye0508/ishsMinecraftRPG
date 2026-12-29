@@ -2,21 +2,28 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.block.HangingSign;
 import org.bukkit.block.Lectern;
+import org.bukkit.block.sign.Side;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Directional;
+import org.bukkit.block.data.Rotatable;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BookMeta;
 import org.bukkit.persistence.PersistentDataType;
 
+import net.kyori.adventure.text.Component;
+
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * Explicit, idempotent rehearsal construction. Check the whole footprint before changing blocks.
  */
 public final class FestivalArena {
-    private static final String BOOK_TITLE = "지혜의 샘";
     private static final String BOOK_AUTHOR = "RAIBIT 도서부";
 
     private FestivalArena() {}
@@ -72,7 +79,7 @@ public final class FestivalArena {
     public static void install(World world, FestivalSettings settings, NamespacedKey hintBook) {
         Map<Block, BlockData> blocks = islands(world, settings);
         blocks.put(settings.portal.block(world), Material.LODESTONE.createBlockData());
-        blocks.put(settings.library.block(world), Material.LECTERN.createBlockData());
+        for (var book : settings.library) blocks.put(book.at().block(world), lectern(book));
         // Only air and sea water are built over.
         for (var entry : blocks.entrySet()) {
             Block b = entry.getKey();
@@ -103,30 +110,60 @@ public final class FestivalArena {
         return removed;
     }
 
+    private static BlockData lectern(FestivalSettings.Book book) {
+        Directional data = (Directional) Material.LECTERN.createBlockData();
+        data.setFacing(book.facing());
+        return data;
+    }
+
     /**
-     * Puts the current {@code library-pages} on the lectern. Returns false when the lectern is missing
-     * or holds someone else's book, which is left alone.
+     * Puts every {@code library-books} entry on its lectern, with a title sign hanging above. An empty
+     * spot gets a new lectern. Returns the spots that hold another block or someone else's book, which
+     * are left alone.
      */
-    static boolean refreshLibrary(World world, FestivalSettings settings, NamespacedKey hintBook) {
-        if (!(settings.library.block(world).getState() instanceof Lectern lectern)) return false;
+    static List<FestivalSettings.Point> refreshLibrary(World world, FestivalSettings settings, NamespacedKey hintBook) {
+        List<FestivalSettings.Point> blocked = new ArrayList<>();
+        for (var book : settings.library) {
+            Block block = book.at().block(world);
+            if (block.isEmpty()) block.setBlockData(lectern(book), false);
+            if (block.getState() instanceof Lectern lectern && fill(lectern, book, hintBook)) hangTitle(block, book);
+            else blocked.add(book.at());
+        }
+        return blocked;
+    }
+
+    private static boolean fill(Lectern lectern, FestivalSettings.Book entry, NamespacedKey hintBook) {
         ItemStack existing = lectern.getInventory().getItem(0);
         ItemStack book = existing == null ? new ItemStack(Material.WRITTEN_BOOK) : existing.clone();
         if (book.getType() != Material.WRITTEN_BOOK
                 || !(book.getItemMeta() instanceof BookMeta meta)) return false;
-        boolean marked = meta.getPersistentDataContainer().has(hintBook, PersistentDataType.BYTE);
-        // Earlier festival builds identify their book by this author and title.
-        if (existing != null
-                && !marked
-                && !(BOOK_AUTHOR.equals(meta.getAuthor()) && BOOK_TITLE.equals(meta.getTitle())))
-            return false;
-        if (marked && meta.getPages().equals(settings.libraryPages)) return true;
-        meta.setTitle(BOOK_TITLE);
+        if (existing != null && !meta.getPersistentDataContainer().has(hintBook, PersistentDataType.BYTE)) return false;
+        if (existing != null && entry.title().equals(meta.getTitle()) && meta.getPages().equals(entry.pages())) return true;
+        meta.setTitle(entry.title());
         meta.setAuthor(BOOK_AUTHOR);
-        meta.setPages(settings.libraryPages);
+        meta.setPages(entry.pages());
         meta.getPersistentDataContainer().set(hintBook, PersistentDataType.BYTE, (byte) 1);
         book.setItemMeta(meta);
         lectern.getInventory().setItem(0, book);
         return true;
+    }
+
+    /** The sign needs a ceiling three blocks above the lectern; without one there is no sign. */
+    private static void hangTitle(Block lectern, FestivalSettings.Book book) {
+        Block block = lectern.getRelative(0, 2, 0);
+        if (block.isEmpty() && block.getRelative(0, 1, 0).getType().isSolid()) {
+            Rotatable data = (Rotatable) Material.OAK_HANGING_SIGN.createBlockData();
+            data.setRotation(book.facing());
+            block.setBlockData(data, false);
+        }
+        if (block.getType() != Material.OAK_HANGING_SIGN || !(block.getState() instanceof HangingSign sign)) return;
+        for (Side side : Side.values()) {
+            sign.getSide(side).line(1, Component.text(book.title()));
+            sign.getSide(side).setColor(DyeColor.WHITE);
+            sign.getSide(side).setGlowingText(true);
+        }
+        sign.setWaxed(true);
+        sign.update(false, false);
     }
 
     public static boolean ready(World world, FestivalSettings settings) {

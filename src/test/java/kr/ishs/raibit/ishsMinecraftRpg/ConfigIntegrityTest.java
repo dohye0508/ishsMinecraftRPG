@@ -336,12 +336,10 @@ class ConfigIntegrityTest {
         assertEffects(items, "jasmine_tea", "RIGHT_CLICK", "SELF REGENERATION 2 8");
         assertEffects(items, "vending_drink", "RIGHT_CLICK", "SELF REGENERATION 1 5", "SELF SPEED 1 15");
 
-        assertEquals("WOODEN_SWORD", items.getString("wanil_staff.material"));
-        assertTrue(items.getBoolean("wanil_staff.unbreakable"));
         Map<?, ?> flower = items.getMapList("jasmine_flower.effects").get(0);
         assertFalse(flower.containsKey("actions") || Boolean.TRUE.equals(flower.get("consume")), "자스민 꽃은 재료라 안내만 한다");
         for (String removed : List.of("changbong_spear", "changbong_rod", "unknown_reagent", "demerit_card", "ai_glasses", "dumbbell",
-                "schema", "hard_rock", "polished_rock")) assertFalse(items.contains(removed), removed);
+                "schema", "hard_rock", "polished_rock", "wanil_staff", "dirty_labcoat")) assertFalse(items.contains(removed), removed);
     }
 
     /** 효과가 하나이고 포션이 "대상 포션 단계 초" 목록과 같은지. 우클릭은 소모품, 적중은 대기시간이 있어야 한다 */
@@ -477,100 +475,6 @@ class ConfigIntegrityTest {
         YamlConfiguration main = TestSupport.yaml(TestSupport.betonQuest("main.yml").toPath());
         assertTrue(!main.isSet("npcs") && !main.isSet("npc_conversations"),
                 "main.yml 에 npcs/npc_conversations 가 있습니다. NPC 는 npcs.yml 에서만 관리합니다");
-    }
-
-    // ===== 지혜의 샘 비밀 =====
-
-    /**
-     * festival-quests.yml 에서 secret: true 인 의뢰의 보상 아이템 이름과, 의뢰가 모두 비밀인 NPC 의 이름이
-     * 누구나 보는 곳(독서대 책, 다른 NPC 대화, 도움말, 문구, 다른 아이템 이름과 설명)에 나오지 않는지
-     */
-    @Test
-    void secretQuestsAreNotNamedInPublicText() throws IOException {
-        ConfigurationSection quests = TestSupport.plugin("festival-quests.yml").getConfigurationSection("quests");
-        ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
-        Map<String, NpcConfig.Npc> npcs = NpcConfig.parse(TestSupport.plugin("npcs.yml"), null);
-
-        Set<String> secretItems = new HashSet<>();
-        Map<String, Boolean> onlySecrets = new HashMap<>();
-        for (String id : quests.getKeys(false)) {
-            boolean secret = quests.getBoolean(id + ".secret");
-            if (secret) secretItems.add(id);
-            onlySecrets.merge(quests.getString(id + ".npc"), secret, Boolean::logicalAnd);
-        }
-        Set<String> words = new TreeSet<>();
-        for (String id : secretItems) words.add(plain(items.getString(id + ".name", id)));
-        Set<String> ownConversations = new HashSet<>();
-        onlySecrets.forEach((station, secret) -> {
-            if (!secret) return;
-            String name = plain(npcs.get(station).name);
-            String person = name.split(" ")[0];
-            words.add(name);
-            words.add(person);
-            // "안지혜 선생님" 은 성을 뺀 "지혜 선생님" 으로도 불린다
-            if (person.length() >= 3) words.add(name.substring(1));
-            ownConversations.add(npcs.get(station).conversation + ".yml");
-        });
-
-        Map<String, String> publicText = new java.util.LinkedHashMap<>();
-        publicText.put("festival.yml library-pages",
-                String.join("\n", TestSupport.plugin("festival.yml").getStringList("library-pages")));
-        for (String file : List.of("help.yml", "messages.yml")) {
-            publicText.put(file, Files.readString(Path.of("configs", "ishsMinecraftRpg", file), StandardCharsets.UTF_8));
-        }
-        for (String id : items.getKeys(false)) {
-            if (secretItems.contains(id)) continue;
-            publicText.put("items.yml " + id,
-                    items.getString(id + ".name", "") + "\n" + String.join("\n", items.getStringList(id + ".lore")));
-        }
-        for (java.io.File f : TestSupport.betonQuest("conversations").listFiles((d, n) -> n.endsWith(".yml"))) {
-            if (!ownConversations.contains(f.getName())) publicText.put(f.getName(), saidWithoutTheSecret(f.toPath()));
-        }
-
-        List<String> leaks = new ArrayList<>();
-        publicText.forEach((where, text) -> {
-            for (String word : words) {
-                if (plain(text).contains(word)) leaks.add(where + " → " + word);
-            }
-        });
-        assertTrue(leaks.isEmpty(), "비밀 의뢰(secret: true)의 아이템이나 NPC 이름이 누구나 보는 곳에 적혀 있습니다: " + leaks);
-    }
-
-    /** 지혜의 샘 비밀을 모르면 참이 될 수 없는 조건. 비밀 의뢰는 knows_secret 이 있어야만 받을 수 있다. */
-    private static final Set<String> SECRET_GATES =
-            Set.of("knows_secret", "ahn_on", "ahn_helped", "photo_on", "photo_helped", "legend_has_wisdom");
-
-    @Test
-    void secretQuestsCanOnlyBeAcceptedWithTheSecret() {
-        ConfigurationSection actions = TestSupport.betonQuestPackage().getConfigurationSection("actions");
-        for (String accept : List.of("ahn_accept", "photo_accept"))
-            assertTrue(actions.getString(accept).contains(",knows_secret"), accept);
-    }
-
-    /** 비밀을 모르는 사람이 이 대화에서 볼 수 있는 대사와 선택지 */
-    private static String saidWithoutTheSecret(Path file) {
-        ConfigurationSection all = TestSupport.yaml(file).getConfigurationSection("conversations");
-        StringBuilder said = new StringBuilder();
-        for (String key : all.getKeys(false)) {
-            ConfigurationSection conv = all.getConfigurationSection(key);
-            java.util.Deque<String> todo = new java.util.ArrayDeque<>();
-            for (String line : conv.getString("first", "").split(",")) todo.add("NPC_options." + line.trim());
-            Set<String> seen = new HashSet<>();
-            while (!todo.isEmpty()) {
-                String at = todo.pop();
-                List<String> needs = List.of(conv.getString(at + ".conditions", "").split(","));
-                if (!conv.contains(at) || !java.util.Collections.disjoint(needs, SECRET_GATES) || !seen.add(at)) continue;
-                said.append(conv.getString(at + ".text", "")).append('\n');
-                String next = at.startsWith("NPC_options.") ? "player_options." : "NPC_options.";
-                for (String to : conv.getString(at + ".pointers", "").split(",")) todo.add(next + to.trim());
-            }
-            assertFalse(seen.isEmpty(), file + " 에서 아무 말도 하지 않습니다");
-        }
-        return said.toString();
-    }
-
-    private static String plain(String text) {
-        return text.replaceAll("[&§][0-9a-fk-orA-FK-OR]", "");
     }
 
     @Test

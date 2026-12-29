@@ -77,9 +77,5 @@ class QuestStepTest {
             var error = assertThrows(IllegalArgumentException.class, () -> offers(quests), bad);
             assertTrue(error.getMessage().contains("student_1_sign"), error.getMessage());
         }
-        var quests = yaml("festival-quests.yml");
-        quests.set("quests.student_1_sign.after", "ahn_wisdom");
-        var error = assertThrows(IllegalArgumentException.class, () -> offers(quests));
-        assertTrue(error.getMessage().contains("secret"), error.getMessage());
     }
 }

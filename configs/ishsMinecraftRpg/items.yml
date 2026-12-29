@@ -56,15 +56,6 @@
 
 items:
   # 무기 아이템의 공격력과 공격 속도는 material 에 적은 무기와 같습니다. (목검 4, 나무도끼 7, 돌도끼 9)
-  wanil_staff:
-    material: WOODEN_SWORD
-    name: "&b완일쌤의 지팡이"
-    lore:
-      - "&7평범해 보이지만 완일쌤의 손때가 묻은 무기."
-      - "&7특별한 힘은 없지만 그 자체로 믿음직스럽다."
-    unbreakable: true
-    handheld: true
-
   # 자스민 티의 재료. 자스민쌤 NPC와 꽃을 얻는 곳이 정해지면 festival-quests.yml 에 교환을 넣습니다.
   jasmine_flower:
     material: AZURE_BLUET
@@ -224,16 +215,6 @@ items:
             potion: RESISTANCE
             seconds: 20
             level: 1
-
-  # 박영교 선생님의 "신나는 설교시간" 보상
-  dirty_labcoat:
-    material: LEATHER_CHESTPLATE
-    cosmetic: true
-    name: "&7꼬질꼬질한 실험복"
-    lore:
-      - "&7영교쌤의 설교를 끝까지 버틴 자에게 주어지는 실험복."
-      - "&7왠지 퀘퀘한 냄새가 난다."
-    unbreakable: true
 
 # 곰솔제 거점전. 같은 재질의 일반 아이템과 구분하는 ID는 변경하지 마세요.
 # 동아리 특수 아이템(win_can ~ lottol_pipette)과 전설 아이템(legend_*)의 실제 효과는 festival.yml 의 siege 에 있습니다.

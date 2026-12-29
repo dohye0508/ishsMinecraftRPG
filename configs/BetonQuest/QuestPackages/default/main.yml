@@ -1,6 +1,6 @@
 actions:
   # 새 경기가 시작될 때 참가자마다 한 번 실행됩니다. 대화로 진행하는 의뢰를 만들면 그 의뢰의 초기화를 쉼표로 이어 적으세요.
-  new_round: "folder ramen_reset,bongchang_reset,hose_reset,pond_reset,ahn_reset,photo_reset,labcoat_reset"
+  new_round: "folder ramen_reset,bongchang_reset,hose_reset,pond_reset,ahn_reset,photo_reset"
   festival_principal: "command 축제의뢰 %player% principal"
   festival_incheon_science_cat: "command 축제의뢰 %player% incheon_science_cat"
   festival_jo_hanbi: "command 축제의뢰 %player% jo_hanbi"
@@ -91,6 +91,8 @@ actions:
 conditions:
   # 보상을 받을 가방 빈칸이 있는지
   has_room: "empty 1"
+  # 김경민 선생님의 은퇴 의뢰는 LOTTOL 부원에게만 보입니다.
+  is_lottol: "variable %ph.ishsrpg_club% LOTTOL"
   met_jo_hanbi: "tag met_jo_hanbi"
   met_jeong_taeung: "tag met_jeong_taeung"
   met_jeon_songhyeon: "tag met_jeon_songhyeon"

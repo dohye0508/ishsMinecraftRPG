@@ -5,7 +5,7 @@ conversations:
     NPC_options:
       start:
         text: "&6[박영교 선생님]&f 1. 연못에 들어가 수질검사를 하면 2. 먹꺼리를 제공할게요"
-        pointers: hint_ask,lecture_ask,coat_retry,end_ok
+        pointers: hint_ask,lecture_ask,end_ok
       hint:
         text: "&6[박영교 선생님]&f 뭐? 엄마가? 엄・・・ 그 일은 TNT 짱 박세린에게 맡겼다. 학교 앞 연못 자리에 있는 박세린을 찾아가라."
         pointers: end_ok
@@ -16,16 +16,7 @@ conversations:
         text: "&6[박영교 선생님]&f 아직 깨끗하다고? 지난주에 네가 결석한 날, 내가 왜 널 출석 처리했는지 아니?"
         pointers: ask_why,end_ok
       lecture_last:
-        text: "&6[박영교 선생님]&f 네 실험복이 맨 뒷줄에 혼자 서서 수업을 듣고 있더구나. 오늘은 꼭 데려가서 빨아라."
-        pointers: finish,end_ok
-      coat_ready:
-        text: "&6[박영교 선생님]&f 자, 여기 있다. 얘는 이번 학기 개근이야."
-        conditions: "labcoat_playing,lecture_heard,!labcoat_taken,has_room"
-        actions: labcoat_give
-        pointers: end_ok
-      no_room:
-        text: "&6[박영교 선생님]&f 가방 한 칸 비우고 다시 와라. 설교는 한 번이면 됐다."
-        conditions: "labcoat_playing,lecture_heard,!labcoat_taken,!has_room"
+        text: "&6[박영교 선생님]&f 네 실험복이 맨 뒷줄에 혼자 서서 수업을 듣고 있더구나."
         pointers: end_ok
       q_end:
         text: "&7[시스템]&f 대화가 종료되었습니다."
@@ -35,7 +26,6 @@ conversations:
         pointers: hint
       lecture_ask:
         text: "[신나는 설교시간]"
-        conditions: "labcoat_playing,!lecture_heard,!labcoat_taken"
         pointers: lecture
       excuse:
         text: "아직 깨끗한데요?"
@@ -43,14 +33,6 @@ conversations:
       ask_why:
         text: "제가 출석이요?"
         pointers: lecture_last
-      finish:
-        text: "[끝까지 듣고 실험복을 받는다]"
-        actions: lecture_finish
-        pointers: coat_ready,no_room,q_end
-      coat_retry:
-        text: "[맡겨 둔 실험복을 받는다]"
-        conditions: "labcoat_playing,lecture_heard,!labcoat_taken"
-        pointers: coat_ready,no_room,q_end
       end_ok:
         text: "[대화를 마친다]"
         pointers: q_end
