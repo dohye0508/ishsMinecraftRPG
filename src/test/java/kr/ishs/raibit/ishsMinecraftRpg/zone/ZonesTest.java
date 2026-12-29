@@ -68,9 +68,18 @@ class ZonesTest {
     }
 
     @Test
-    void onlyBuildingsThatAreNotTheSchoolsAreClosed() {
-        assertEquals(List.of("other_building"),
+    void onlyTheDormitoryAndBuildingsThatAreNotTheSchoolsAreClosed() {
+        assertEquals(List.of("dormitory", "other_building"),
                 Zones.all().stream().filter(z -> !z.enter()).map(Zones.Zone::id).collect(Collectors.toList()));
+    }
+
+    @Test
+    void aClosedZoneCanHaveItsOwnMessage() throws Exception {
+        assertTrue(Zones.at(330, 70).message().contains("사감쌤"));
+        assertNull(Zones.at(298, 320).message(), "없으면 messages.yml 의 zone.blocked 를 쓴다");
+        loadSmall(SMALL.replace("enter: false", "enter: false\n    message: \"&c닫힘\""), new java.util.ArrayList<>());
+        assertEquals("&c닫힘", Zones.at(15, 15).message());
+        assertNull(Zones.at(1, 1).message());
     }
 
     /** 스폰, NPC, 포털, 거점처럼 게임에 꼭 필요한 자리가 막힌 구역에 들어 있으면 안 된다 */
