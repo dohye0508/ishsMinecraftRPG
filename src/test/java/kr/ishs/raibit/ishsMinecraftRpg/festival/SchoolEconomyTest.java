@@ -335,13 +335,15 @@ class SchoolEconomyTest {
     void mistakesInSchoolSpotsAndTalkRewardsAreRejected() {
         Map<String, Object> broken = new LinkedHashMap<>();
         broken.put("quests.dumbbell_2kg.place", null);
-        broken.put("quests.dumbbell_2kg.blocks", List.of());
+        broken.put("quests.dumbbell_2kg.talk", true);
+        broken.put("quests.ai_glasses.blocks", List.of());
         broken.put("quests.dumbbell_2kg.blocks", List.of(List.of(1, 2)));
         broken.put("quests.dumbbell_2kg.npc", "principal");
         broken.put("quests.dumbbell_2kg.limit", null); // free without end
         broken.put("quests.schema.limit", null);
         broken.put("quests.schema.talk", "yes");
         broken.put("quests.festival_tea.after", "nobody");
+        broken.put("quests.win_blackhole.after", "win_blackhole");
         broken.put("quests.festival_heart.after", "jasmine_flower"); // only crafting can be learned
         broken.forEach((path, value) -> {
             YamlConfiguration q = quests();

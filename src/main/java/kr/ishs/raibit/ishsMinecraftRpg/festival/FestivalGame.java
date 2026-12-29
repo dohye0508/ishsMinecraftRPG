@@ -3,6 +3,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
+import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItemListener;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
 import kr.ishs.raibit.ishsMinecraftRpg.player.ClubGUI;
 import kr.ishs.raibit.ishsMinecraftRpg.player.ClubScoreManager;
@@ -700,6 +701,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
         data.remove(lastCombat);
         data.remove(new NamespacedKey(plugin, FestivalRules.KEPT_ITEMS));
         quests.forgetAccepted(p);
+        CustomItemListener.resetForRound(p.getUniqueId());
         for (PotionEffect effect : p.getActivePotionEffects()) p.removePotionEffect(effect.getType());
         p.setFireTicks(0);
         var maxHealth = p.getAttribute(Attribute.MAX_HEALTH);

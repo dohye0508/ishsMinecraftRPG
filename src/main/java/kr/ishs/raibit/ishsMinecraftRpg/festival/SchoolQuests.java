@@ -231,6 +231,8 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             if (!(s.get("talk", false) instanceof Boolean talk))
                 throw new IllegalArgumentException("의뢰의 talk 는 true 또는 false 여야 합니다: " + id);
             SchoolSupply.Limit limit = SchoolSupply.Limit.read(s, id);
+            if (talk && spot != null)
+                throw new IllegalArgumentException("한 의뢰에 talk 와 blocks 를 함께 쓸 수 없습니다: " + id);
             if (talk || spot != null) {
                 if (!giver.isEmpty() || lure != null || (Boolean) secret || (talk && craft))
                     throw new IllegalArgumentException("talk 나 blocks 를 쓰는 의뢰에는 giver, lure, secret, craft 를 쓸 수 없습니다: " + id);
@@ -246,7 +248,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         }
         for (Offer offer : next)
             // Only completions of a limited quest are counted, and the lesson has to be remembered.
-            if (!offer.after.isEmpty() && next.stream().noneMatch(o -> o.id.equals(offer.after) && !o.limit.none()))
+            if (!offer.after.isEmpty() && next.stream().noneMatch(o -> o != offer && o.id.equals(offer.after) && !o.limit.none()))
                 throw new IllegalArgumentException("quests." + offer.id + ".after 에는 limit 이 있는 다른 의뢰의 ID를 적습니다");
         Set<String> secretResults = new HashSet<>();
         for (Offer offer : next) if (offer.secret) secretResults.add(offer.result);

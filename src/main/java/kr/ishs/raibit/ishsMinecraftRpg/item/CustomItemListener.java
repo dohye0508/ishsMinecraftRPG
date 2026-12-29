@@ -91,13 +91,12 @@ public class CustomItemListener implements Listener {
         }
     }
 
-    /** CRITICAL 효과가 있는 동안, 힘을 다 모은 근접 공격은 뛰지 않아도 치명타(1.5배)가 된다. */
+    /** CRITICAL 효과가 있는 동안, 근접 공격은 뛰지 않아도 치명타(1.5배)가 된다. */
     @EventHandler(ignoreCancelled = true)
     public void onCriticalHit(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker) || !(event.getEntity() instanceof LivingEntity target)) return;
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || event.isCritical()) return;
         if (CRITICAL_UNTIL.getOrDefault(attacker.getUniqueId(), 0L) <= System.currentTimeMillis()) return;
-        if (attacker.getAttackCooldown() <= 0.9f) return; // 기본 치명타와 같은 조건
         event.setDamage(event.getDamage() * 1.5);
         Location where = target.getLocation().add(0, target.getHeight() / 2, 0);
         where.getWorld().spawnParticle(Particle.CRIT, where, 12, 0.3, 0.4, 0.3, 0.2);
@@ -107,6 +106,12 @@ public class CustomItemListener implements Listener {
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
         CRITICAL_UNTIL.remove(event.getEntity().getUniqueId());
+    }
+
+    public static void resetForRound(UUID player) {
+        CRITICAL_UNTIL.remove(player);
+        String prefix = player + ":";
+        LAST_USED.keySet().removeIf(key -> key.startsWith(prefix));
     }
 
     private static void startCritical(Player user, int ticks) {

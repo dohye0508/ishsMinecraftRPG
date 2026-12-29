@@ -546,7 +546,7 @@ items:
         actions:
           - {type: HEAL, amount: 6}
           - {type: POTION, target: SELF, potion: SATURATION, seconds: 2, level: 1}
-  # ---- 교장선생님 목록 아이템. 무기는 재질(나무 검, 돌 도끼, 나무 도끼)의 공격력을 그대로 씁니다. ----
+  # ---- 학교 일반 아이템. 무기는 재질(나무 검, 돌 도끼, 나무 도끼)의 공격력을 그대로 씁니다. ----
   unknown_reagent:
     material: DRAGON_BREATH
     name: "&a미지의 시약 병"
@@ -596,12 +596,12 @@ items:
   ai_glasses:
     material: HEART_OF_THE_SEA
     name: "&aAI 안경"
-    lore: ["렌즈에 '풀이 보기'가 떠 있습니다. 시험장 반입은 금지입니다.", "&b우클릭하면 60초 동안 뛰지 않아도 모두 치명타"]
+    lore: ["렌즈에 '풀이 보기'가 떠 있습니다. 시험장 반입은 금지입니다.", "&b우클릭하면 60초 동안 근접 공격이 치명타로 적중합니다."]
     effects:
       - trigger: RIGHT_CLICK
         cooldown: 60
         consume: true
-        message: "&b👓 정답이 보입니다! &7(60초 동안 모두 치명타)"
+        message: "&b👓 정답이 보입니다! &7(60초 동안 근접 공격 치명타)"
         sound: BLOCK_BEACON_ACTIVATE
         actions:
           - {type: CRITICAL, seconds: 60}
