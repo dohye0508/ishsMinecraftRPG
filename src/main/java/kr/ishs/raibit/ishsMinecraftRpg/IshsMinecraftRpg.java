@@ -144,7 +144,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new StatListener(playerManager, statManager), this);
         getServer().getPluginManager().registerEvents(new ClubListener(), this);
         getServer().getPluginManager().registerEvents(new kr.ishs.raibit.ishsMinecraftRpg.gui.MenuPick(), this);
-        getServer().getPluginManager().registerEvents(new CustomItemListener(), this);
+        getServer().getPluginManager().registerEvents(new CustomItemListener(this), this);
 
         // 커맨드 등록
         AuthCommand authCmd = new AuthCommand(this, authManager);
@@ -275,10 +275,8 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         if (worldBoard != null) worldBoard.remove();
         rankingBoard.remove();
         playerManager.saveAll();
-        if (festival != null) {
-            festival.quests.clearScenes();
-            festival.siege.shutdown();
-        }
+        if (festival != null) festival.shutdown();
+        if (authManager != null) authManager.shutdown();
         if (itemPacks != null) itemPacks.shutdown();
         if (authLogFilter != null) {
             try { authLogFilter.close(); } catch (Exception ignored) {}

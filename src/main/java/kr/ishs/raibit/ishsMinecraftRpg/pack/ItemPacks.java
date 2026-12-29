@@ -160,17 +160,8 @@ public final class ItemPacks implements Listener {
 
     /** Bedrock and Education players come through Floodgate and get Geyser's pack instead. */
     private static boolean isBedrock(Player p) {
-        Plugin floodgate = find("floodgate");
-        if (floodgate == null) return false;
-        try {
-            Class<?> api = Class.forName(
-                    "org.geysermc.floodgate.api.FloodgateApi", true, floodgate.getClass().getClassLoader());
-            Object instance = api.getMethod("getInstance").invoke(null);
-            return Boolean.TRUE.equals(api.getMethod("isFloodgatePlayer", UUID.class).invoke(instance, p.getUniqueId()));
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
-            // Floodgate gives unlinked Bedrock players UUIDs that start with 64 zero bits.
-            return p.getUniqueId().getMostSignificantBits() == 0;
-        }
+        return kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport.typeOf(p).isBedrockFamily()
+                || p.getUniqueId().getMostSignificantBits() == 0;
     }
 
     private static Plugin find(String name) {

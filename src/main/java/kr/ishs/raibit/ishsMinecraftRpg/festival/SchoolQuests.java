@@ -94,6 +94,8 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     private Map<String, String> special = Map.of();
     /** Round seconds at the previous tick, to announce each quest opening once; -1 when unknown. */
     private long lastElapsed = -1;
+    /** Precomputed ingredients of legendary quests so tick() avoids scanning all offers every second. */
+    private Set<String> legendPieces = Set.of();
     /** The round in which each player was last told about their club's quests. */
     private final Map<UUID, Integer> handedOut = new HashMap<>();
 
@@ -110,6 +112,9 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         checkLures(next, settings);
         Set<String> traders = merchants(config, next);
         special = specialResources(config, next, itemIds);
+        Set<String> pieces = new HashSet<>();
+        for (Offer o : next) if (settings.legendary.contains(o.result)) pieces.addAll(o.cost.keySet());
+        legendPieces = Set.copyOf(pieces);
         scene.clear();
         offers = next;
         merchants = traders;
@@ -460,13 +465,16 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                     .set(acceptedQuests, PersistentDataType.LIST.strings(), List.copyOf(ids));
     }
 
+    private static final Set<String> FISH_BUCKETS =
+            Set.of("COD_BUCKET", "SALMON_BUCKET", "TROPICAL_FISH_BUCKET", "PUFFERFISH_BUCKET");
+
     private static String ingredientId(ItemStack item) {
         if (item == null || item.getType().isAir()) return null;
         String custom = CustomItems.getId(item);
         if (custom != null) return custom;
         String type = item.getType().name();
         // The fish inside and the water are item data, so these always carry some.
-        if (Set.of("COD_BUCKET", "SALMON_BUCKET", "TROPICAL_FISH_BUCKET", "PUFFERFISH_BUCKET").contains(type))
+        if (FISH_BUCKETS.contains(type))
             return "FISH_BUCKET";
         ItemMeta meta = item.getItemMeta();
         if (item.getType() == Material.POTION)
@@ -640,8 +648,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         lastElapsed = elapsed;
         if (before < 0 || elapsed < 0) return;
         Set<String> legendary = game.settings().legendary;
-        Set<String> pieces = new HashSet<>();
-        for (Offer o : offers) if (legendary.contains(o.result)) pieces.addAll(o.cost.keySet());
+        Set<String> pieces = legendPieces;
         Map<Integer, Set<String>> opening = new TreeMap<>();
         for (Offer o : offers) {
             int at = o.limit.opensAtMinute() * 60;
@@ -1220,5 +1227,14 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     /** Ends running scenes and shows every NPC again. */
     public void clearScenes() {
         scene.clear();
+    }
+
+    @EventHandler
+    public void quit(org.bukkit.event.player.PlayerQuitEvent e) {
+        UUID uuid = e.getPlayer().getUniqueId();
+        open.remove(uuid);
+        trading.remove(uuid);
+        handedOut.remove(uuid);
+        craftNotice.remove(uuid);
     }
 }

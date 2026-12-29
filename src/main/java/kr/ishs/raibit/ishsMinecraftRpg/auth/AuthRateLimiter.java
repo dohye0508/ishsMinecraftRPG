@@ -42,10 +42,15 @@ final class AuthRateLimiter {
         return Math.max(uuidLeft, ipLeft);
     }
 
+    static int ipThreshold(int maxFail) {
+        int uuidLimit = Math.max(1, maxFail);
+        return Math.max(uuidLimit * 10, 50);
+    }
+
     /** Records one failed credential attempt and returns the active UUID failure count. */
     int recordFailure(UUID uuid, String ip, int maxFail) {
         int uuidLimit = Math.max(1, maxFail);
-        int ipLimit = Math.max(uuidLimit * 4, 20);
+        int ipLimit = ipThreshold(maxFail);
         long now = clockMs.getAsLong();
         evictIfNeeded(byUuid, now);
         int uuidCount = increment(byUuid, uuid, uuidLimit, now);

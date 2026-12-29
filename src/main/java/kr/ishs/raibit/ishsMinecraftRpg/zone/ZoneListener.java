@@ -7,6 +7,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -31,9 +32,12 @@ public final class ZoneListener implements Listener {
     private static final long CHECK_TICKS = 10L;
     private static final long MESSAGE_GAP_MILLIS = 2000L;
 
+    private record LastChecked(World world, int bx, int bz, long zonesVersion) {}
+
     private final IshsMinecraftRpg plugin;
     /** 마지막으로 확인한, 들어가도 되는 자리 */
     private final Map<UUID, Location> lastAllowed = new HashMap<>();
+    private final Map<UUID, LastChecked> lastChecked = new HashMap<>();
     private final Map<UUID, Long> lastMessage = new HashMap<>();
 
     public ZoneListener(IshsMinecraftRpg plugin) {
@@ -53,13 +57,22 @@ public final class ZoneListener implements Listener {
     }
 
     private void check(Player p) {
+        UUID uuid = p.getUniqueId();
         Location here = p.getLocation();
-        Zones.Zone zone = Zones.at(here);
-        if (zone.enter()) {
-            lastAllowed.put(p.getUniqueId(), here);
+        int bx = here.getBlockX(), bz = here.getBlockZ();
+        long ver = Zones.version();
+        LastChecked prev = lastChecked.get(uuid);
+        if (prev != null && prev.world() == here.getWorld() && prev.bx() == bx && prev.bz() == bz && prev.zonesVersion() == ver) {
             return;
         }
-        Location back = lastAllowed.get(p.getUniqueId());
+        Zones.Zone zone = Zones.at(here);
+        if (zone.enter()) {
+            lastAllowed.put(uuid, here);
+            lastChecked.put(uuid, new LastChecked(here.getWorld(), bx, bz, ver));
+            return;
+        }
+        lastChecked.remove(uuid);
+        Location back = lastAllowed.get(uuid);
         // 설정을 다시 읽어 그 자리도 막혔을 수 있다
         if (back == null || !Zones.at(back).enter()) back = MapConfig.firstSpawnLocation(here.getWorld());
         p.leaveVehicle();
@@ -71,8 +84,10 @@ public final class ZoneListener implements Listener {
     // 맵 경계(MapBorderListener)도 HIGH 이고 먼저 등록되므로, 경계에서 고친 목적지를 이어받아 판정한다
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
-        if (!event.hasChangedBlock() || !limited(event.getPlayer())) return;
+        if (!event.hasChangedBlock()) return;
         Location from = event.getFrom(), to = event.getTo();
+        if (from.getBlockX() == to.getBlockX() && from.getBlockZ() == to.getBlockZ()) return;
+        if (!limited(event.getPlayer())) return;
         double[] stop = Zones.stop(from.getX(), from.getZ(), to.getX(), to.getZ());
         if (stop == null) return;
 
@@ -99,8 +114,10 @@ public final class ZoneListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        lastAllowed.remove(event.getPlayer().getUniqueId());
-        lastMessage.remove(event.getPlayer().getUniqueId());
+        UUID uuid = event.getPlayer().getUniqueId();
+        lastAllowed.remove(uuid);
+        lastChecked.remove(uuid);
+        lastMessage.remove(uuid);
     }
 
     private void tell(Player p, Zones.Zone zone) {

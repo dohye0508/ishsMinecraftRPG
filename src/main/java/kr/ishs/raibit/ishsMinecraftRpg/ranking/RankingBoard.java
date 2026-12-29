@@ -30,6 +30,7 @@ public final class RankingBoard {
     private final IshsMinecraftRpg plugin;
     private TextDisplay display;
     private BukkitTask task;
+    private String lastRenderedText;
 
     public RankingBoard(IshsMinecraftRpg plugin) {
         this.plugin = plugin;
@@ -53,6 +54,7 @@ public final class RankingBoard {
             if (display.isValid()) display.remove();
             display = null;
         }
+        lastRenderedText = null;
     }
 
     private void tick() {
@@ -64,8 +66,13 @@ public final class RankingBoard {
             // 그 자리의 청크가 불러와져 있을 때만 만든다. (사람이 없는 곳의 청크를 억지로 불러오지 않는다)
             if (!world.isChunkLoaded((int) Math.floor(s.x) >> 4, (int) Math.floor(s.z) >> 4)) return;
             display = spawn(world, s);
+            lastRenderedText = null;
         }
-        display.text(LegacyComponentSerializer.legacySection().deserialize(text(s)));
+        String rendered = text(s);
+        if (!rendered.equals(lastRenderedText)) {
+            display.text(LegacyComponentSerializer.legacySection().deserialize(rendered));
+            lastRenderedText = rendered;
+        }
     }
 
     private TextDisplay spawn(World world, RankingConfig.Settings s) {

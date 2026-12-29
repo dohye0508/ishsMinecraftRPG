@@ -105,6 +105,15 @@ public final class FestivalGame implements CommandExecutor, Listener {
         match.rememberMaxHealth(settings.health);
         match.rememberStart(System.currentTimeMillis());
         siege = new FestivalSiege(this);
+        match.enableAsyncSaves(plugin.getLogger());
+        supply.enableAsyncSaves(plugin.getLogger());
+    }
+
+    public void shutdown() {
+        quests.clearScenes();
+        siege.shutdown();
+        match.flushAndClose();
+        supply.flushAndClose();
     }
 
     public void reload() {
@@ -205,12 +214,14 @@ public final class FestivalGame implements CommandExecutor, Listener {
         return settings;
     }
 
+    private static final NamespacedKey OVERWORLD_KEY = NamespacedKey.minecraft("overworld");
+
     public static World mainWorld() {
-        return Bukkit.getWorld(NamespacedKey.minecraft("overworld"));
+        return Bukkit.getWorld(OVERWORLD_KEY);
     }
 
     public static boolean isMain(World w) {
-        return w != null && w.getKey().equals(NamespacedKey.minecraft("overworld"));
+        return w != null && w.getKey().equals(OVERWORLD_KEY);
     }
 
     public boolean isWild(World w) {
@@ -366,6 +377,10 @@ public final class FestivalGame implements CommandExecutor, Listener {
         if (until > data.getOrDefault(lastCombat, PersistentDataType.LONG, 0L))
             data.set(lastCombat, PersistentDataType.LONG, until);
         cancelRecall(p);
+    }
+
+    boolean hasActiveRecall(Player player) {
+        return !recalls.isEmpty() && recalls.containsKey(player.getUniqueId());
     }
 
     public void cancelRecall(Player player) {

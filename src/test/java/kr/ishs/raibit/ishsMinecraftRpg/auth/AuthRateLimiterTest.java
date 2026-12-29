@@ -37,8 +37,9 @@ class AuthRateLimiterTest {
         AuthRateLimiter limiter = new AuthRateLimiter(now::get);
         String ip = "198.51.100.7";
 
-        // For maxFail=5, IP threshold is max(5 * 4, 20) = 20
-        for (int i = 0; i < 19; i++) {
+        int threshold = AuthRateLimiter.ipThreshold(5);
+        assertEquals(50, threshold);
+        for (int i = 0; i < threshold - 1; i++) {
             UUID alt = UUID.randomUUID();
             limiter.recordFailure(alt, ip, 5);
             limiter.recordSuccess(alt);

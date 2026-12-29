@@ -58,6 +58,7 @@ public class MapBorderListener implements Listener {
 
     /** UUID → 마지막으로 보낸 가상 보더 종류 (같은 값이면 패킷을 다시 보내지 않는다) */
     private final Map<UUID, Integer> lastBorderKey = new ConcurrentHashMap<>();
+    private final WorldBorder[] cachedBorders = new WorldBorder[8];
 
     private final FestivalGame festival;
 
@@ -77,6 +78,7 @@ public class MapBorderListener implements Listener {
 
     /** config.yml을 다시 불러온 뒤 호출: 이미 보낸 가상 보더를 지우고 다음 갱신 때 새 값으로 다시 보낸다 */
     public void refresh() {
+        for (int i = 0; i < cachedBorders.length; i++) cachedBorders[i] = null;
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (lastBorderKey.remove(player.getUniqueId()) != null) {
                 player.setWorldBorder(null);
@@ -159,17 +161,21 @@ public class MapBorderListener implements Listener {
         Integer last = lastBorderKey.get(uuid);
         if (last != null && last == key) return;
 
-        // 가까운 변이 정확히 실제 경계에 오도록 정사각형을 배치한다
-        double squareMinX = nearWest ? minX() : maxX() - VIRTUAL_BORDER_SIZE;
-        double squareMinZ = nearNorth ? minZ() : maxZ() - VIRTUAL_BORDER_SIZE;
+        WorldBorder border = cachedBorders[key];
+        if (border == null) {
+            // 가까운 변이 정확히 실제 경계에 오도록 정사각형을 배치한다
+            double squareMinX = nearWest ? minX() : maxX() - VIRTUAL_BORDER_SIZE;
+            double squareMinZ = nearNorth ? minZ() : maxZ() - VIRTUAL_BORDER_SIZE;
 
-        WorldBorder border = Bukkit.createWorldBorder();
-        border.setCenter(squareMinX + VIRTUAL_BORDER_SIZE / 2.0, squareMinZ + VIRTUAL_BORDER_SIZE / 2.0);
-        border.setSize(VIRTUAL_BORDER_SIZE);
-        border.setDamageAmount(0.0);
-        border.setDamageBuffer(0.0);
-        border.setWarningDistance(0);
-        border.setWarningTime(0);
+            border = Bukkit.createWorldBorder();
+            border.setCenter(squareMinX + VIRTUAL_BORDER_SIZE / 2.0, squareMinZ + VIRTUAL_BORDER_SIZE / 2.0);
+            border.setSize(VIRTUAL_BORDER_SIZE);
+            border.setDamageAmount(0.0);
+            border.setDamageBuffer(0.0);
+            border.setWarningDistance(0);
+            border.setWarningTime(0);
+            cachedBorders[key] = border;
+        }
 
         player.setWorldBorder(border);
         lastBorderKey.put(uuid, key);
@@ -194,10 +200,9 @@ public class MapBorderListener implements Listener {
         // 인증 중인 플레이어는 인증 대기소(경계 밖)에 있으므로 제외
         if (!authManager.isAuthenticated(player)) return;
 
-        // 블록 위치 변경 없으면 무시 (머리 회전만)
+        // X/Z 블록 위치 변경 없으면 무시 (머리 회전·수직 점프)
         Location from = event.getFrom();
         if (from.getBlockX() == to.getBlockX()
-                && from.getBlockY() == to.getBlockY()
                 && from.getBlockZ() == to.getBlockZ()) return;
 
         if (isInside(to.getX(), to.getZ())) return; // 경계 안

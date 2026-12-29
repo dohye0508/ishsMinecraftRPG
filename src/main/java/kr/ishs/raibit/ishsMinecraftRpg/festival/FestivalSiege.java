@@ -61,7 +61,10 @@ public final class FestivalSiege implements Listener {
     /** Marks charges and carts with the team whose base they are heading for. */
     private final NamespacedKey device;
     private final Map<String, BossBar> bars = new LinkedHashMap<>();
+    private final Map<String, Float> lastProgress = new HashMap<>();
     private final BossBar spectators;
+    private float lastSpectatorProgress = -1f;
+    private Component lastTitle;
     private final Map<UUID, BossBar> shown = new HashMap<>();
     private final Map<String, Long> lastAlert = new HashMap<>();
     /** Charges and carts in the world, removed if the plugin is disabled. */
@@ -673,17 +676,33 @@ public final class FestivalSiege implements Listener {
     /** Updates the bars and who sees which. Each team sees its own base's health as the bar's fill. */
     public void refresh() {
         boolean show = match.phase() != FestivalMatch.Phase.WAITING;
-        Component title = healthLine();
-        float max = max();
-        float total = 0;
-        for (var entry : bars.entrySet()) {
-            int hp = match.hp(entry.getKey());
-            total += Math.min(hp, max);
-            entry.getValue().name(title);
-            entry.getValue().progress(Math.max(0f, Math.min(1f, hp / max)));
+        if (!show && shown.isEmpty()) return;
+        if (show) {
+            Component title = healthLine();
+            boolean titleChanged = !title.equals(lastTitle);
+            float max = max();
+            float total = 0;
+            for (var entry : bars.entrySet()) {
+                String team = entry.getKey();
+                BossBar bar = entry.getValue();
+                int hp = match.hp(team);
+                total += Math.min(hp, max);
+                if (titleChanged) bar.name(title);
+                float progress = Math.max(0f, Math.min(1f, hp / max));
+                Float prevProgress = lastProgress.get(team);
+                if (prevProgress == null || Float.compare(prevProgress, progress) != 0) {
+                    bar.progress(progress);
+                    lastProgress.put(team, progress);
+                }
+            }
+            if (titleChanged) spectators.name(title);
+            float specProgress = Math.max(0f, Math.min(1f, total / (max * bars.size())));
+            if (Float.compare(lastSpectatorProgress, specProgress) != 0) {
+                spectators.progress(specProgress);
+                lastSpectatorProgress = specProgress;
+            }
+            lastTitle = title;
         }
-        spectators.name(title);
-        spectators.progress(Math.max(0f, Math.min(1f, total / (max * bars.size()))));
         for (Player p : Bukkit.getOnlinePlayers()) {
             String team = match.team(p.getUniqueId());
             BossBar want = !show ? null : team == null ? spectators : bars.get(team);
@@ -724,6 +743,9 @@ public final class FestivalSiege implements Listener {
             BossBar had = shown.remove(p.getUniqueId());
             if (had != null) p.hideBossBar(had);
         }
+        lastTitle = null;
+        lastProgress.clear();
+        lastSpectatorProgress = -1f;
     }
 
     private static long seconds(long millis) {

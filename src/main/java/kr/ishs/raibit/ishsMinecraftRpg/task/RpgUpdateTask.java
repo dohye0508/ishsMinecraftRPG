@@ -14,9 +14,16 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * 1초마다 플레이어별 사이드바, 발광 효과, Tab 목록을 갱신한다.
@@ -25,7 +32,33 @@ import java.util.Set;
  */
 public class RpgUpdateTask implements Runnable {
 
+    private static final class HudState {
+        Scoreboard board;
+        Objective objective;
+        String lastTitle;
+        List<String> lastEntries = List.of();
+        int lastTabOnline = -1;
+        long lastTabVersion = -1L;
+    }
+
+    record SidebarDiff(List<String> removals, Map<String, Integer> updates) {}
+
     private final IshsMinecraftRpg plugin;
+    private final Map<UUID, HudState> hudStates = new HashMap<>();
+
+    private long cachedMsgVersion = -1L;
+    private int barLength = 10;
+    private String barExpColor = "";
+    private String barFilledChar = "";
+    private String barEmptyColor = "";
+    private String barEmptyChar = "";
+    private String scoreboardTitle = "";
+    private String clubNone = "";
+
+    private int cachedTabOnline = -1;
+    private long cachedTabVersion = -1L;
+    private String tabHeader = "";
+    private String tabFooter = "";
 
     public RpgUpdateTask(IshsMinecraftRpg plugin) {
         this.plugin = plugin;
@@ -33,25 +66,55 @@ public class RpgUpdateTask implements Runnable {
 
     @Override
     public void run() {
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            updateScoreboard(p);
+        Collection<? extends Player> online = Bukkit.getOnlinePlayers();
+        int onlineCount = online.size();
+        long msgVersion = Messages.version();
+        refreshTemplates(msgVersion, onlineCount);
+
+        Set<UUID> onlineUuids = hudStates.size() > onlineCount ? new HashSet<>(onlineCount * 2) : null;
+        for (Player p : online) {
+            UUID uuid = p.getUniqueId();
+            if (onlineUuids != null) onlineUuids.add(uuid);
+            HudState state = hudStates.computeIfAbsent(uuid, k -> new HudState());
+            updateScoreboard(p, state);
             applyPermanentEffects(p);
-            updateTabList(p);
+            updateTabList(p, state, onlineCount, msgVersion);
+        }
+        if (onlineUuids != null) {
+            hudStates.keySet().removeIf(id -> !onlineUuids.contains(id));
+        }
+    }
+
+    private void refreshTemplates(long msgVersion, int onlineCount) {
+        if (cachedMsgVersion != msgVersion) {
+            cachedMsgVersion = msgVersion;
+            try {
+                barLength = Integer.parseInt(Messages.get("scoreboard.bar-length").trim());
+            } catch (NumberFormatException e) {
+                barLength = 10;
+            }
+            barExpColor = Messages.get("scoreboard.bar-exp-color");
+            barFilledChar = Messages.get("scoreboard.bar-char-filled");
+            barEmptyColor = Messages.get("scoreboard.bar-empty-color");
+            barEmptyChar = Messages.get("scoreboard.bar-char-empty");
+            scoreboardTitle = Messages.get("scoreboard.title");
+            clubNone = Messages.get("scoreboard.club-none");
+        }
+        if (cachedTabOnline != onlineCount || cachedTabVersion != msgVersion) {
+            cachedTabOnline = onlineCount;
+            cachedTabVersion = msgVersion;
+            tabHeader = String.join("\n", Messages.list("tab.header", "online", onlineCount));
+            tabFooter = String.join("\n", Messages.list("tab.footer", "online", onlineCount));
         }
     }
 
     @SuppressWarnings("deprecation")
-    private void updateScoreboard(Player p) {
+    private void updateScoreboard(Player p, HudState state) {
         PlayerData pd = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
         if (pd == null) return;
 
-        Scoreboard board = Bukkit.getScoreboardManager().getNewScoreboard();
-        Objective obj = board.registerNewObjective("is-rpg", "dummy", Messages.get("scoreboard.title"));
-        obj.setDisplaySlot(DisplaySlot.SIDEBAR);
-
         double expRatio = pd.getRequiredExp() > 0 ? pd.getExperience() / pd.getRequiredExp() : 0.0;
-
-        List<String> templateLines = Messages.list("scoreboard.lines",
+        List<String> lines = Messages.list("scoreboard.lines",
                 "level", pd.getLevel(),
                 "player", p.getName(),
                 "exp", String.format("%.1f", pd.getExperience()),
@@ -61,34 +124,79 @@ public class RpgUpdateTask implements Runnable {
                 "int", pd.getEffectiveIntel(),
                 "hp", pd.getEffectiveHpStat(),
                 "wis", pd.getEffectiveWis(),
-                "club", pd.hasClub() ? pd.getClub() : Messages.get("scoreboard.club-none"),
+                "club", pd.hasClub() ? pd.getClub() : clubNone,
                 "exp-percent", (int) Math.floor(Math.max(0.0, Math.min(1.0, expRatio)) * 100),
-                "exp-bar", bar(expRatio, "scoreboard.bar-exp-color"));
-        List<String> lines = templateLines;
+                "exp-bar", ProgressBar.render(expRatio, barLength, barExpColor, barFilledChar, barEmptyColor, barEmptyChar));
 
-        // 사이드바는 같은 글자의 줄을 하나로 합치므로, 겹치면 보이지 않는 서식 코드를 덧붙여 구분한다
-        Set<String> used = new HashSet<>();
-        int score = lines.size();
+        List<String> entries = uniquifyLines(lines);
+        boolean fresh = state.board == null || state.objective == null;
+        if (fresh) {
+            state.board = Bukkit.getScoreboardManager().getNewScoreboard();
+            state.objective = state.board.registerNewObjective("is-rpg", "dummy", scoreboardTitle);
+            state.objective.setDisplaySlot(DisplaySlot.SIDEBAR);
+            state.lastTitle = scoreboardTitle;
+            state.lastEntries = List.of();
+        } else if (!Objects.equals(state.lastTitle, scoreboardTitle)) {
+            state.objective.setDisplayName(scoreboardTitle);
+            state.lastTitle = scoreboardTitle;
+        }
+
+        if (!entries.equals(state.lastEntries)) {
+            SidebarDiff diff = diffEntries(state.lastEntries, entries);
+            for (String removed : diff.removals()) {
+                state.board.resetScores(removed);
+            }
+            for (Map.Entry<String, Integer> entry : diff.updates().entrySet()) {
+                state.objective.getScore(entry.getKey()).setScore(entry.getValue());
+            }
+            state.lastEntries = entries;
+        }
+
+        if (fresh || p.getScoreboard() != state.board) {
+            p.setScoreboard(state.board);
+        }
+    }
+
+    /** 사이드바는 같은 글자의 줄을 하나로 합치므로, 겹치면 보이지 않는 서식 코드를 덧붙여 구분한다. */
+    @SuppressWarnings("deprecation")
+    static List<String> uniquifyLines(List<String> lines) {
+        Set<String> used = new HashSet<>(lines.size() * 2);
+        List<String> result = new ArrayList<>(lines.size());
         for (String line : lines) {
             String entry = line;
             while (!used.add(entry)) entry += ChatColor.RESET;
-            obj.getScore(entry).setScore(score--);
+            result.add(entry);
         }
-
-        p.setScoreboard(board);
+        return List.copyOf(result);
     }
 
-    /** messages.yml 의 scoreboard.bar-* 설정대로 막대 그래프를 만든다. */
-    private static String bar(double ratio, String filledColorKey) {
-        int length;
-        try {
-            length = Integer.parseInt(Messages.get("scoreboard.bar-length").trim());
-        } catch (NumberFormatException e) {
-            length = 10;
+    /** 직전/다음 사이드바 줄 목록의 최소 변경분(삭제·점수 갱신)을 계산한다. */
+    static SidebarDiff diffEntries(List<String> previous, List<String> next) {
+        Map<String, Integer> prevScores = new HashMap<>(previous.size() * 2);
+        int prevSize = previous.size();
+        for (int i = 0; i < prevSize; i++) {
+            prevScores.put(previous.get(i), prevSize - i);
         }
-        return ProgressBar.render(ratio, length,
-                Messages.get(filledColorKey), Messages.get("scoreboard.bar-char-filled"),
-                Messages.get("scoreboard.bar-empty-color"), Messages.get("scoreboard.bar-char-empty"));
+
+        Map<String, Integer> nextScores = new LinkedHashMap<>(next.size() * 2);
+        int nextSize = next.size();
+        for (int i = 0; i < nextSize; i++) {
+            nextScores.put(next.get(i), nextSize - i);
+        }
+
+        List<String> removals = new ArrayList<>();
+        for (String oldEntry : previous) {
+            if (!nextScores.containsKey(oldEntry)) removals.add(oldEntry);
+        }
+
+        Map<String, Integer> updates = new LinkedHashMap<>();
+        for (Map.Entry<String, Integer> entry : nextScores.entrySet()) {
+            Integer oldScore = prevScores.get(entry.getKey());
+            if (!entry.getValue().equals(oldScore)) {
+                updates.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return new SidebarDiff(removals, updates);
     }
 
     private void applyPermanentEffects(Player p) {
@@ -106,10 +214,10 @@ public class RpgUpdateTask implements Runnable {
     }
 
     @SuppressWarnings("deprecation")
-    private void updateTabList(Player p) {
-        int online = Bukkit.getOnlinePlayers().size();
-        String header = String.join("\n", Messages.list("tab.header", "online", online));
-        String footer = String.join("\n", Messages.list("tab.footer", "online", online));
-        p.setPlayerListHeaderFooter(header, footer);
+    private void updateTabList(Player p, HudState state, int onlineCount, long msgVersion) {
+        if (state.lastTabOnline == onlineCount && state.lastTabVersion == msgVersion) return;
+        p.setPlayerListHeaderFooter(tabHeader, tabFooter);
+        state.lastTabOnline = onlineCount;
+        state.lastTabVersion = msgVersion;
     }
 }

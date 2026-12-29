@@ -191,11 +191,13 @@ public class RiroSchoolAuth {
         }
     }
 
+    private static final int LOGOUT_TIMEOUT_MS = 3_000;
+
     /** 발급받은 세션을 즉시 파기한다. */
     private void logoutSilently(Map<String, String> cookies) {
         HttpURLConnection logoutConn = null;
         try {
-            logoutConn = openPost(USER_URL + "?action=user_logout", "", cookies);
+            logoutConn = openPost(USER_URL + "?action=user_logout", "", cookies, LOGOUT_TIMEOUT_MS, LOGOUT_TIMEOUT_MS);
             logoutConn.getResponseCode();
         } catch (Exception ignored) {
         } finally {
@@ -411,12 +413,18 @@ public class RiroSchoolAuth {
 
     /** HttpURLConnection POST 요청 생성 (쿠키 헤더 포함, 리다이렉트 비허용) */
     private HttpURLConnection openPost(String url, String body, Map<String, String> cookies) throws IOException {
+        return openPost(url, body, cookies, 8_000, 12_000);
+    }
+
+    private HttpURLConnection openPost(
+            String url, String body, Map<String, String> cookies, int connectTimeoutMs, int readTimeoutMs)
+            throws IOException {
         HttpURLConnection conn = (HttpURLConnection) URI.create(url).toURL().openConnection();
         conn.setRequestMethod("POST");
         conn.setInstanceFollowRedirects(false);
         conn.setDoOutput(true);
-        conn.setConnectTimeout(8_000);
-        conn.setReadTimeout(12_000);
+        conn.setConnectTimeout(connectTimeoutMs);
+        conn.setReadTimeout(readTimeoutMs);
         conn.setRequestProperty("User-Agent", USER_AGENT);
         conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
         if (cookies != null && !cookies.isEmpty()) {

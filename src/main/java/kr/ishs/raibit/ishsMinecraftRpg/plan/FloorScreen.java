@@ -61,10 +61,13 @@ final class FloorScreen {
         }
     }
 
+    private record MapGlyphKey(String planId, ScreenPack.Size size, int left) {}
+
     private final JavaPlugin plugin;
     private final PackServer server;
     private final Map<UUID, State> states = new HashMap<>();
     private final Map<UUID, Shown> shown = new HashMap<>();
+    private final Map<MapGlyphKey, String> mapGlyphCache = new HashMap<>();
     /** 주소마다 밖에서 닿는지 확인한 결과 (최대 개수와 만료 시간 제한) */
     private final Map<String, ReachableEntry> reachable = new LinkedHashMap<>(MAX_REACHABLE_CACHE, 0.75f, true) {
         @Override
@@ -87,6 +90,7 @@ final class FloorScreen {
     boolean reload() {
         byte[] before = pack == null ? null : pack.sha1();
         reachable.clear();
+        mapGlyphCache.clear();
         pack = null;
         served = false;
         uploaded = null;
@@ -242,15 +246,21 @@ final class FloorScreen {
     // ===== 화면에 띄우기 =====
 
     void show(Player p, FloorPlans.Plan plan, ScreenPack.Size size) {
+        show(p, plan, size, p.getLocation());
+    }
+
+    void show(Player p, FloorPlans.Plan plan, ScreenPack.Size size, Location at) {
         ScreenPack.Sheet sheet = pack == null ? null : pack.sheets().get(plan.id());
         if (sheet == null) {
             hide(p);
             return;
         }
-        Location at = p.getLocation();
         int left = FloorPlans.screenLeft();
         int[] xy = ScreenPack.position(plan, sheet, size, at.getX(), at.getZ());
-        String map = ScreenPack.map(sheet, size, left), mark = ScreenPack.mark(left, xy[0], xy[1], FloorMapRenderer.direction(plan.turn(at.getYaw())));
+        String map = mapGlyphCache.computeIfAbsent(
+                new MapGlyphKey(plan.id(), size, left),
+                k -> ScreenPack.map(sheet, size, left));
+        String mark = ScreenPack.mark(left, xy[0], xy[1], FloorMapRenderer.direction(plan.turn(at.getYaw())));
         Shown s = shown.get(p.getUniqueId());
         boolean fresh = s == null;
         if (fresh) shown.put(p.getUniqueId(), s = new Shown());

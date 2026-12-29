@@ -8,6 +8,13 @@ import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.*;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.logging.Logger;
 
 /**
  * Per-round supply limits of school quests: when a quest opens, how long a team waits between
@@ -86,6 +93,14 @@ public final class SchoolSupply {
     }
 
     private final Path file;
+    private final Object ioLock = new Object();
+    private final AtomicLong seq = new AtomicLong();
+    private long writtenSeq = -1;
+    private volatile boolean asyncSaves;
+    private volatile Logger asyncLogger;
+    private ExecutorService saveExecutor;
+    private final AtomicReference<Snapshot> pendingSnapshot = new AtomicReference<>();
+    private final AtomicBoolean saveScheduled = new AtomicBoolean();
     /** The round these counts belong to; counts of any other round are ignored. */
     private int round;
     /** When the round started, in epoch milliseconds; 0 while no round has started. */
@@ -96,8 +111,63 @@ public final class SchoolSupply {
     /** Completions whose reward was already picked up, for quests that hand it over later ({@link Lure}). */
     private Map<String, Map<String, Integer>> teamClaimed = new HashMap<>();
 
+    private record Snapshot(
+            long seq,
+            int round,
+            long startedAt,
+            Map<String, Map<String, Integer>> teamCount,
+            Map<String, Map<String, Long>> teamLast,
+            Map<UUID, Map<String, Integer>> playerCount,
+            Map<String, Map<String, Integer>> teamClaimed) {}
+
     public SchoolSupply(Path file) {
         this.file = file;
+    }
+
+    public synchronized void enableAsyncSaves(Logger logger) {
+        this.asyncLogger = logger;
+        if (saveExecutor == null) {
+            saveExecutor =
+                    Executors.newSingleThreadExecutor(
+                            r -> {
+                                Thread t = new Thread(r, "ishsrpg-school-supply-io");
+                                t.setDaemon(true);
+                                return t;
+                            });
+        }
+        this.asyncSaves = true;
+    }
+
+    void flush() {
+        synchronized (ioLock) {
+            Snapshot snap = pendingSnapshot.getAndSet(null);
+            if (snap != null && snap.seq() > writtenSeq) {
+                writeSnapshot(file, snap);
+                writtenSeq = snap.seq();
+            }
+        }
+    }
+
+    public void flushAndClose() {
+        ExecutorService exec;
+        synchronized (this) {
+            asyncSaves = false;
+            exec = saveExecutor;
+            saveExecutor = null;
+        }
+        if (exec != null) {
+            exec.shutdown();
+            try {
+                exec.awaitTermination(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        try {
+            flush();
+        } catch (RuntimeException e) {
+            if (asyncLogger != null) asyncLogger.warning("학교 자원 기록을 종료 시 저장하지 못했습니다: " + e.getMessage());
+        }
     }
 
     public void load() throws IOException {
@@ -161,7 +231,8 @@ public final class SchoolSupply {
         if (round != matchRound) clearCounts();
         round = matchRound;
         startedAt = running ? now : 0;
-        save(); // On failure the state is already in memory.
+        if (asyncSaves) enqueueSnapshot(snapshot());
+        else writeSync(snapshot()); // On failure the state is already in memory.
     }
 
     /** A round starts now: every quest opens and counts from zero. */
@@ -169,7 +240,7 @@ public final class SchoolSupply {
         clearCounts();
         round = matchRound;
         startedAt = now;
-        save(); // On failure the new round is already in memory.
+        writeSync(snapshot()); // On failure the new round is already in memory.
     }
 
     /**
@@ -181,7 +252,7 @@ public final class SchoolSupply {
         clearCounts();
         round = nextRound;
         startedAt = 0;
-        save();
+        writeSync(snapshot());
     }
 
     private void clearCounts() {
@@ -214,8 +285,14 @@ public final class SchoolSupply {
         if (unclaimed(team, quest) < 1) throw new IllegalStateException("받을 보상이 없습니다: " + quest);
         var claimed = deepCopy(teamClaimed);
         claimed.computeIfAbsent(team, k -> new HashMap<>()).merge(quest, 1, Integer::sum);
-        write(round, startedAt, teamCount, teamLast, playerCount, claimed);
-        teamClaimed = claimed;
+        if (asyncSaves) {
+            teamClaimed = claimed;
+            enqueueSnapshot(snapshot());
+        } else {
+            writeSync(new Snapshot(seq.incrementAndGet(), round, startedAt,
+                    copyMap(teamCount), copyMap(teamLast), copyMap(playerCount), copyMap(claimed)));
+            teamClaimed = claimed;
+        }
     }
 
     /** Seconds since the round started, or -1 before it starts. */
@@ -248,8 +325,8 @@ public final class SchoolSupply {
 
     /**
      * Counts one completion. Call only after {@link #check} allowed it, and before handing out the
-     * reward: the count is saved first and only then takes effect, so when saving fails this throws
-     * and nothing changes.
+     * reward: in sync mode the count is saved first; in async mode it takes effect immediately and
+     * is coalesced onto the background I/O thread.
      */
     public void record(String quest, String team, UUID player, long now) {
         var counts = deepCopy(teamCount);
@@ -258,10 +335,79 @@ public final class SchoolSupply {
         counts.computeIfAbsent(team, k -> new HashMap<>()).merge(quest, 1, Integer::sum);
         lasts.computeIfAbsent(team, k -> new HashMap<>()).put(quest, now);
         players.computeIfAbsent(player, k -> new HashMap<>()).merge(quest, 1, Integer::sum);
-        write(round, startedAt, counts, lasts, players, teamClaimed);
-        teamCount = counts;
-        teamLast = lasts;
-        playerCount = players;
+        if (asyncSaves) {
+            teamCount = counts;
+            teamLast = lasts;
+            playerCount = players;
+            enqueueSnapshot(snapshot());
+        } else {
+            writeSync(new Snapshot(seq.incrementAndGet(), round, startedAt,
+                    copyMap(counts), copyMap(lasts), copyMap(players), copyMap(teamClaimed)));
+            teamCount = counts;
+            teamLast = lasts;
+            playerCount = players;
+        }
+    }
+
+    private Snapshot snapshot() {
+        return new Snapshot(
+                seq.incrementAndGet(),
+                round,
+                startedAt,
+                copyMap(teamCount),
+                copyMap(teamLast),
+                copyMap(playerCount),
+                copyMap(teamClaimed));
+    }
+
+    private void enqueueSnapshot(Snapshot snap) {
+        pendingSnapshot.set(snap);
+        scheduleDrain();
+    }
+
+    private void scheduleDrain() {
+        ExecutorService exec = saveExecutor;
+        if (exec == null || !saveScheduled.compareAndSet(false, true)) return;
+        try {
+            exec.execute(() -> {
+                try {
+                    while (true) {
+                        Snapshot next = pendingSnapshot.getAndSet(null);
+                        if (next == null) break;
+                        synchronized (ioLock) {
+                            if (next.seq() > writtenSeq) {
+                                try {
+                                    writeSnapshot(file, next);
+                                    writtenSeq = next.seq();
+                                } catch (RuntimeException e) {
+                                    if (asyncLogger != null) {
+                                        asyncLogger.warning("학교 자원 기록을 비동기로 저장하지 못했습니다: " + e.getMessage());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } finally {
+                    saveScheduled.set(false);
+                    if (pendingSnapshot.get() != null && saveExecutor != null) {
+                        scheduleDrain();
+                    }
+                }
+            });
+        } catch (RuntimeException e) {
+            saveScheduled.set(false);
+            if (asyncLogger != null) {
+                asyncLogger.warning("학교 자원 기록 비동기 저장을 예약하지 못했습니다: " + e.getMessage());
+            }
+        }
+    }
+
+    private void writeSync(Snapshot snap) {
+        synchronized (ioLock) {
+            writeSnapshot(file, snap);
+            writtenSeq = snap.seq();
+            pendingSnapshot.updateAndGet(cur -> cur != null && cur.seq() <= snap.seq() ? null : cur);
+        }
     }
 
     private static <K, V> Map<K, Map<String, V>> deepCopy(Map<K, Map<String, V>> from) {
@@ -270,24 +416,20 @@ public final class SchoolSupply {
         return out;
     }
 
-    private void save() {
-        write(round, startedAt, teamCount, teamLast, playerCount, teamClaimed);
+    private static <K, V> Map<K, Map<String, V>> copyMap(Map<K, Map<String, V>> from) {
+        Map<K, Map<String, V>> out = new HashMap<>();
+        from.forEach((k, v) -> out.put(k, Map.copyOf(v)));
+        return Map.copyOf(out);
     }
 
-    private void write(
-            int round,
-            long startedAt,
-            Map<String, Map<String, Integer>> teamCount,
-            Map<String, Map<String, Long>> teamLast,
-            Map<UUID, Map<String, Integer>> playerCount,
-            Map<String, Map<String, Integer>> teamClaimed) {
+    private static void writeSnapshot(Path file, Snapshot snap) {
         YamlConfiguration yaml = new YamlConfiguration();
-        yaml.set("round", round);
-        if (startedAt > 0) yaml.set("started-at", startedAt);
-        teamCount.forEach((team, quests) -> quests.forEach((quest, n) -> yaml.set("teams." + team + "." + quest + ".count", n)));
-        teamLast.forEach((team, quests) -> quests.forEach((quest, at) -> yaml.set("teams." + team + "." + quest + ".last", at)));
-        teamClaimed.forEach((team, quests) -> quests.forEach((quest, n) -> yaml.set("teams." + team + "." + quest + ".claimed", n)));
-        playerCount.forEach((id, quests) -> quests.forEach((quest, n) -> yaml.set("players." + id + "." + quest, n)));
+        yaml.set("round", snap.round());
+        if (snap.startedAt() > 0) yaml.set("started-at", snap.startedAt());
+        snap.teamCount().forEach((team, quests) -> quests.forEach((quest, n) -> yaml.set("teams." + team + "." + quest + ".count", n)));
+        snap.teamLast().forEach((team, quests) -> quests.forEach((quest, at) -> yaml.set("teams." + team + "." + quest + ".last", at)));
+        snap.teamClaimed().forEach((team, quests) -> quests.forEach((quest, n) -> yaml.set("teams." + team + "." + quest + ".claimed", n)));
+        snap.playerCount().forEach((id, quests) -> quests.forEach((quest, n) -> yaml.set("players." + id + "." + quest, n)));
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
             Files.createDirectories(file.getParent());

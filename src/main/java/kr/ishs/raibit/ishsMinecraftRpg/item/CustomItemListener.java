@@ -1,5 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.item;
 
+import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
+import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthManager;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
@@ -8,15 +10,17 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.util.Vector;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
+import java.util.UUID;
 
 /**
  * 커스텀 아이템 효과 실행기. 어떤 아이템이 어떤 효과를 내는지는 items.yml 의 effects 항목에 정의되어 있고,
@@ -24,8 +28,30 @@ import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
  */
 public class CustomItemListener implements Listener {
 
-    /** "플레이어ID:아이템ID:효과번호" → 마지막 발동 시각(ms) */
-    private static final Map<String, Long> LAST_USED = new HashMap<>();
+    /** 플레이어 UUID → 아이템 ID → 효과 번호별 마지막 발동 시각(ms) */
+    private static final Map<UUID, Map<String, long[]>> LAST_USED = new HashMap<>();
+
+    private final AuthManager authManager;
+
+    public CustomItemListener() {
+        this(null);
+    }
+
+    public CustomItemListener(IshsMinecraftRpg plugin) {
+        this.authManager = plugin == null ? null : plugin.getAuthManager();
+    }
+
+    private boolean isAuthenticated(Player player) {
+        AuthManager am = authManager != null
+                ? authManager
+                : IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).getAuthManager();
+        return am.isAuthenticated(player);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        LAST_USED.remove(event.getPlayer().getUniqueId());
+    }
 
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
@@ -33,7 +59,7 @@ public class CustomItemListener implements Listener {
         if (!event.getAction().isRightClick()) return;
 
         Player player = event.getPlayer();
-        if (player.getGameMode() == org.bukkit.GameMode.SPECTATOR || !IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).getAuthManager().isAuthenticated(player)) return;
+        if (player.getGameMode() == GameMode.SPECTATOR || !isAuthenticated(player)) return;
         ItemStack item = player.getInventory().getItemInMainHand();
         String id = CustomItems.getId(item);
         if (id == null) return;
@@ -47,7 +73,7 @@ public class CustomItemListener implements Listener {
             if (effect.trigger != ItemEffect.Trigger.RIGHT_CLICK) continue;
             hasRightClick = true;
 
-            if (!offCooldown(player, id, i, effect.cooldownMs)) continue;
+            if (!offCooldown(player, id, i, effects.size(), effect.cooldownMs)) continue;
             run(effect, player, null);
             if (effect.consume) consume = true;
         }
@@ -59,22 +85,18 @@ public class CustomItemListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Player)) return;
-        if (!(event.getEntity() instanceof LivingEntity)) return;
+        if (!(event.getDamager() instanceof Player attacker)) return;
+        if (!(event.getEntity() instanceof LivingEntity target)) return;
 
-        Player attacker = (Player) event.getDamager();
-        if (attacker.getGameMode() == GameMode.SPECTATOR
-                || !IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).getAuthManager().isAuthenticated(attacker)) return;
+        if (attacker.getGameMode() == GameMode.SPECTATOR || !isAuthenticated(attacker)) return;
         String id = CustomItems.getId(attacker.getInventory().getItemInMainHand());
         if (id == null) return;
 
-        LivingEntity target = (LivingEntity) event.getEntity();
         List<ItemEffect> effects = CustomItems.getEffects(id);
-
         for (int i = 0; i < effects.size(); i++) {
             ItemEffect effect = effects.get(i);
             if (effect.trigger != ItemEffect.Trigger.HIT) continue;
-            if (!offCooldown(attacker, id, i, effect.cooldownMs)) continue;
+            if (!offCooldown(attacker, id, i, effects.size(), effect.cooldownMs)) continue;
             run(effect, attacker, target);
         }
     }
@@ -130,26 +152,39 @@ public class CustomItemListener implements Listener {
         }
     }
 
-    private boolean offCooldown(Player user, String itemId, int effectIndex, long cooldownMs) {
+    private boolean offCooldown(Player user, String itemId, int effectIndex, int effectCount, long cooldownMs) {
         if (cooldownMs <= 0) return true;
-        String key = user.getUniqueId() + ":" + itemId + ":" + effectIndex;
+        Map<String, long[]> byItem = LAST_USED.computeIfAbsent(user.getUniqueId(), k -> new HashMap<>());
+        long[] times = byItem.get(itemId);
+        if (times == null) {
+            times = new long[Math.max(effectCount, effectIndex + 1)];
+            byItem.put(itemId, times);
+        } else if (effectIndex >= times.length) {
+            times = Arrays.copyOf(times, Math.max(effectCount, effectIndex + 1));
+            byItem.put(itemId, times);
+        }
         long now = System.currentTimeMillis();
-        long last = LAST_USED.getOrDefault(key, 0L);
-        if (now - last < cooldownMs) return false;
-        LAST_USED.put(key, now);
+        long last = times[effectIndex];
+        if (last > 0 && now - last < cooldownMs) return false;
+        times[effectIndex] = now;
         return true;
     }
 
     /** 손에 든 커스텀 아이템의 남은 재사용 대기시간(초). 효과가 여럿이면 가장 긴 것, 대기 중이 아니면 0 */
     public static int remainingCooldownSeconds(Player user) {
+        Map<String, long[]> byItem = LAST_USED.get(user.getUniqueId());
+        if (byItem == null || byItem.isEmpty()) return 0;
         String id = CustomItems.getId(user.getInventory().getItemInMainHand());
         if (id == null) return 0;
+        long[] times = byItem.get(id);
+        if (times == null) return 0;
         long now = System.currentTimeMillis();
         int longest = 0;
         List<ItemEffect> effects = CustomItems.getEffects(id);
-        for (int i = 0; i < effects.size(); i++) {
-            Long last = LAST_USED.get(user.getUniqueId() + ":" + id + ":" + i);
-            if (last != null) longest = Math.max(longest, remainingSeconds(last, now, effects.get(i).cooldownMs));
+        int limit = Math.min(effects.size(), times.length);
+        for (int i = 0; i < limit; i++) {
+            long last = times[i];
+            if (last > 0) longest = Math.max(longest, remainingSeconds(last, now, effects.get(i).cooldownMs));
         }
         return longest;
     }

@@ -39,9 +39,9 @@ public final class PackServer {
     private static final Pattern IPV4_LITERAL = Pattern.compile("(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})");
     private static final Pattern IPV6_LITERAL = Pattern.compile("[0-9a-fA-F:.]+");
 
-    private static final int MAX_CONCURRENT = 32;
-    private static final int MAX_CONCURRENT_PER_IP = 16;
-    private static final int DEFAULT_MAX_REQUESTS_PER_MINUTE = 120;
+    private static final int MAX_CONCURRENT = 64;
+    private static final int MAX_CONCURRENT_PER_IP = 48;
+    private static final int DEFAULT_MAX_REQUESTS_PER_MINUTE = 300;
     private static final int DEFAULT_MAX_NOT_FOUND_PER_HALF_MINUTE = 20;
     private static final long RATE_WINDOW_MS = 60_000L;
     private static final long NOT_FOUND_WINDOW_MS = 30_000L;
@@ -342,6 +342,7 @@ public final class PackServer {
                         return;
                     }
                     exchange.getResponseHeaders().set("Content-Type", "application/zip");
+                    exchange.getResponseHeaders().set("Cache-Control", "public, max-age=31536000, immutable");
                     boolean head = "HEAD".equalsIgnoreCase(method);
                     exchange.sendResponseHeaders(200, head ? -1 : body.length);
                     if (!head) exchange.getResponseBody().write(body);
@@ -354,8 +355,8 @@ public final class PackServer {
                 }
             });
             ExecutorService pool = new ThreadPoolExecutor(
-                    4, 16, 30L, TimeUnit.SECONDS,
-                    new ArrayBlockingQueue<>(128),
+                    4, 32, 30L, TimeUnit.SECONDS,
+                    new ArrayBlockingQueue<>(256),
                     r -> {
                         Thread t = new Thread(r, "ishsrpg-resource-pack");
                         t.setDaemon(true);

@@ -186,7 +186,8 @@ public final class FestivalRules implements Listener {
     public void move(PlayerMoveEvent e) {
         if (!e.hasChangedPosition()) return;
         Player p = e.getPlayer();
-        game.cancelRecall(p);
+        if (game.hasActiveRecall(p)) game.cancelRecall(p);
+        if (!e.hasChangedBlock()) return;
         if (e.getTo() == null || !FestivalGame.isMain(e.getTo().getWorld()) || !game.playing(p))
             return;
         var portal = game.settings().portal;
@@ -289,6 +290,22 @@ public final class FestivalRules implements Listener {
         }
     }
 
+    private static final Set<String> TAKES_HELD_EXACT =
+            Set.of(
+                    "COMPOSTER",
+                    "DECORATED_POT",
+                    "CHISELED_BOOKSHELF",
+                    "FLOWER_POT",
+                    "JUKEBOX",
+                    "LECTERN",
+                    "BEEHIVE",
+                    "BEE_NEST",
+                    "RESPAWN_ANCHOR",
+                    "END_PORTAL_FRAME",
+                    "VAULT",
+                    "TRIAL_SPAWNER",
+                    "SPAWNER");
+
     /** Blocks whose right-click would swallow or convert a held club item. */
     static boolean takesHeldItem(Material type) {
         String name = type.name();
@@ -296,21 +313,7 @@ public final class FestivalRules implements Listener {
                 || name.endsWith("SHELF")
                 || name.startsWith("POTTED_")
                 || name.endsWith("CAMPFIRE")
-                || Set.of(
-                                "COMPOSTER",
-                                "DECORATED_POT",
-                                "CHISELED_BOOKSHELF",
-                                "FLOWER_POT",
-                                "JUKEBOX",
-                                "LECTERN",
-                                "BEEHIVE",
-                                "BEE_NEST",
-                                "RESPAWN_ANCHOR",
-                                "END_PORTAL_FRAME",
-                                "VAULT",
-                                "TRIAL_SPAWNER",
-                                "SPAWNER")
-                        .contains(name);
+                || TAKES_HELD_EXACT.contains(name);
     }
 
     private NamespacedKey bridgeKey(Block b) {

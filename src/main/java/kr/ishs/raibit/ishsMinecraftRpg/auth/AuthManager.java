@@ -25,7 +25,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 플레이어 인증 상태 및 데이터를 전역적으로 관리합니다.
@@ -49,6 +54,16 @@ public class AuthManager {
 
     private final IshsMinecraftRpg plugin;
     private final RiroSchoolAuth riroAuth;
+    /** 리로스쿨 HTTP 요청 전용 유한 스레드풀 (동시 접속 폭주 시 Bukkit 공용 비동기 풀 고갈 방지) */
+    private final ExecutorService authExecutor = new ThreadPoolExecutor(
+            2, 12, 60L, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(256),
+            r -> {
+                Thread t = new Thread(r, "ishsrpg-riro-auth");
+                t.setDaemon(true);
+                return t;
+            },
+            new ThreadPoolExecutor.AbortPolicy());
 
     /** UUID → 인증 완료된 데이터 */
     private final Map<UUID, PlayerAuthData> authenticatedPlayers = new ConcurrentHashMap<>();
@@ -84,6 +99,10 @@ public class AuthManager {
         returnWorld = new NamespacedKey(plugin, "auth_return_world");
         returnPosition = new NamespacedKey(plugin, "auth_return_position");
         rememberedLogin = new NamespacedKey(plugin, "riro_login_v1");
+    }
+
+    public void shutdown() {
+        authExecutor.shutdownNow();
     }
 
     /** § 색상 코드가 들어 있는 문구를 채팅/퇴장 화면용 Component 로 바꿉니다. */
@@ -337,51 +356,57 @@ public class AuthManager {
         authSteps.put(uuid, AuthStep.VERIFYING);
         Messages.send(player, "auth.connecting");
 
-        // 비동기로 HTTP 요청 (메인 스레드 블로킹 방지)
-        plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
-            RiroLoginResult result;
-            boolean testAccount = MapConfig.testAccountEnabled
-                    && MapConfig.testAccountId.equals(userId)
-                    && MapConfig.testAccountPassword.equals(password);
-            if (testAccount) {
-                // 계정이 없는 사람(테스트용)을 위한 임시 계정. config.yml 의 auth.test-account 로 켜고 끈다.
-                plugin.getLogger().warning("[Auth] 테스트 계정으로 인증되었습니다: " + player.getName());
-                result = RiroLoginResult.success(new PlayerAuthData(player.getName(), MapConfig.testAccountName,
-                        MapConfig.testAccountStudentId, MapConfig.testAccountGeneration, true));
-            } else {
-                result = riroAuth.login(player.getName(), userId, password);
-            }
+        // 전용 유한 스레드풀에서 비동기로 HTTP 요청 (메인 스레드 및 Bukkit 공용 비동기 풀 블로킹 방지)
+        try {
+            authExecutor.execute(() -> {
+                RiroLoginResult result;
+                boolean testAccount = MapConfig.testAccountEnabled
+                        && MapConfig.testAccountId.equals(userId)
+                        && MapConfig.testAccountPassword.equals(password);
+                if (testAccount) {
+                    // 계정이 없는 사람(테스트용)을 위한 임시 계정. config.yml 의 auth.test-account 로 켜고 끈다.
+                    plugin.getLogger().warning("[Auth] 테스트 계정으로 인증되었습니다: " + player.getName());
+                    result = RiroLoginResult.success(new PlayerAuthData(player.getName(), MapConfig.testAccountName,
+                            MapConfig.testAccountStudentId, MapConfig.testAccountGeneration, true));
+                } else {
+                    result = riroAuth.login(player.getName(), userId, password);
+                }
 
-            // 결과 처리는 메인 스레드에서
-            plugin.getServer().getScheduler().runTask(plugin, () -> {
-                if (result.countsAsFailedAttempt()) {
-                    int fails = rateLimiter.recordFailure(uuid, ip, MapConfig.authMaxFail);
-                    long remainingLockMs = rateLimiter.lockedRemainingMs(uuid, ip);
+                // 결과 처리는 메인 스레드에서
+                plugin.getServer().getScheduler().runTask(plugin, () -> {
+                    if (result.countsAsFailedAttempt()) {
+                        int fails = rateLimiter.recordFailure(uuid, ip, MapConfig.authMaxFail);
+                        long remainingLockMs = rateLimiter.lockedRemainingMs(uuid, ip);
+                        if (!player.isOnline() || plugin.getServer().getPlayer(uuid) != player
+                                || authSteps.get(uuid) != AuthStep.VERIFYING) return;
+                        authSteps.put(uuid, AuthStep.WAITING_ID);
+                        if (remainingLockMs > 0 && fails < MapConfig.authMaxFail) {
+                            Messages.send(player, "auth.locked-out", "seconds", (remainingLockMs + 999) / 1000);
+                            plugin.getServer().getScheduler().runTaskLater(plugin,
+                                    () -> player.kick(legacy(Messages.get("auth.kick-too-many"))), 60L);
+                        } else {
+                            onAuthFailed(player, fails);
+                            if (remainingLockMs <= 0 && fails < MapConfig.authMaxFail) reopenFormLater(player);
+                        }
+                        return;
+                    }
                     if (!player.isOnline() || plugin.getServer().getPlayer(uuid) != player
                             || authSteps.get(uuid) != AuthStep.VERIFYING) return;
-                    authSteps.put(uuid, AuthStep.WAITING_ID);
-                    if (remainingLockMs > 0 && fails < MapConfig.authMaxFail) {
-                        Messages.send(player, "auth.locked-out", "seconds", (remainingLockMs + 999) / 1000);
-                        plugin.getServer().getScheduler().runTaskLater(plugin,
-                                () -> player.kick(legacy(Messages.get("auth.kick-too-many"))), 60L);
+                    if (result.isSuccess()) {
+                        onAuthSuccess(player, result.getData(), testAccount ? LoginSource.TEST : LoginSource.RIRO);
                     } else {
-                        onAuthFailed(player, fails);
-                        if (remainingLockMs <= 0 && fails < MapConfig.authMaxFail) reopenFormLater(player);
+                        // 서버 쪽 네트워크/응답 문제: 플레이어 잘못이 아니므로 실패 횟수를 깎지 않는다
+                        authSteps.put(uuid, AuthStep.WAITING_ID);
+                        onAuthUnavailable(player, result.getStatus());
+                        reopenFormLater(player);
                     }
-                    return;
-                }
-                if (!player.isOnline() || plugin.getServer().getPlayer(uuid) != player
-                        || authSteps.get(uuid) != AuthStep.VERIFYING) return;
-                if (result.isSuccess()) {
-                    onAuthSuccess(player, result.getData(), testAccount ? LoginSource.TEST : LoginSource.RIRO);
-                } else {
-                    // 서버 쪽 네트워크/응답 문제: 플레이어 잘못이 아니므로 실패 횟수를 깎지 않는다
-                    authSteps.put(uuid, AuthStep.WAITING_ID);
-                    onAuthUnavailable(player, result.getStatus());
-                    reopenFormLater(player);
-                }
+                });
             });
-        });
+        } catch (RejectedExecutionException rejected) {
+            authSteps.put(uuid, AuthStep.WAITING_ID);
+            onAuthUnavailable(player, RiroLoginResult.Status.CONNECTION_FAILED);
+            reopenFormLater(player);
+        }
     }
 
     /** 실패 안내를 읽을 시간을 준 뒤 베드락/교육용 플레이어에게 로그인 창을 다시 띄운다 */

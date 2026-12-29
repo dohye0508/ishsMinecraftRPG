@@ -114,16 +114,16 @@ public class CustomItems {
             }
 
             next.put(id.toLowerCase(Locale.ROOT), new Def(material, name, lore, section.getBoolean("unbreakable", false),
-                    section.getBoolean("handheld", false), effects));
+                    section.getBoolean("handheld", false), List.copyOf(effects)));
         }
         return next;
     }
 
     /** 아이템 ID에 설정된 효과 목록 (없으면 빈 목록) */
     public static List<ItemEffect> getEffects(String id) {
-        if (id == null) return new ArrayList<>();
+        if (id == null) return List.of();
         Def def = definitions.get(id.toLowerCase(Locale.ROOT));
-        return def == null ? new ArrayList<>() : def.effects;
+        return def == null ? List.of() : def.effects;
     }
 
     /** 지급 가능한 아이템 ID 목록 */
@@ -178,7 +178,7 @@ public class CustomItems {
     }
 
     public static String getId(ItemStack item) {
-        if (item == null || item.getType() == Material.AIR || item.getItemMeta() == null || key == null) return null;
-        return item.getItemMeta().getPersistentDataContainer().get(key, PersistentDataType.STRING);
+        if (item == null || item.getType() == Material.AIR || key == null) return null;
+        return item.getPersistentDataContainer().get(key, PersistentDataType.STRING);
     }
 }

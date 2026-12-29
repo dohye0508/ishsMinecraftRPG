@@ -70,7 +70,9 @@ class PackServerTest {
         try {
             assertTrue(server.publish("items", items, itemsSha, port));
             assertTrue(server.publish("map", map, mapSha, port));
-            assertArrayEquals(items, get(base + PackServer.path(itemsSha)).body());
+            HttpResponse<byte[]> itemsResp = get(base + PackServer.path(itemsSha));
+            assertArrayEquals(items, itemsResp.body());
+            assertEquals("public, max-age=31536000, immutable", itemsResp.headers().firstValue("Cache-Control").orElse(null));
             assertArrayEquals(map, get(base + PackServer.path(mapSha)).body());
             assertEquals(404, get(base + "/other.zip").statusCode());
             assertTrue(PackServer.reachable(base + PackServer.path(mapSha)).get());

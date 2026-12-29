@@ -6,9 +6,12 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 
 /**
@@ -23,16 +26,45 @@ import java.util.logging.Logger;
  */
 public final class Messages {
 
+    private record Compiled(String single, List<String> lines, boolean hasPlaceholders) {}
+
     private Messages() {}
 
-    private static FileConfiguration config;
-    private static Logger logger;
+    private static volatile Map<String, Compiled> cache = Map.of();
+    private static final AtomicLong VERSION = new AtomicLong();
+    private static volatile Logger logger;
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 
     public static void load(FileConfiguration cfg, Logger log) {
-        config = cfg;
+        Map<String, Compiled> compiled = new HashMap<>();
+        if (cfg != null) {
+            for (String key : cfg.getKeys(true)) {
+                if (cfg.isConfigurationSection(key)) continue;
+                List<String> lines;
+                String single;
+                if (cfg.isList(key)) {
+                    List<String> raw = cfg.getStringList(key);
+                    List<String> colored = new ArrayList<>(raw.size());
+                    for (String line : raw) colored.add(color(line));
+                    lines = List.copyOf(colored);
+                    single = String.join("\n", lines);
+                } else {
+                    single = color(cfg.getString(key, key));
+                    lines = List.of(single);
+                }
+                boolean hasPlaceholders = single.indexOf('{') >= 0 && single.indexOf('}') >= 0;
+                compiled.put(key, new Compiled(single, lines, hasPlaceholders));
+            }
+        }
+        cache = Map.copyOf(compiled);
         logger = log;
         WARNED.clear();
+        VERSION.incrementAndGet();
+    }
+
+    /** 설정이 다시 읽힐 때마다 증가하는 버전 값 (캐시 무효화용). */
+    public static long version() {
+        return VERSION.get();
     }
 
     /**
@@ -41,28 +73,27 @@ public final class Messages {
      * @param pairs 자리표시자 이름과 값을 번갈아 (예: "level", 5, "player", "도혜")
      */
     public static String get(String key, Object... pairs) {
-        if (config == null || !config.contains(key)) {
+        Compiled entry = cache.get(key);
+        if (entry == null) {
             warnMissing(key);
             return key;
         }
-        if (config.isList(key)) {
-            return String.join("\n", list(key, pairs));
-        }
-        return apply(config.getString(key, key), pairs);
+        if (pairs.length == 0 || !entry.hasPlaceholders()) return entry.single();
+        return replacePlaceholders(entry.single(), pairs);
     }
 
     /** 여러 줄 문구. 한 줄짜리 값이면 한 줄 목록으로 돌려줍니다. */
     public static List<String> list(String key, Object... pairs) {
-        List<String> out = new ArrayList<>();
-        if (config == null || !config.contains(key)) {
+        Compiled entry = cache.get(key);
+        if (entry == null) {
             warnMissing(key);
-            out.add(key);
-            return out;
+            return List.of(key);
         }
-        if (config.isList(key)) {
-            for (String line : config.getStringList(key)) out.add(apply(line, pairs));
-        } else {
-            out.add(apply(config.getString(key, key), pairs));
+        if (pairs.length == 0 || !entry.hasPlaceholders()) return entry.lines();
+        List<String> src = entry.lines();
+        List<String> out = new ArrayList<>(src.size());
+        for (String line : src) {
+            out.add(line.indexOf('{') >= 0 && line.indexOf('}') >= 0 ? replacePlaceholders(line, pairs) : line);
         }
         return out;
     }
@@ -84,11 +115,18 @@ public final class Messages {
      */
     public static String apply(String template, Object... pairs) {
         String text = color(template);
+        return pairs.length == 0 ? text : replacePlaceholders(text, pairs);
+    }
+
+    private static String replacePlaceholders(String text, Object... pairs) {
+        String out = text;
         for (int i = 0; i + 1 < pairs.length; i += 2) {
+            String token = "{" + pairs[i] + "}";
+            if (out.indexOf(token) < 0) continue;
             Object value = pairs[i + 1];
-            text = text.replace("{" + pairs[i] + "}", value == null ? "" : String.valueOf(value));
+            out = out.replace(token, value == null ? "" : String.valueOf(value));
         }
-        return text;
+        return out;
     }
 
     @SuppressWarnings("deprecation")

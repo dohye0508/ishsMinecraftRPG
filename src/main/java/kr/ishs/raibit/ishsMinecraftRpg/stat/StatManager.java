@@ -6,13 +6,16 @@ import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItemListener;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.chat.TextComponent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -25,11 +28,17 @@ public class StatManager {
     private static final double VANILLA_HEALTH_BAR = 20.0;
     /** 안내 문구가 액션바에 머무는 시간 */
     private static final long NOTICE_MILLIS = 1500;
+    /** 값이 변하지 않았을 때 액션바를 유지하기 위한 재전송 간격 */
+    private static final long ACTION_BAR_KEEPALIVE_MS = 1000L;
+
+    private record ActionBarState(int hp, int maxHp, int cooldown, long msgVersion, long lastSentMs, Component component) {}
 
     private final IshsMinecraftRpg plugin;
     private final PlayerManager playerManager;
     /** 안내 문구를 액션바에 띄운 플레이어 → 평소 HP 표시로 돌아갈 시각(밀리초) */
     private final Map<UUID, Long> noticeUntil = new HashMap<>();
+    /** 마지막으로 보낸 액션바 상태 (변경 없을 때 패킷·Component 할당 절감) */
+    private final Map<UUID, ActionBarState> actionBarStates = new HashMap<>();
 
     public StatManager(IshsMinecraftRpg plugin, PlayerManager playerManager) {
         this.plugin = plugin;
@@ -76,21 +85,51 @@ public class StatManager {
     }
 
     public void updateActionBar(Player player) {
-        PlayerData data = playerManager.getPlayerData(player.getUniqueId());
+        updateActionBar(player, System.currentTimeMillis());
+    }
+
+    private void updateActionBar(Player player, long now) {
+        UUID uuid = player.getUniqueId();
+        PlayerData data = playerManager.getPlayerData(uuid);
         if (data == null || !player.isOnline()) return;
 
-        String text = Messages.get("stat.actionbar",
-                "hp", (int) data.getCurrentHp(), "max-hp", (int) data.getMaxHp());
+        int hp = (int) data.getCurrentHp();
+        int maxHp = (int) data.getMaxHp();
         // 베드락에는 자바의 아이템 쿨타임 그림이 보이지 않으므로 글자로 보여 준다
         int cooldown = CustomItemListener.remainingCooldownSeconds(player);
-        if (cooldown > 0) text += Messages.get("stat.actionbar-cooldown", "seconds", cooldown);
-        player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(text));
+        long msgVersion = Messages.version();
+
+        ActionBarState prev = actionBarStates.get(uuid);
+        boolean same = prev != null
+                && prev.hp() == hp
+                && prev.maxHp() == maxHp
+                && prev.cooldown() == cooldown
+                && prev.msgVersion() == msgVersion;
+        if (same && now - prev.lastSentMs() < ACTION_BAR_KEEPALIVE_MS) return;
+
+        Component component;
+        if (same) {
+            component = prev.component();
+        } else {
+            String text = Messages.get("stat.actionbar", "hp", hp, "max-hp", maxHp);
+            if (cooldown > 0) text += Messages.get("stat.actionbar-cooldown", "seconds", cooldown);
+            component = LegacyComponentSerializer.legacySection().deserialize(text);
+        }
+        player.sendActionBar(component);
+        actionBarStates.put(uuid, new ActionBarState(hp, maxHp, cooldown, msgVersion, now, component));
     }
 
     /** 안내 문구를 액션바에 띄운다. 잠시 동안 평소 HP 표시가 덮어쓰지 않는다 */
     public void notice(Player player, String text) {
-        noticeUntil.put(player.getUniqueId(), System.currentTimeMillis() + NOTICE_MILLIS);
-        player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(text));
+        UUID uuid = player.getUniqueId();
+        noticeUntil.put(uuid, System.currentTimeMillis() + NOTICE_MILLIS);
+        actionBarStates.remove(uuid);
+        player.sendActionBar(LegacyComponentSerializer.legacySection().deserialize(text));
+    }
+
+    public void onQuit(UUID uuid) {
+        noticeUntil.remove(uuid);
+        actionBarStates.remove(uuid);
     }
 
     public void startActionBarTask() {
@@ -99,11 +138,18 @@ public class StatManager {
             public void run() {
                 long now = System.currentTimeMillis();
                 noticeUntil.values().removeIf(until -> until <= now);
-                for (Player player : plugin.getServer().getOnlinePlayers()) {
-                    if (noticeUntil.containsKey(player.getUniqueId())) continue;
-                    updateActionBar(player);
+                Collection<? extends Player> online = plugin.getServer().getOnlinePlayers();
+                Set<UUID> onlineUuids = actionBarStates.size() > online.size() ? new HashSet<>(online.size() * 2) : null;
+                for (Player player : online) {
+                    UUID uuid = player.getUniqueId();
+                    if (onlineUuids != null) onlineUuids.add(uuid);
+                    if (noticeUntil.containsKey(uuid)) continue;
+                    updateActionBar(player, now);
+                }
+                if (onlineUuids != null) {
+                    actionBarStates.keySet().removeIf(id -> !onlineUuids.contains(id));
                 }
             }
-        }.runTaskTimer(plugin, 0L, 5L); // 0.25초(5틱) 간격으로 실행
+        }.runTaskTimer(plugin, 0L, 5L); // 0.25초(5틱) 간격으로 실행 (변경 없을 시 1초마다 유지 패킷만 전송)
     }
 }
