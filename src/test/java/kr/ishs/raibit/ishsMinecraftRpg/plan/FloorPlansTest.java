@@ -82,7 +82,7 @@ class FloorPlansTest {
                     if (!p.covers(x, z) || (bx + bz) % 7 != 0) continue;
                     for (boolean whole : new boolean[]{false, true}) {
                         FloorPlans.Frame f = FloorPlans.frame(p, whole, x, z);
-                        int mx = (int) Math.floor(f.markX()), my = (int) Math.floor(f.markY());
+                        int mx = (int) Math.floor(f.markX(p, x)), my = (int) Math.floor(f.markY(p, z));
                         assertTrue(mx >= 0 && mx < FloorPlans.SIZE && my >= FloorPlans.TITLE && my < FloorPlans.SIZE,
                                 p.id() + " 화살표가 지도 밖: " + mx + ", " + my);
                         if (whole) continue;
@@ -109,6 +109,22 @@ class FloorPlansTest {
         assertEquals(hall, p.near().at(p.near().width() - 30, p.near().height() - 30), "그림의 아래쪽이 식당");
         assertEquals(FloorMapRenderer.direction(180), FloorMapRenderer.direction(p.turn(0)), "남쪽을 보면 위");
         assertEquals(FloorMapRenderer.direction(90), FloorMapRenderer.direction(p.turn(-90)), "동쪽을 보면 왼쪽");
+    }
+
+    @Test
+    void destinationFollowsTheFrameAndPointsUpstairs() {
+        var here = new org.bukkit.Location(null, 300.5, -34, 116.5);
+        var plan = FloorPlans.at(300.5, -34, 116.5);
+        var upstairs = new QuestDestination("본관 2층", 302.5, -29, 116.5);
+        assertEquals(8, upstairs.direction(plan, here));
+        var near = FloorPlans.frame(plan, false, here.getX(), here.getZ());
+        assertEquals(2 * plan.scale(), near.markX(plan, upstairs.x()) - near.markX(plan, here.getX()));
+        var cafeteria = FloorPlans.at(395.5, -25, 110.5);
+        for (boolean whole : new boolean[]{false, true}) {
+            var frame = FloorPlans.frame(cafeteria, whole, 395.5, 110.5);
+            assertTrue(frame.markX(cafeteria, 405.5) < frame.markX(cafeteria, 395.5));
+            assertTrue(frame.markY(cafeteria, 114.5) < frame.markY(cafeteria, 110.5));
+        }
     }
 
     private static byte colorAt(FloorPlans.Plan p, double x, double z) {

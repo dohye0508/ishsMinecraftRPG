@@ -5,9 +5,11 @@ import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcConfig;
+import kr.ishs.raibit.ishsMinecraftRpg.plan.QuestDestination;
 import kr.ishs.raibit.ishsMinecraftRpg.player.QuestCommand;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -113,6 +115,8 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     private Map<String, String> special = Map.of();
     /** Round seconds at the previous tick, to announce each quest opening once; -1 when unknown. */
     private long lastElapsed = -1;
+    /** Precomputed ingredients of legendary quests so tick() avoids scanning all offers every second. */
+    private Set<String> legendPieces = Set.of();
     /** The round in which each player was last told about their club's quests. */
     private final Map<UUID, Integer> handedOut = new HashMap<>();
 
@@ -130,6 +134,9 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         Set<String> traders = merchants(config, next);
         Set<String> talkers = openNpcs(config, stationIds);
         special = specialResources(config, next, itemIds);
+        Set<String> pieces = new HashSet<>();
+        for (Offer o : next) if (settings.legendary.contains(o.result)) pieces.addAll(o.cost.keySet());
+        legendPieces = Set.copyOf(pieces);
         scene.clear();
         offers = next;
         merchants = traders;
@@ -435,6 +442,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         var data = p.getPersistentDataContainer();
         boolean knew = learnedIn(data, librarySecret, game.match.round());
         data.remove(librarySecret);
+        if (knew) refreshTracking(p);
         return knew;
     }
 
@@ -478,7 +486,11 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 : "아직 경기가 시작되지 않았습니다. 지금은 내용만 볼 수 있고, 재료는 경기 중에 건넬 수 있습니다.";
     }
 
-    private static Component display(String id) {
+    List<Offer> offers() {
+        return offers;
+    }
+
+    static Component display(String id) {
         if (WILD_NAMES.containsKey(id)) return Component.text(WILD_NAMES.get(id));
         Material material = Material.getMaterial(id);
         if (material != null) return Component.translatable(material.translationKey());
@@ -487,11 +499,15 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return name == null ? Component.text(id) : name;
     }
 
-    private static Component stationName(String station) {
+    static Component stationName(String station) {
         if (station.isEmpty()) return Component.text("조합대");
         var npc = NpcConfig.all().get(station);
         return LegacyComponentSerializer.legacySection()
                 .deserialize(npc == null ? station : Messages.color(npc.name));
+    }
+
+    private static Component where(Offer o) {
+        return stationName(o.station);
     }
 
     private static String plainName(String station) {
@@ -507,6 +523,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
 
     /** A new round starts without the quests accepted in the last one. */
     void forgetAccepted(Player p) {
+        tracking.remove(p.getUniqueId());
         p.getPersistentDataContainer().remove(acceptedQuests);
     }
 
@@ -539,7 +556,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return fresh.hasItemMeta() ? null : type;
     }
 
-    private static Map<String, Integer> countIngredients(Player p) {
+    static Map<String, Integer> countIngredients(Player p) {
         Map<String, Integer> stock = new HashMap<>();
         for (ItemStack item : p.getInventory().getStorageContents()) {
             String id = ingredientId(item);
@@ -559,7 +576,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                                         have >= needed ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
         Offer source = sources(id).findFirst().orElse(null);
         if (source == null) return line;
-        return line.append(Component.text(" · ", NamedTextColor.GRAY)).append(stationName(source.station));
+        return line.append(Component.text(" · ", NamedTextColor.GRAY)).append(where(source));
     }
 
     /** The offers that give {@code id}. */
@@ -627,31 +644,132 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return String.join(" · ", parts);
     }
 
-    private SchoolSupply.Check check(Player p, Offer offer) {
+    SchoolSupply.Check check(Player p, Offer offer) {
         return game.supply.check(
                 offer.id, offer.limit, game.match.team(p.getUniqueId()), p.getUniqueId(), System.currentTimeMillis());
     }
 
-    public boolean showProgress(Player p) {
+    private record Tracking(Offer quest, Offer step, QuestDestination destination) {}
+
+    private final Map<UUID, Tracking> tracking = new HashMap<>();
+
+    private List<Offer> activeOffers(Player p) {
+        if (!game.playing(p)) return List.of();
         Set<String> active = accepted(p);
-        if (!game.playing(p)) return false;
+        // 솥에 재료를 내면 수락 목록에서 빠지지만, 팀원이 책상에서 보상을 가져갈 때까지 추적한다.
+        Tracking t = tracking.get(p.getUniqueId());
+        if (t != null && t.quest.lure != null && unclaimed(p, t.quest)) active.add(t.quest.id);
+        for (Offer o : offers)
+            if (!o.objective.isEmpty() && QuestCommand.objectiveLeft(p, o.objective) != null) active.add(o.id);
+        return QuestRoute.active(offers, active, game.match.team(p.getUniqueId()), knowsSecret(p));
+    }
+
+    public void track(Player p, String choice) {
+        List<Offer> active = activeOffers(p);
+        for (int i = 0; i < active.size(); i++) {
+            Offer o = active.get(i);
+            // 채팅을 다시 눌렀을 때 목록 순서가 바뀌어도 같은 의뢰를 고른다.
+            if (choice.equals(String.valueOf(i + 1)) || choice.equals("@" + o.id)) {
+                updateTracking(p, active, o, true);
+                return;
+            }
+        }
+        p.sendMessage("/퀘스트에서 진행 중인 의뢰 번호를 확인하세요.");
+    }
+
+    public void stopTracking(Player p) {
+        p.sendMessage(tracking.remove(p.getUniqueId()) == null ? "추적 중인 의뢰가 없습니다." : "의뢰 추적을 해제했습니다.");
+    }
+
+    /** 지도 렌더링 중에는 인벤토리를 다시 읽지 않는다. */
+    public QuestDestination destination(Player p) {
+        Tracking t = tracking.get(p.getUniqueId());
+        return t == null || !game.playing(p) ? null : t.destination;
+    }
+
+    private void refreshTracking(Player p) {
+        Tracking t = tracking.get(p.getUniqueId());
+        if (t == null) return;
+        List<Offer> active = activeOffers(p);
+        for (Offer o : active) {
+            if (t.quest.id.equals(o.id)) {
+                updateTracking(p, active, o, false);
+                return;
+            }
+        }
+        tracking.remove(p.getUniqueId());
+    }
+
+    private void updateTracking(Player p, List<Offer> active, Offer quest, boolean selected) {
+        SchoolSupply.Check limit = check(p, quest);
+        boolean paid = quest.lure != null && unclaimed(p, quest);
+        if (!paid && !limit.allowed() && limit.waitMillis() == 0) {
+            if (!selected) tracking.remove(p.getUniqueId());
+            p.sendMessage(reason(limit, quest.limit));
+            return;
+        }
         String team = game.match.team(p.getUniqueId());
+        QuestRoute.Step step = paid ? new QuestRoute.Step(quest, quest.station)
+                : QuestRoute.next(offers, active, quest, countIngredients(p), team, knowsSecret(p));
+        QuestDestination target = destination(step.offer(), step.station(), team);
+        Tracking next = new Tracking(quest, step.offer(), target);
+        Tracking old = tracking.put(p.getUniqueId(), next);
+        if (selected || !next.equals(old)) {
+            p.sendMessage(Component.text("추적 중 · ", NamedTextColor.AQUA).append(name(quest)));
+            showDestination(p, step.offer(), target);
+        }
+    }
+
+    private QuestDestination destination(Offer step, String station, String team) {
+        if (step.lure != null) {
+            boolean desk = scene.active(team, step);
+            FestivalSettings.Point point = desk ? step.lure.desk() : step.lure.pot();
+            return new QuestDestination(desk ? "책상" : "솥", point.x() + .5, point.y(), point.z() + .5);
+        }
+        var npc = NpcConfig.all().get(station);
+        if (npc == null || (!npc.world.isEmpty() && !FestivalGame.isMain(Bukkit.getWorld(npc.world)))) return null;
+        String place = npc.place.isBlank() ? "X " + (int) npc.x + " Y " + (int) npc.y + " Z " + (int) npc.z : npc.place;
+        return new QuestDestination(plainName(station) + " · " + place, npc.x, npc.y, npc.z);
+    }
+
+    private void showDestination(Player p, Offer step, QuestDestination target) {
+        String guide = target != null ? target.guide(p.getLocation())
+                : step.craft ? "조합대에서 재료를 합치세요." : "학교 지도에 표시할 위치가 없습니다.";
+        p.sendMessage(Component.text("  ").append(display(step.result)).append(Component.text(" · " + guide, NamedTextColor.AQUA)));
+    }
+
+    public boolean showProgress(Player p, Set<String> displayedObjectives) {
+        List<Offer> active = activeOffers(p);
+        if (active.isEmpty()) return false;
         Map<String, Integer> stock = countIngredients(p);
-        boolean shown = false;
-        boolean knowsSecret = knowsSecret(p);
-        for (Offer offer : offers) {
-            if (!(active.contains(offer.id) || offer.assignedTo(team))
-                    || (offer.secret && !knowsSecret)
-                    || !(offer.team.isEmpty() || offer.team.equals(team))) continue;
-            p.sendMessage(name(offer).append(Component.text(" · ")).append(stationName(offer.station)));
+        Tracking t = tracking.get(p.getUniqueId());
+        p.sendMessage(Component.text("의뢰 번호를 누르거나 /퀘스트 추적 <번호>를 입력하세요. 해제는 /퀘스트 해제", NamedTextColor.AQUA));
+        int number = 0;
+        for (Offer offer : active) {
+            boolean selected = t != null && t.quest.id.equals(offer.id);
+            Component button = Component.text("[" + (++number) + (selected ? " 추적 중" : "") + "] ", NamedTextColor.AQUA)
+                    .clickEvent(ClickEvent.runCommand("/퀘스트 추적 @" + offer.id));
+            Component line = button.append(name(offer)).append(Component.text(" · ")).append(where(offer));
+            if (!offer.objective.isEmpty()) {
+                Integer left = QuestCommand.objectiveLeft(p, offer.objective);
+                if (left != null) {
+                    displayedObjectives.add(offer.objective);
+                    line = line.append(Component.text(" (남음: " + left + ")", NamedTextColor.YELLOW));
+                }
+            }
+            p.sendMessage(line);
+            if (selected) showDestination(p, t.step, t.destination);
+            if (offer.lure != null && unclaimed(p, offer)) {
+                if (!selected) showDestination(p, offer, destination(offer, offer.station, game.match.team(p.getUniqueId())));
+                continue;
+            }
             showCost(p, offer.cost, stock, 1);
             SchoolSupply.Check check = check(p, offer);
             if (offer.lure != null) p.sendMessage(Component.text("  " + potText(offer), NamedTextColor.AQUA));
             if (!check.allowed())
                 p.sendMessage(Component.text("  " + reason(check, offer.limit), NamedTextColor.RED));
-            shown = true;
         }
-        return shown;
+        return true;
     }
 
     /**
@@ -666,7 +784,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return out;
     }
 
-    private static boolean affords(Offer offer, Map<String, Integer> stock) {
+    static boolean affords(Offer offer, Map<String, Integer> stock) {
         return offer.cost.entrySet().stream().allMatch(c -> stock.getOrDefault(c.getKey(), 0) >= c.getValue());
     }
 
@@ -811,12 +929,16 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 if (game.playing(p) && !Objects.equals(handedOut.put(p.getUniqueId(), game.match.round()), game.match.round()))
                     handOut(p);
         long elapsed = game.match.running() ? game.supply.elapsedSeconds(now) : -1;
+        for (UUID id : List.copyOf(tracking.keySet())) {
+            Player player = Bukkit.getPlayer(id);
+            if (player == null) tracking.remove(id);
+            else refreshTracking(player);
+        }
         long before = lastElapsed;
         lastElapsed = elapsed;
         if (before < 0 || elapsed < 0) return;
         Set<String> legendary = game.settings().legendary;
-        Set<String> pieces = new HashSet<>();
-        for (Offer o : offers) if (legendary.contains(o.result)) pieces.addAll(o.cost.keySet());
+        Set<String> pieces = legendPieces;
         Map<Integer, Set<String>> opening = new TreeMap<>();
         for (Offer o : offers) {
             int at = o.limit.opensAtMinute() * 60;
@@ -1045,6 +1167,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             return;
         }
         if (!o.limit.none()) finish(p, o);
+        else clearTracking(p, o);
         if (!o.returns.isEmpty())
             Bukkit.getScheduler().runTask(game.plugin, () ->
                     o.returns.forEach((id, n) -> p.give(new ItemStack(Material.valueOf(id), n))));
@@ -1210,9 +1333,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             SchoolSupply.Check check = check(p, o);
             String limit = limitLine(o.limit, check);
             if (limit != null) lore.add(Component.text(limit, NamedTextColor.GRAY));
-            boolean ready =
-                    o.cost.entrySet().stream()
-                            .allMatch(c -> stock.getOrDefault(c.getKey(), 0) >= c.getValue());
+            boolean ready = affords(o, stock);
             String action;
             NamedTextColor color;
             if (handsOutOnly && check.allowed()) {
@@ -1381,7 +1502,13 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return true;
     }
 
+    private void clearTracking(Player p, Offer offer) {
+        Tracking t = tracking.get(p.getUniqueId());
+        if (t != null && t.quest.id.equals(offer.id)) tracking.remove(p.getUniqueId());
+    }
+
     private void finish(Player p, Offer offer) {
+        clearTracking(p, offer);
         Set<String> active = accepted(p);
         if (active.remove(offer.id)) saveAccepted(p, active);
         p.sendMessage(Component.text("의뢰 완료 · ").append(name(offer)));
@@ -1517,5 +1644,14 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     /** Ends running scenes and shows every NPC again. */
     public void clearScenes() {
         scene.clear();
+    }
+
+    @EventHandler
+    public void quit(org.bukkit.event.player.PlayerQuitEvent e) {
+        UUID uuid = e.getPlayer().getUniqueId();
+        open.remove(uuid);
+        trading.remove(uuid);
+        handedOut.remove(uuid);
+        craftNotice.remove(uuid);
     }
 }

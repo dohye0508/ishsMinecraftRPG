@@ -45,6 +45,43 @@ class FestivalMatchTest {
     }
 
     @Test
+    void contributionsCountOnlyEffectiveDamageAndRestorationAcrossRestarts() throws Exception {
+        Path file = dir.resolve("contributions.yml");
+        UUID striker = UUID.randomUUID(), defender = UUID.randomUUID(), ally = UUID.randomUUID();
+        FestivalMatch match = new FestivalMatch(file);
+        match.start(100, Map.of(striker, "WIN", defender, "TNT", ally, "WIN"));
+        assertTrue(match.attack(striker, "TNT", 30));
+        assertTrue(match.repair(defender, 50, 100));
+        assertFalse(match.repair(defender, 50, 100));
+        assertEquals(1, match.contributionRank(striker));
+        assertEquals(1, match.contributionRank(defender));
+        assertEquals(0, match.contributionRank(ally));
+
+        FestivalMatch resumed = new FestivalMatch(file);
+        resumed.load();
+        assertTrue(resumed.attack(defender, "WIN", 8));
+        assertTrue(resumed.attack(ally, "TNT", 10, 20, 100));
+        assertTrue(resumed.attack(striker, "TNT", Integer.MAX_VALUE));
+        assertFalse(resumed.attack(ally, "TNT", 5, 20, 100));
+        assertTrue(resumed.death(defender));
+        assertTrue(resumed.finish());
+
+        FestivalMatch finished = new FestivalMatch(file);
+        finished.load();
+        assertEquals(new FestivalMatch.Contribution(120, 0, 1), finished.contribution(striker));
+        assertEquals(new FestivalMatch.Contribution(8, 30, 0), finished.contribution(defender));
+        assertEquals(new FestivalMatch.Contribution(10, 8, 0), finished.contribution(ally));
+        assertEquals(2, finished.contributionRank(defender));
+        assertEquals(3, finished.contributionRank(ally));
+        finished.reset();
+        assertEquals(0, finished.contribution(striker).total());
+        assertTrue(finished.start(100, Map.of(striker, "WIN")));
+        FestivalMatch nextRound = new FestivalMatch(file);
+        nextRound.load();
+        assertEquals(FestivalMatch.Contribution.NONE, nextRound.contribution(striker));
+    }
+
+    @Test
     void delayedHitRetainsTheShootersRemainingRecallDelayThroughRestart() throws Exception {
         UUID shooter = UUID.randomUUID();
         Path file = dir.resolve("festival.yml");

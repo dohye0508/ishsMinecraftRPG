@@ -7,7 +7,14 @@ import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.*;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.logging.Logger;
 
 /** All match transitions run on the server thread. Publish a new snapshot only after saving it. */
 public final class FestivalMatch {
@@ -24,7 +31,27 @@ public final class FestivalMatch {
     public record Standing(
             String team, int rank, int members, boolean alive, int hp, int conquered, String conqueredBy) {}
 
+    record Contribution(long damage, long repaired, int conquests) {
+        static final Contribution NONE = new Contribution(0, 0, 0);
+
+        long total() {
+            return damage + repaired;
+        }
+
+        Contribution plus(Contribution other) {
+            return new Contribution(damage + other.damage, repaired + other.repaired, conquests + other.conquests);
+        }
+    }
+
     private final Path file;
+    private final Object ioLock = new Object();
+    private final AtomicLong seq = new AtomicLong();
+    private long writtenSeq = -1;
+    private volatile boolean asyncSaves;
+    private volatile Logger asyncLogger;
+    private ExecutorService saveExecutor;
+    private final AtomicReference<Snapshot> pendingSnapshot = new AtomicReference<>();
+    private final AtomicBoolean saveScheduled = new AtomicBoolean();
     private Phase phase = Phase.WAITING;
     /** Clubs ranked first when the round finished; several on a tie. */
     private List<String> winners = List.of();
@@ -42,13 +69,78 @@ public final class FestivalMatch {
     private Map<String, Integer> health = new LinkedHashMap<>();
     private Map<String, String> conquests = new LinkedHashMap<>();
     private Map<UUID, String> teams = new HashMap<>();
+    private Map<UUID, Contribution> contributions = new HashMap<>();
     private Set<UUID> out = new HashSet<>();
     private Map<UUID, Long> offlineCombatUntil = new HashMap<>();
     /** Base health the round started with; 0 for rounds saved before it was recorded. */
     private int maxHealth;
 
+    private record Snapshot(
+            long seq,
+            Phase phase,
+            List<String> winners,
+            long endsAt,
+            long startedAt,
+            int round,
+            boolean awarded,
+            List<String> wipe,
+            int maxHealth,
+            Map<String, Object> layout,
+            Map<String, Integer> health,
+            Map<String, String> conquests,
+            Map<UUID, String> teams,
+            Map<UUID, Contribution> contributions,
+            List<String> eliminated,
+            Map<UUID, Long> offlineCombatUntil) {}
+
     public FestivalMatch(Path file) {
         this.file = file;
+    }
+
+    public synchronized void enableAsyncSaves(Logger logger) {
+        this.asyncLogger = logger;
+        if (saveExecutor == null) {
+            saveExecutor =
+                    Executors.newSingleThreadExecutor(
+                            r -> {
+                                Thread t = new Thread(r, "ishsrpg-festival-match-io");
+                                t.setDaemon(true);
+                                return t;
+                            });
+        }
+        this.asyncSaves = true;
+    }
+
+    void flush() {
+        synchronized (ioLock) {
+            Snapshot snap = pendingSnapshot.getAndSet(null);
+            if (snap != null && snap.seq() > writtenSeq) {
+                writeSnapshot(file, snap);
+                writtenSeq = snap.seq();
+            }
+        }
+    }
+
+    public void flushAndClose() {
+        ExecutorService exec;
+        synchronized (this) {
+            asyncSaves = false;
+            exec = saveExecutor;
+            saveExecutor = null;
+        }
+        if (exec != null) {
+            exec.shutdown();
+            try {
+                exec.awaitTermination(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        try {
+            flush();
+        } catch (RuntimeException e) {
+            if (asyncLogger != null) asyncLogger.warning("축제 경기 상태를 종료 시 저장하지 못했습니다: " + e.getMessage());
+        }
     }
 
     public void load() throws Exception {
@@ -87,7 +179,13 @@ public final class FestivalMatch {
             for (String id : members.getKeys(false)) {
                 String team = members.getString(id);
                 if (!TEAMS.contains(team)) throw new IOException("참가 동아리 오류");
-                teams.put(UUID.fromString(id), team);
+                UUID player = UUID.fromString(id);
+                teams.put(player, team);
+                ConfigurationSection stats = yaml.getConfigurationSection("contributions." + id);
+                if (stats != null)
+                    contributions.put(
+                            player,
+                            new Contribution(stats.getLong("damage"), stats.getLong("repaired"), stats.getInt("conquests")));
             }
         for (String id : yaml.getStringList("eliminated")) out.add(UUID.fromString(id));
         ConfigurationSection combat = yaml.getConfigurationSection("offline-combat-until");
@@ -150,6 +248,17 @@ public final class FestivalMatch {
     /** The round's starting base health, or {@code fallback} for rounds saved before it was recorded. */
     public int maxHealth(int fallback) {
         return maxHealth > 0 ? maxHealth : fallback;
+    }
+
+    Contribution contribution(UUID player) {
+        return contributions.getOrDefault(player, Contribution.NONE);
+    }
+
+    /** Positive scores share a rank on ties. Players without a score are unranked. */
+    int contributionRank(UUID player) {
+        long score = contribution(player).total();
+        if (score == 0) return 0;
+        return 1 + (int) contributions.values().stream().filter(c -> c.total() > score).count();
     }
 
     public String conqueredBy(String team) {
@@ -218,7 +327,8 @@ public final class FestivalMatch {
                             (id, team) -> {
                                 if (TEAMS.contains(team)) next.teams.put(id, team);
                             });
-                });
+                },
+                true);
         return true;
     }
 
@@ -242,12 +352,12 @@ public final class FestivalMatch {
                 || damage <= 0) return false;
         update(
                 next -> {
-                    int remaining = Math.max(0, next.hp(target) - damage);
+                    int dealt = Math.min(next.hp(target), damage);
+                    int remaining = next.hp(target) - dealt;
                     next.health.put(target, remaining);
                     String own = next.team(id);
-                    int ownHp = next.hp(own);
-                    if (heal > 0 && ownHp > 0 && ownHp < maxHealth)
-                        next.health.put(own, ownHp + Math.min(heal, maxHealth - ownHp));
+                    int restored = next.restore(own, heal, maxHealth);
+                    next.contributions.merge(id, new Contribution(dealt, restored, remaining == 0 ? 1 : 0), Contribution::plus);
                     if (remaining == 0) {
                         next.conquests.put(target, own);
                         next.checkWinner();
@@ -260,8 +370,20 @@ public final class FestivalMatch {
     public boolean repair(UUID id, int amount, int maxHealth) {
         String own = team(id);
         if (!playing(id) || amount <= 0 || hp(own) <= 0 || hp(own) >= maxHealth) return false;
-        update(next -> next.health.put(own, next.hp(own) + Math.min(amount, maxHealth - next.hp(own))));
+        update(
+                next -> {
+                    int restored = next.restore(own, amount, maxHealth);
+                    next.contributions.merge(id, new Contribution(0, restored, 0), Contribution::plus);
+                });
         return true;
+    }
+
+    private int restore(String team, int amount, int maxHealth) {
+        int before = hp(team);
+        if (amount <= 0 || before <= 0 || before >= maxHealth) return 0;
+        int restored = Math.min(amount, maxHealth - before);
+        health.put(team, before + restored);
+        return restored;
     }
 
     /** A team stays in the round while its base stands or one of its members has a life left. */
@@ -305,7 +427,7 @@ public final class FestivalMatch {
     /** Ends a running round now, on time or by an administrator. The best-ranked clubs win. */
     public boolean finish() {
         if (!running()) return false;
-        update(FestivalMatch::close);
+        update(FestivalMatch::close, true);
         return true;
     }
 
@@ -379,9 +501,11 @@ public final class FestivalMatch {
                     next.health = new LinkedHashMap<>();
                     next.conquests = new LinkedHashMap<>();
                     next.teams = new HashMap<>();
+                    next.contributions = new HashMap<>();
                     next.out = new HashSet<>();
                     next.offlineCombatUntil = new HashMap<>();
-                });
+                },
+                true);
     }
 
     /** Players from earlier rounds whose items are still to be cleared when they join. */
@@ -403,6 +527,10 @@ public final class FestivalMatch {
     }
 
     private void update(Consumer<FestivalMatch> change) {
+        update(change, false);
+    }
+
+    private void update(Consumer<FestivalMatch> change, boolean forceSync) {
         FestivalMatch next = new FestivalMatch(file);
         next.phase = phase;
         next.winners = winners;
@@ -416,6 +544,7 @@ public final class FestivalMatch {
         next.health.putAll(health);
         next.conquests.putAll(conquests);
         next.teams.putAll(teams);
+        next.contributions.putAll(contributions);
         next.out.addAll(out);
         long now = System.currentTimeMillis();
         offlineCombatUntil.forEach(
@@ -423,7 +552,22 @@ public final class FestivalMatch {
                     if (until > now) next.offlineCombatUntil.put(id, until);
                 });
         change.accept(next);
-        next.save();
+        Snapshot snap = next.snapshot(seq.incrementAndGet());
+        if (!asyncSaves || forceSync) {
+            synchronized (ioLock) {
+                writeSnapshot(file, snap);
+                writtenSeq = snap.seq();
+                pendingSnapshot.updateAndGet(cur -> cur != null && cur.seq() <= snap.seq() ? null : cur);
+            }
+            applyFrom(next);
+            return;
+        }
+        applyFrom(next);
+        pendingSnapshot.set(snap);
+        scheduleDrain();
+    }
+
+    private void applyFrom(FestivalMatch next) {
         phase = next.phase;
         winners = next.winners;
         endsAt = next.endsAt;
@@ -436,27 +580,92 @@ public final class FestivalMatch {
         health = next.health;
         conquests = next.conquests;
         teams = next.teams;
+        contributions = next.contributions;
         out = next.out;
         offlineCombatUntil = next.offlineCombatUntil;
     }
 
-    private void save() {
+    private Snapshot snapshot(long version) {
+        return new Snapshot(
+                version,
+                phase,
+                List.copyOf(winners),
+                endsAt,
+                startedAt,
+                round,
+                awarded,
+                wipe.isEmpty() ? List.of() : wipe.stream().map(UUID::toString).sorted().toList(),
+                maxHealth,
+                layout.isEmpty() ? Map.of() : Map.copyOf(layout),
+                health.isEmpty() ? Map.of() : new LinkedHashMap<>(health),
+                conquests.isEmpty() ? Map.of() : new LinkedHashMap<>(conquests),
+                teams.isEmpty() ? Map.of() : Map.copyOf(teams),
+                Map.copyOf(contributions),
+                out.isEmpty() ? List.of() : out.stream().map(UUID::toString).sorted().toList(),
+                offlineCombatUntil.isEmpty() ? Map.of() : Map.copyOf(offlineCombatUntil));
+    }
+
+    private void scheduleDrain() {
+        ExecutorService exec = saveExecutor;
+        if (exec == null || !saveScheduled.compareAndSet(false, true)) return;
+        try {
+            exec.execute(() -> {
+                try {
+                    while (true) {
+                        Snapshot next = pendingSnapshot.getAndSet(null);
+                        if (next == null) break;
+                        synchronized (ioLock) {
+                            if (next.seq() > writtenSeq) {
+                                try {
+                                    writeSnapshot(file, next);
+                                    writtenSeq = next.seq();
+                                } catch (RuntimeException e) {
+                                    if (asyncLogger != null) {
+                                        asyncLogger.warning("축제 경기 상태를 비동기로 저장하지 못했습니다: " + e.getMessage());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } finally {
+                    saveScheduled.set(false);
+                    if (pendingSnapshot.get() != null && saveExecutor != null) {
+                        scheduleDrain();
+                    }
+                }
+            });
+        } catch (RuntimeException e) {
+            saveScheduled.set(false);
+            if (asyncLogger != null) {
+                asyncLogger.warning("축제 경기 상태 비동기 저장을 예약하지 못했습니다: " + e.getMessage());
+            }
+        }
+    }
+
+    private static void writeSnapshot(Path file, Snapshot snap) {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("format", 1);
-        yaml.set("phase", phase.name());
-        yaml.set("winners", winners);
-        yaml.set("round", round);
-        if (endsAt > 0) yaml.set("ends-at", endsAt);
-        if (startedAt > 0) yaml.set("started-at", startedAt);
-        if (phase == Phase.FINISHED) yaml.set("awarded", awarded);
-        if (!wipe.isEmpty()) yaml.set("wipe", wipe.stream().map(UUID::toString).sorted().toList());
-        if (maxHealth > 0) yaml.set("max-health", maxHealth);
-        layout.forEach((path, value) -> yaml.set("arena-layout." + path, value));
-        health.forEach((team, hp) -> yaml.set("health." + team, hp));
-        conquests.forEach((team, captor) -> yaml.set("conquests." + team, captor));
-        teams.forEach((id, team) -> yaml.set("members." + id, team));
-        yaml.set("eliminated", out.stream().map(UUID::toString).sorted().toList());
-        offlineCombatUntil.forEach((id, until) -> yaml.set("offline-combat-until." + id, until));
+        yaml.set("phase", snap.phase().name());
+        yaml.set("winners", snap.winners());
+        yaml.set("round", snap.round());
+        if (snap.endsAt() > 0) yaml.set("ends-at", snap.endsAt());
+        if (snap.startedAt() > 0) yaml.set("started-at", snap.startedAt());
+        if (snap.phase() == Phase.FINISHED) yaml.set("awarded", snap.awarded());
+        if (!snap.wipe().isEmpty()) yaml.set("wipe", snap.wipe());
+        if (snap.maxHealth() > 0) yaml.set("max-health", snap.maxHealth());
+        snap.layout().forEach((path, value) -> yaml.set("arena-layout." + path, value));
+        snap.health().forEach((team, hp) -> yaml.set("health." + team, hp));
+        snap.conquests().forEach((team, captor) -> yaml.set("conquests." + team, captor));
+        snap.teams().forEach((id, team) -> yaml.set("members." + id, team));
+        snap.contributions().forEach(
+                (id, stats) -> {
+                    String path = "contributions." + id + ".";
+                    yaml.set(path + "damage", stats.damage());
+                    yaml.set(path + "repaired", stats.repaired());
+                    yaml.set(path + "conquests", stats.conquests());
+                });
+        yaml.set("eliminated", snap.eliminated());
+        snap.offlineCombatUntil().forEach((id, until) -> yaml.set("offline-combat-until." + id, until));
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
             Files.createDirectories(file.getParent());

@@ -43,6 +43,30 @@ class SchoolEconomyTest {
     }
 
     @Test
+    void trackingFollowsMissingPiecesAndRespectsQuestVisibility() {
+        var byId = offers(quests());
+        var all = List.copyOf(byId.values());
+        var selected = Set.of("changbong_club_piece", "ahn_wisdom", "logic_pi");
+        var active = QuestRoute.active(all, selected, "WIN", false);
+        assertTrue(active.contains(byId.get("win_blackhole")));
+        assertFalse(active.contains(byId.get("logic_pi")));
+        assertFalse(active.contains(byId.get("ahn_wisdom")));
+        assertTrue(QuestRoute.active(all, selected, "WIN", true).contains(byId.get("ahn_wisdom")));
+
+        var legend = byId.get("legend_changbong");
+        assertEquals("ramen_student", QuestRoute.next(all, List.of(legend), legend, Map.of(), "WIN", false).station());
+        assertEquals("monkey", QuestRoute.next(all, active, legend, Map.of(), "WIN", false).station());
+        var ramen = byId.get("changbong_club_piece");
+        assertEquals("monkey", QuestRoute.next(all, active, ramen, Map.of(), "WIN", false).station());
+        assertEquals("ramen_student", QuestRoute.next(all, active, ramen, Map.of("mystery_ramen_bag", 1), "WIN", false).station());
+        assertEquals(ramen, QuestRoute.next(all, active, ramen, Map.of("tasty_ramen", 1), "WIN", false).offer());
+
+        var win = byId.get("win_blackhole");
+        assertEquals("jeong_taeung", QuestRoute.next(all, active, win, Map.of("hanbi_shard", 1), "WIN", false).station());
+        assertEquals(win, QuestRoute.next(all, active, win, win.cost(), "WIN", false).offer());
+    }
+
+    @Test
     void everyClubItemFollowsThePlanningBook() {
         record Plan(String team, String npc, String title, int damage, Map<String, Integer> cost) {}
         Map<String, Plan> book = new LinkedHashMap<>();

@@ -16,6 +16,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 
 public class StatListener implements Listener {
@@ -34,6 +35,11 @@ public class StatListener implements Listener {
         // 플레이어 데이터가 로드된 후 스탯 적용
         statManager.applyStats(player);
         statManager.updateActionBar(player);
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        statManager.onQuit(event.getPlayer().getUniqueId());
     }
 
     /**
@@ -124,5 +130,12 @@ public class StatListener implements Listener {
         data.setStatPoints(data.getStatPoints() - amount);
         statManager.applyStats(player); // 스탯 재적용
         StatGUI.open(player); // GUI 갱신
+    }
+
+    @EventHandler
+    public void onInventoryDrag(org.bukkit.event.inventory.InventoryDragEvent event) {
+        if (PluginGui.is(event, PluginGui.Type.STATS)) {
+            event.setCancelled(true);
+        }
     }
 }

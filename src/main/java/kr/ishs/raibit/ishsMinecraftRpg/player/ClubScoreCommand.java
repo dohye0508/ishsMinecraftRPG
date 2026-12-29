@@ -21,7 +21,7 @@ public class ClubScoreCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.isOp()) {
+        if (!sender.hasPermission("ishsrpg.club.admin")) {
             Messages.send(sender, "common.no-permission");
             return true;
         }
@@ -82,7 +82,7 @@ public class ClubScoreCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> out = new ArrayList<>();
-        if (!sender.isOp()) return out;
+        if (!sender.hasPermission("ishsrpg.club.admin")) return out;
         if (args.length == 1) {
             SUBS.stream().filter(s -> s.startsWith(args[0])).forEach(out::add);
         } else if (args.length == 2 && !args[0].equals("목록")) {
