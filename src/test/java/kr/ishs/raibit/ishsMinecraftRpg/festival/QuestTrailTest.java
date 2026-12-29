@@ -23,12 +23,12 @@ class QuestTrailTest {
     /** 의뢰 목록이 ids 로 바뀐 1초 뒤의 순서 */
     private static List<String> received(List<String> before, String... ids) {
         var now = new LinkedHashSet<>(List.of(ids));
-        return QuestRoute.received(before, now, QuestRoute.active(OFFERS, now, "WIN", false), "WIN");
+        return QuestRoute.received(before, now, QuestRoute.active(OFFERS, now, "WIN"), "WIN");
     }
 
     private static String current(List<String> received, Set<String> closed, String... ids) {
         var offer = QuestRoute.current(
-                received, QuestRoute.active(OFFERS, Set.of(ids), "WIN", false), o -> !closed.contains(o.id()));
+                received, QuestRoute.active(OFFERS, Set.of(ids), "WIN"), o -> !closed.contains(o.id()));
         return offer == null ? null : offer.id();
     }
 

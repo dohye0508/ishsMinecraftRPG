@@ -52,7 +52,7 @@ public final class FestivalTutorial implements Listener, CommandExecutor {
                 return new Hint(Step.ATTACK, null, null);
 
         Offer choice = offers.stream()
-                .filter(o -> o.assignedTo(team) && !o.secret() && team.equals(settings.weapons.get(o.result())))
+                .filter(o -> o.assignedTo(team) && team.equals(settings.weapons.get(o.result())))
                 .min(Comparator.comparing((Offer o) -> !affords(o, stock))
                         .thenComparing(o -> blockedBy.apply(o) != null)
                         .thenComparing(Offer::craft)

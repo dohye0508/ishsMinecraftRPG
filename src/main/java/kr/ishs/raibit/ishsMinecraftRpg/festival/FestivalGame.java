@@ -134,13 +134,6 @@ public final class FestivalGame implements CommandExecutor, Listener {
         for (Material material : next.repairCost.keySet())
             if (!material.isItem() || material.isAir())
                 throw new IllegalArgumentException("repair.cost 에는 가방에 넣을 수 있는 아이템만 쓸 수 있습니다: " + material);
-        if (next.librarySecret != null) {
-            String key = next.librarySecret.item();
-            Material material = Material.getMaterial(key);
-            if (material == null ? !itemIds.contains(key) : !material.isItem() || material.isAir())
-                throw new IllegalArgumentException(
-                        "library-secret.item 은 손에 들 수 있는 일반 아이템이나 items.yml 의 아이템 ID여야 합니다: " + key);
-        }
         next.checkTreasure();
         Set<String> missing = new TreeSet<>(next.weapons.keySet());
         missing.addAll(next.legendary);
@@ -930,14 +923,6 @@ public final class FestivalGame implements CommandExecutor, Listener {
                     showPacing(sender);
                     return true;
                 }
-                case "비밀초기화" -> {
-                    Player target = args.length == 2 ? BedrockSupport.findOnline(args[1]) : null;
-                    if (target == null) sender.sendMessage("/축제 비밀초기화 <접속 중인 플레이어>");
-                    else if (quests.forgetSecret(target))
-                        sender.sendMessage(target.getName() + "님의 지혜의 샘 비밀 기록을 지웠습니다.");
-                    else sender.sendMessage(target.getName() + "님은 아직 지혜의 샘 비밀을 모릅니다.");
-                    return true;
-                }
                 default -> {}
             }
             if (List.of("설치", "시작", "철거", "바다").contains(op)
@@ -966,7 +951,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 begin(sender);
             } else
                 sender.sendMessage(
-                        "/축제 상태 · 설치 · 철거 · 바다 · 시작 · 시간 <분> · 종료 · 초기화 · 속도 · 비밀초기화 <플레이어>");
+                        "/축제 상태 · 설치 · 철거 · 바다 · 시작 · 시간 <분> · 종료 · 초기화 · 속도");
             return true;
         }
         if (sender instanceof Player p) travel(p, cmd.getName().equals("거점") ? Trip.BASE : Trip.SCHOOL);

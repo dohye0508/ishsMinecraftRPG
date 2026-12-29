@@ -274,12 +274,6 @@ public final class FestivalRules implements Listener {
                 game.attack(p, team, p.getInventory().getItemInMainHand());
                 return;
             }
-            if (game.settings().isLibrary(b)
-                    && b.getType() == Material.LECTERN
-                    && game.quests.readSecret(p)) {
-                e.setCancelled(true);
-                return;
-            }
         }
         if (main
                 && !isBuilder

@@ -14,13 +14,13 @@ import java.util.function.Predicate;
 final class QuestRoute {
     private QuestRoute() {}
 
-    private static boolean visible(Offer o, String team, boolean knowsSecret) {
-        return (!o.secret() || knowsSecret) && (o.team().isEmpty() || o.team().equals(team));
+    private static boolean visible(Offer o, String team) {
+        return o.team().isEmpty() || o.team().equals(team);
     }
 
-    static List<Offer> active(List<Offer> offers, Set<String> accepted, String team, boolean knowsSecret) {
+    static List<Offer> active(List<Offer> offers, Set<String> accepted, String team) {
         return offers.stream()
-                .filter(o -> visible(o, team, knowsSecret) && (accepted.contains(o.id()) || o.assignedTo(team)))
+                .filter(o -> visible(o, team) && (accepted.contains(o.id()) || o.assignedTo(team)))
                 .toList();
     }
 
@@ -49,7 +49,7 @@ final class QuestRoute {
 
     /** 재료 순서대로 아직 없는 조각의 교환처를 찾는다. 야생 재료는 고정 위치가 없어 교환처를 안내한다. */
     static Step next(List<Offer> offers, List<Offer> active, Offer quest, Map<String, Integer> stock,
-            String team, boolean knowsSecret) {
+            String team) {
         Set<String> visited = new HashSet<>();
         Offer step = quest;
         while (visited.add(step.id())) {
@@ -57,7 +57,7 @@ final class QuestRoute {
             for (var cost : step.cost().entrySet()) {
                 if (stock.getOrDefault(cost.getKey(), 0) >= cost.getValue()) continue;
                 source = offers.stream()
-                        .filter(o -> o.result().equals(cost.getKey()) && visible(o, team, knowsSecret))
+                        .filter(o -> o.result().equals(cost.getKey()) && visible(o, team))
                         .findFirst().orElse(null);
                 if (source != null) break;
             }

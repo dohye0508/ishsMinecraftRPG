@@ -49,9 +49,6 @@ public class PlaceholderHook extends PlaceholderExpansion {
 
         if (params.equalsIgnoreCase("playing")) return plugin.festival().playing(player) ? "yes" : "no";
 
-        // %ishsrpg_secret% 이번 경기에서 지혜의 샘 비밀을 알아냈으면 yes, 아니면 no
-        if (params.equalsIgnoreCase("secret")) return plugin.festival().quests.knowsSecret(player) ? "yes" : "no";
-
         PlayerData pd = PlayerManager.getInstance().getPlayerData(player.getUniqueId());
         if (pd == null) {
             return "";
