@@ -4,6 +4,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.festival.*;
 import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
+import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthCommandLogFilter;
 import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthListener;
 import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthManager;
 import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
@@ -50,6 +51,7 @@ import java.nio.charset.StandardCharsets;
 public final class IshsMinecraftRpg extends JavaPlugin {
 
     private AuthManager authManager;
+    private AutoCloseable authLogFilter;
     private PlayerManager playerManager;
     private StatManager statManager;
     private RpgListener rpgListener;
@@ -78,6 +80,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         playerManager = PlayerManager.getInstance();
         statManager = new StatManager(this, playerManager);
         authManager = new AuthManager(this);
+        authLogFilter = AuthCommandLogFilter.install(authManager::isUnauthenticatedName, getLogger());
         rankingBoard = new RankingBoard(this);
 
         // 커스텀 아이템 태그 초기화
@@ -143,7 +146,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new StatListener(playerManager, statManager), this);
         getServer().getPluginManager().registerEvents(new ClubListener(), this);
         getServer().getPluginManager().registerEvents(new kr.ishs.raibit.ishsMinecraftRpg.gui.MenuPick(), this);
-        getServer().getPluginManager().registerEvents(new CustomItemListener(), this);
+        getServer().getPluginManager().registerEvents(new CustomItemListener(this), this);
 
         // 커맨드 등록
         AuthCommand authCmd = new AuthCommand(this, authManager);
@@ -275,11 +278,13 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         if (worldBoard != null) worldBoard.remove();
         rankingBoard.remove();
         playerManager.saveAll();
-        if (festival != null) {
-            festival.quests.clearScenes();
-            festival.siege.shutdown();
-        }
+        if (festival != null) festival.shutdown();
+        if (authManager != null) authManager.shutdown();
         if (itemPacks != null) itemPacks.shutdown();
+        if (authLogFilter != null) {
+            try { authLogFilter.close(); } catch (Exception ignored) {}
+            authLogFilter = null;
+        }
     }
 
     /** 월드 설정 적용: 게임 규칙과 날씨는 gameplay.yml 의 world, 월드 스폰은 config.yml 의 spawn.first */

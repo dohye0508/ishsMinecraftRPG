@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 
 /**
@@ -48,7 +49,7 @@ public final class FloorPlans {
      * @param near  제목 줄 + 한 블록이 scale 픽셀인 그림
      * @param whole 전체를 한 장에 담는 작은 그림
      */
-    record Plan(String id, int x, int z, double minY, double maxY, boolean outdoors, boolean turned, int scale, Picture near, Picture whole) {
+    record Plan(String id, int x, int z, double minY, double maxY, boolean outdoors, boolean turned, int scale, Picture near, Picture whole, byte[] titleRow) {
         int blocksWide() { return near.width() / scale; }
 
         int blocksDeep() { return (near.height() - TITLE) / scale; }
@@ -64,8 +65,10 @@ public final class FloorPlans {
 
         /** 그 자리가 그림 안(건물 안)인지 */
         boolean covers(double px, double pz) {
-            int gx = (int) Math.floor(across(px) * scale), gz = (int) Math.floor(down(pz) * scale);
-            return gz >= 0 && near.at(gx, gz + TITLE) != 0;
+            int gx = (int) Math.floor(across(px) * scale);
+            if (gx < 0 || gx >= near.width()) return false;
+            int gz = (int) Math.floor(down(pz) * scale);
+            return gz >= 0 && gz + TITLE < near.height() && near.at(gx, gz + TITLE) != 0;
         }
     }
 
@@ -76,6 +79,7 @@ public final class FloorPlans {
     }
 
     private static volatile List<Plan> plans = List.of();
+    private static final AtomicLong VERSION = new AtomicLong();
     private static volatile boolean enabled;
     private static volatile boolean defaultOn = true;
     private static volatile boolean screen = true;
@@ -110,7 +114,10 @@ public final class FloorPlans {
             }
         }
         plans = List.copyOf(out);
+        VERSION.incrementAndGet();
     }
+
+    static long version() { return VERSION.get(); }
 
     private static Plan read(ConfigurationSection section, String id, Files files, Map<Integer, Byte> palette) throws IOException {
         List<Integer> corner = section.getIntegerList(id + ".corner");
@@ -124,7 +131,8 @@ public final class FloorPlans {
         if (near.width() < SIZE || near.height() <= TITLE) throw new IllegalArgumentException(id + ".png 가 너무 작습니다");
         if (whole.width() > SIZE || whole.height() > VIEW) throw new IllegalArgumentException(id + "_all.png 가 지도 한 장보다 큽니다");
         return new Plan(id, corner.get(0), corner.get(1), outdoors ? Double.NEGATIVE_INFINITY : y.get(0),
-                outdoors ? Double.POSITIVE_INFINITY : y.get(1), outdoors, section.getBoolean(id + ".turned"), scale, near, whole);
+                outdoors ? Double.POSITIVE_INFINITY : y.get(1), outdoors, section.getBoolean(id + ".turned"), scale, near, whole,
+                computeTitleRow(near));
     }
 
     private static Picture picture(Files files, String path, Map<Integer, Byte> palette) throws IOException {
@@ -195,7 +203,7 @@ public final class FloorPlans {
 
     /** 화면 한 장(128 x 128)을 그린다 */
     static void draw(Plan p, Frame f, byte[] out) {
-        System.arraycopy(titleRow(p), 0, out, 0, SIZE * TITLE);
+        System.arraycopy(p.titleRow(), 0, out, 0, SIZE * TITLE);
         for (int y = 0; y < VIEW; y++) {
             for (int x = 0; x < SIZE; x++) {
                 int px = Math.floorDiv(x + f.left(), f.zoom()), py = Math.floorDiv(y + f.top(), f.zoom());
@@ -205,10 +213,10 @@ public final class FloorPlans {
         }
     }
 
-    private static byte[] titleRow(Plan p) {
+    private static byte[] computeTitleRow(Picture near) {
         byte[] row = new byte[SIZE * TITLE];
         for (int i = 0; i < row.length; i++) {
-            byte c = p.near().at(i % SIZE, i / SIZE);
+            byte c = near.at(i % SIZE, i / SIZE);
             row[i] = c == 0 ? background : c;
         }
         return row;

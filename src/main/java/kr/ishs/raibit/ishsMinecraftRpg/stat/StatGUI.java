@@ -30,7 +30,7 @@ public class StatGUI {
         // 스탯 아이템 생성 및 배치
         for (GameplayConfig.StatDef stat : GameplayConfig.stats()) {
             inv.setItem(stat.slot, createItem(stat.material, Messages.color(stat.guiName),
-                    Messages.get("stat.gui-stat", "label", stat.label, "value", data.getStat(stat.id)),
+                    Messages.get("stat.gui-stat", "label", stat.label, "value", data.getEffectiveStat(stat.id)),
                     Messages.get("stat.gui-hint", "click", GameplayConfig.clickAmount, "shift", GameplayConfig.shiftClickAmount)));
         }
 

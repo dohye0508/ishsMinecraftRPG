@@ -66,8 +66,11 @@ import java.util.UUID;
  */
 public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
 
-    private static final long CHECK_TICKS = 5L, SCREEN_TICKS = 2L, INTRO_DELAY_TICKS = 60L;
+    private static final long CHECK_TICKS = 10L, SCREEN_TICKS = 2L, INTRO_DELAY_TICKS = 60L;
     private static final int OFF_HAND = 40;
+
+    private record Prefs(boolean on, ScreenPack.Size size) {}
+    private record LastScreenState(World world, int qx, int y, int qz, byte dir16, ScreenPack.Size size, boolean on, long planVersion, QuestDestination target) {}
 
     private final IshsMinecraftRpg plugin;
     private final FloorScreen screen;
@@ -76,6 +79,11 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
     private final Set<UUID> introducing = new HashSet<>();
     /** 지금 지도를 들고 있는 사람과 그 사람의 지도 */
     private final Map<UUID, MapView> showing = new HashMap<>();
+    /** 플레이어별 지도 켜짐/크기 캐시 (매 틱 PDC 조회 제거) */
+    private final Map<UUID, Prefs> prefs = new HashMap<>();
+    /** 화면 지도 마지막 계산 상태 (정지 시 재계산 생략) */
+    private final Map<UUID, LastScreenState> lastScreenState = new HashMap<>();
+    private int strayCounter;
     /** 쓰지 않는 지도. 지도는 만들 때마다 월드에 파일로 남으므로 번호를 월드에 적어 두고 서버를 껐다 켜도 다시 쓴다 */
     private final Deque<MapView> free = new ArrayDeque<>();
     private boolean poolLoaded;
@@ -97,12 +105,15 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
             for (Player p : Bukkit.getOnlinePlayers()) if (screen.ready(p)) updateScreen(p);
         }, SCREEN_TICKS, SCREEN_TICKS);
         Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            for (Player p : Bukkit.getOnlinePlayers()) update(p);
+            boolean checkStrays = (strayCounter++ & 3) == 0;
+            for (Player p : Bukkit.getOnlinePlayers()) update(p, checkStrays);
         }, CHECK_TICKS, CHECK_TICKS);
     }
 
     /** 설정을 다시 읽은 뒤: 화면 지도의 리소스팩을 새로 만들고, 바뀌었으면 다시 보낸다 */
     public void reload() {
+        lastScreenState.clear();
+        prefs.clear();
         if (!screen.reload()) return;
         for (Player p : Bukkit.getOnlinePlayers()) if (isOn(p)) screen.offer(p);
     }
@@ -113,8 +124,17 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
         for (Player p : Bukkit.getOnlinePlayers()) take(p);
     }
 
+    private Prefs prefsOf(Player p) {
+        return prefs.computeIfAbsent(p.getUniqueId(), id -> {
+            PersistentDataContainer pdc = p.getPersistentDataContainer();
+            boolean enabled = pdc.getOrDefault(on, PersistentDataType.BOOLEAN, FloorPlans.defaultOn());
+            ScreenPack.Size chosen = ScreenPack.Size.of(pdc.getOrDefault(size, PersistentDataType.STRING, ""));
+            return new Prefs(enabled, chosen == null ? ScreenPack.Size.MEDIUM : chosen);
+        });
+    }
+
     private boolean isOn(Player p) {
-        return p.getPersistentDataContainer().getOrDefault(on, PersistentDataType.BOOLEAN, FloorPlans.defaultOn());
+        return prefsOf(p).on();
     }
 
     private boolean wants(Player p) {
@@ -127,25 +147,53 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
                 && plugin.getAuthManager().isAuthenticated(p) && FloorPlans.at(p.getLocation()) != null;
     }
 
-    private ScreenPack.Size sizeOf(Player p) {
-        ScreenPack.Size chosen = ScreenPack.Size.of(p.getPersistentDataContainer().getOrDefault(size, PersistentDataType.STRING, ""));
-        return chosen == null ? ScreenPack.Size.MEDIUM : chosen;
-    }
-
     private void updateScreen(Player p) {
-        FloorPlans.Plan plan = wants(p) ? FloorPlans.at(p.getLocation()) : null;
+        UUID uuid = p.getUniqueId();
+        if (p.isDead() || p.getGameMode() == GameMode.SPECTATOR || !plugin.getAuthManager().isAuthenticated(p)) {
+            screen.hide(p);
+            lastScreenState.remove(uuid);
+            return;
+        }
+        Prefs pf = prefsOf(p);
+        if (!pf.on()) {
+            screen.hide(p);
+            lastScreenState.remove(uuid);
+            return;
+        }
+        org.bukkit.Location at = p.getLocation();
+        int qx = (int) Math.floor(at.getX() * 4);
+        int y = at.getBlockY();
+        int qz = (int) Math.floor(at.getZ() * 4);
+        byte dir16 = FloorMapRenderer.direction(at.getYaw());
+        long planVer = FloorPlans.version();
+        QuestDestination target = plugin.festival().quests.destination(p);
+        LastScreenState prev = lastScreenState.get(uuid);
+        if (prev != null && prev.world() == at.getWorld() && prev.qx() == qx && prev.y() == y && prev.qz() == qz
+                && prev.dir16() == dir16 && prev.size() == pf.size() && prev.on() == pf.on() && prev.planVersion() == planVer
+                && java.util.Objects.equals(prev.target(), target)) {
+            return;
+        }
+        FloorPlans.Plan plan = FloorPlans.at(at);
+        lastScreenState.put(uuid, new LastScreenState(at.getWorld(), qx, y, qz, dir16, pf.size(), pf.on(), planVer, target));
         if (plan == null) {
             screen.hide(p);
             return;
         }
-        screen.show(p, plan, sizeOf(p), plugin.festival().quests.destination(p));
+        screen.show(p, plan, pf.size(), at, target);
         introduce(p, true);
     }
 
     private void update(Player p) {
+        update(p, true);
+    }
+
+    private void update(Player p, boolean checkStrays) {
         PlayerInventory inv = p.getInventory();
-        removeStrays(p, inv);
-        if (!wants(p) || screen.handles(p)) {
+        boolean handledByScreen = screen.handles(p);
+        if (!handledByScreen || showing.containsKey(p.getUniqueId()) || checkStrays) {
+            removeStrays(p, inv);
+        }
+        if (!wants(p) || handledByScreen) {
             take(p);
             return;
         }
@@ -232,8 +280,8 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
     // ===== 지도 아이템 =====
 
     private boolean isMap(ItemStack item) {
-        return item != null && item.getType() == Material.FILLED_MAP && item.hasItemMeta()
-                && item.getItemMeta().getPersistentDataContainer().has(mark);
+        return item != null && item.getType() == Material.FILLED_MAP
+                && item.getPersistentDataContainer().has(mark);
     }
 
     @SuppressWarnings("deprecation")
@@ -355,8 +403,11 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
+        UUID uuid = event.getPlayer().getUniqueId();
         take(event.getPlayer());
-        introducing.remove(event.getPlayer().getUniqueId());
+        introducing.remove(uuid);
+        prefs.remove(uuid);
+        lastScreenState.remove(uuid);
         screen.forget(event.getPlayer());
     }
 
@@ -392,14 +443,18 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
 
     /** @param byKey 키로 켰으면 지도가 바로 뜨는 것이 보이므로 따로 말하지 않는다 */
     private void turn(Player p, boolean next, ScreenPack.Size chosen, boolean byKey) {
+        UUID uuid = p.getUniqueId();
         PersistentDataContainer data = p.getPersistentDataContainer();
         data.set(on, PersistentDataType.BOOLEAN, next);
         if (chosen != null) data.set(size, PersistentDataType.STRING, chosen.label);
+        ScreenPack.Size effectiveSize = chosen != null ? chosen : prefsOf(p).size();
+        prefs.put(uuid, new Prefs(next, effectiveSize));
+        lastScreenState.remove(uuid);
         if (next) screen.offer(p);
         boolean fixed = screen.handles(p);
         update(p);
         if (screen.ready(p)) updateScreen(p);
-        boolean seen = screen.ready(p) || showing.containsKey(p.getUniqueId());
+        boolean seen = screen.ready(p) || showing.containsKey(uuid);
         if (!next) tell(p, "floor-map.turned-off");
         else if (fixed && chosen != null) Messages.send(p, "floor-map.resized", "size", chosen.label);
         else if (!byKey || !seen) tell(p, fixed ? "floor-map.turned-on-screen" : "floor-map.turned-on");

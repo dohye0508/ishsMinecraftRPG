@@ -56,35 +56,70 @@ commands:
   아이템지급:
     description: 커스텀 RPG 아이템을 플레이어에게 지급합니다 (관리자 전용, BetonQuest 보상용으로도 사용 가능)
     usage: /아이템지급 [플레이어] [아이템ID]
+    permission: ishsrpg.item.admin
   입장허용:
     description: 서버가 켜져 있어도 관리자 외 플레이어의 입장을 허용/차단합니다 (관리자 전용)
     usage: /입장허용 [열기|닫기]
+    permission: ishsrpg.entry.admin
   스탯조정:
     description: 접속 중인 플레이어의 레벨, 경험치, 스탯 포인트, 스탯, 동아리를 수동으로 조절합니다 (관리자 전용)
     usage: /스탯조정 [플레이어] [항목|정보|동아리|초기화] ...
     aliases: [statadmin]
+    permission: ishsrpg.stat.admin
   동아리점수:
     description: 동아리 점수를 수동으로 조절합니다 (관리자 전용)
     usage: /동아리점수 [목록|설정|추가|초기화]
     aliases: [clubscore]
+    permission: ishsrpg.club.admin
   맵경계:
     description: 맵 경계(직사각형 월드보더)를 바로 켜거나 끕니다 (관리자 전용)
     usage: /맵경계 [켜기|끄기|상태]
     aliases: [mapborder, 경계]
+    permission: ishsrpg.border.admin
   랭킹판:
     description: 동아리 랭킹판을 바라보는 벽에 설치하거나 삭제합니다 (관리자 전용)
     usage: /랭킹판 [설치|삭제]
     aliases: [rankingboard]
+    permission: ishsrpg.ranking.admin
   엔피씨:
     description: NPC 를 추가하거나 목록을 봅니다 (관리자 전용)
     usage: /엔피씨 [추가|목록]
     aliases: [rpgnpc]
+    permission: ishsrpg.npc.admin
   설정리로드:
     description: 모든 설정 파일(config.yml, items.yml 등)을 다시 불러옵니다 (관리자 전용)
     usage: /설정리로드
     aliases: [rpgreload]
+    permission: ishsrpg.reload.admin
 
 permissions:
   ishsrpg.festival.admin:
     description: 곰솔제 경기 시작 및 건축용 리허설 설치
+    default: op
+  ishsrpg.auth.admin:
+    description: 현재 접속자 리로스쿨 인증 현황 조회 (/인증목록)
+    default: op
+  ishsrpg.item.admin:
+    description: 커스텀 RPG 아이템 지급 (/아이템지급)
+    default: op
+  ishsrpg.entry.admin:
+    description: 서버 입장 허용/차단 전환 (/입장허용)
+    default: op
+  ishsrpg.stat.admin:
+    description: 플레이어 레벨·스탯·동아리 수동 조정 (/스탯조정)
+    default: op
+  ishsrpg.club.admin:
+    description: 동아리 점수 수동 조정 (/동아리점수)
+    default: op
+  ishsrpg.border.admin:
+    description: 맵 경계 활성화/비활성화 전환 (/맵경계)
+    default: op
+  ishsrpg.ranking.admin:
+    description: 동아리 랭킹판 설치 및 삭제 (/랭킹판)
+    default: op
+  ishsrpg.npc.admin:
+    description: NPC 추가·이동·삭제·목록 관리 (/엔피씨)
+    default: op
+  ishsrpg.reload.admin:
+    description: 플러그인 설정 파일 다시 불러오기 (/설정리로드)
     default: op

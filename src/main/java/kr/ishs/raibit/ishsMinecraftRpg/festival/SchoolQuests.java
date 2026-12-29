@@ -119,6 +119,8 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     private Map<String, String> special = Map.of();
     /** Round seconds at the previous tick, to announce each quest opening once; -1 when unknown. */
     private long lastElapsed = -1;
+    /** Precomputed ingredients of legendary quests so tick() avoids scanning all offers every second. */
+    private Set<String> legendPieces = Set.of();
     /** The round in which each player was last told about their club's quests. */
     private final Map<UUID, Integer> handedOut = new HashMap<>();
 
@@ -136,6 +138,9 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         Set<String> traders = merchants(config, next);
         Set<String> talkers = openNpcs(config, stationIds);
         special = specialResources(config, next, itemIds);
+        Set<String> pieces = new HashSet<>();
+        for (Offer o : next) if (settings.legendary.contains(o.result)) pieces.addAll(o.cost.keySet());
+        legendPieces = Set.copyOf(pieces);
         scene.clear();
         offers = next;
         merchants = traders;
@@ -916,8 +921,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         lastElapsed = elapsed;
         if (before < 0 || elapsed < 0) return;
         Set<String> legendary = game.settings().legendary;
-        Set<String> pieces = new HashSet<>();
-        for (Offer o : offers) if (legendary.contains(o.result)) pieces.addAll(o.cost.keySet());
+        Set<String> pieces = legendPieces;
         Map<Integer, Set<String>> opening = new TreeMap<>();
         for (Offer o : offers) {
             int at = o.limit.opensAtMinute() * 60;
@@ -1616,5 +1620,14 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     /** Ends running scenes and shows every NPC again. */
     public void clearScenes() {
         scene.clear();
+    }
+
+    @EventHandler
+    public void quit(org.bukkit.event.player.PlayerQuitEvent e) {
+        UUID uuid = e.getPlayer().getUniqueId();
+        open.remove(uuid);
+        trading.remove(uuid);
+        handedOut.remove(uuid);
+        craftNotice.remove(uuid);
     }
 }

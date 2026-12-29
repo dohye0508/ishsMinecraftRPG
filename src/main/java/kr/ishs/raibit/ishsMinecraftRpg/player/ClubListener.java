@@ -12,15 +12,15 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
-
-import java.util.Map;
 
 public class ClubListener implements Listener {
     @EventHandler
     public void onPlayerCommand(PlayerCommandPreprocessEvent event) {
         String[] args = event.getMessage().split(" ");
         if (!args[0].equalsIgnoreCase("/club")) return;
+        event.setCancelled(true);
 
         Player p = event.getPlayer();
 
@@ -46,10 +46,15 @@ public class ClubListener implements Listener {
                 Messages.send(p, "club.leave-none");
                 return;
             }
-            if (plugin.festival().match.running()) { p.sendMessage("경기 중에는 팀을 변경할 수 없습니다."); return; }
+            if (plugin.festival().match.running()) {
+                p.sendMessage("경기 중에는 팀을 변경할 수 없습니다.");
+                return;
+            }
             Messages.send(p, "club.left", "club", data.getClub());
             data.setClub(null);
-            // 여기에 탈퇴 시 스탯 회수 로직을 추가할 수 있습니다.
+            // 동아리 보너스는 PlayerData 계산 시 동적으로 합산되므로 재적용만으로 회수된다.
+            plugin.getStatManager().applyStats(p);
+            PlayerManager.getInstance().savePlayerData(p.getUniqueId(), data);
         }
     }
 
@@ -66,6 +71,11 @@ public class ClubListener implements Listener {
         });
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onInventoryDrag(InventoryDragEvent event) {
+        if (PluginGui.is(event, PluginGui.Type.CLUB)) event.setCancelled(true);
+    }
+
     private void join(Player p, String choice) {
         PlayerData data = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
         if (data == null || data.hasClub()) return;
@@ -73,15 +83,13 @@ public class ClubListener implements Listener {
         ClubConfig.Club club = ClubConfig.all().stream().filter(c -> c.id.equals(choice)).findFirst().orElse(null);
         if (club == null) return;
 
-        if (!IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).festival().select(p, club.id)) return;
+        IshsMinecraftRpg plugin = IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class);
+        if (!plugin.festival().select(p, club.id)) return;
         data.setClub(club.id);
         Messages.send(p, "club.joined", "club", club.id);
 
-        // 동아리 가입 시 스탯 보너스 (clubs.yml 의 bonus)
-        for (Map.Entry<String, Integer> bonus : club.bonus.entrySet()) {
-            data.addStat(bonus.getKey(), bonus.getValue());
-        }
-
+        // 보너스 스탯은 영구 가산하지 않고 소속 동아리에 따라 동적으로 적용한다.
+        plugin.getStatManager().applyStats(p);
         PlayerManager.getInstance().savePlayerData(p.getUniqueId(), data);
 
         // 선택 후 인벤토리 닫기
