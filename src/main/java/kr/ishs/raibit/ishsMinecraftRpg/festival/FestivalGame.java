@@ -519,16 +519,20 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 if (team.equals(match.team(q.getUniqueId())) && spots.size() < 24)
                     spots.put(q.getLocation().add(0, 1, 0), color);
         }
+        // A rocket in a chunk nobody is near never bursts, so the sky stays loaded until the last wave is over.
+        List<Chunk> sky = spots.keySet().stream().map(Location::getChunk).distinct().toList();
+        sky.forEach(siege::hold);
         new BukkitRunnable() {
             int wave;
 
             @Override
             public void run() {
-                if (wave++ >= 4) {
+                if (wave < 4) spots.forEach(FestivalGame.this::launch);
+                else if (wave == 6) {
+                    sky.forEach(siege::release);
                     cancel();
-                    return;
                 }
-                spots.forEach(FestivalGame.this::launch);
+                wave++;
             }
         }.runTaskTimer(plugin, 0L, 20L);
     }
