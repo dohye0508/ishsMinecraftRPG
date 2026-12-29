@@ -69,6 +69,8 @@ public class MapBorderListener implements Listener {
      */
     private final Map<UUID, Object> lastBorderKey = new ConcurrentHashMap<>();
     private final WorldBorder[] cachedBorders = new WorldBorder[16];
+    private final Map<UUID, WorldBorder> alarmBorders = new java.util.HashMap<>();
+    private final Location scratchLoc = new Location(null, 0, 0, 0);
 
     private final FestivalGame festival;
 
@@ -89,6 +91,7 @@ public class MapBorderListener implements Listener {
     /** config.yml을 다시 불러온 뒤 호출: 이미 보낸 가상 보더를 지우고 다음 갱신 때 새 값으로 다시 보낸다 */
     public void refresh() {
         for (int i = 0; i < cachedBorders.length; i++) cachedBorders[i] = null;
+        alarmBorders.clear();
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (lastBorderKey.remove(player.getUniqueId()) != null) {
                 player.setWorldBorder(null);
@@ -158,8 +161,9 @@ public class MapBorderListener implements Listener {
         // 경계를 끄는 설정이거나, 오버월드가 아니거나, 인증 중이면 맵 경계를 보여 주지 않는다
         if (!MapConfig.borderEnabled || !FestivalGame.isMain(world) || !authenticated) {
             if (alarm) {
-                if (!world.getUID().equals(lastBorderKey.put(uuid, world.getUID()))) {
-                    player.setWorldBorder(alarmBorder(world));
+                UUID worldId = world.getUID();
+                if (!worldId.equals(lastBorderKey.put(uuid, worldId))) {
+                    player.setWorldBorder(alarmBorders.computeIfAbsent(worldId, id -> alarmBorder(world)));
                 }
             } else if (lastBorderKey.remove(uuid) != null) {
                 player.setWorldBorder(null);
@@ -167,7 +171,7 @@ public class MapBorderListener implements Listener {
             return;
         }
 
-        Location loc = player.getLocation();
+        Location loc = player.getLocation(scratchLoc);
         // 가까운 쪽 변을 고른다 (서쪽/동쪽, 북쪽/남쪽)
         boolean nearWest = (loc.getX() - minX()) <= (maxX() - loc.getX());
         boolean nearNorth = (loc.getZ() - minZ()) <= (maxZ() - loc.getZ());

@@ -105,12 +105,14 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         TravelStar travelStar = new TravelStar(festival);
         getServer().getPluginManager().registerEvents(travelStar, this);
         getServer().getPluginManager().registerEvents(new StarGuard(festival), this);
+        int[] starSweep = {0};
         Bukkit.getScheduler().runTaskTimer(this, () -> {
+            boolean fullSweep = (starSweep[0]++ & 3) == 0;
             festival.tick();
             festival.siege.refresh();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (!festival.auth(p)) continue;
-                travelStar.keep(p);
+                travelStar.keep(p, fullSweep);
                 festivalRules.returnKeptItems(p);
                 festival.tutorial.tick(p);
                 if (FestivalGame.isMain(p.getWorld())) FestivalArena.showBoundary(p, festival.settings());
@@ -119,6 +121,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
         // 동아리 점수는 서버를 껐다 켜도 남는다
         ClubScoreManager.getInstance().load(new File(getDataFolder(), "club-scores.yml"));
+        ClubScoreManager.getInstance().enableAsyncSaves(getLogger());
 
         // 서버에 이미 접속 중인 플레이어가 있다면(리로드 등) 로드
         for (Player p : getServer().getOnlinePlayers()) {
@@ -280,6 +283,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         rankingBoard.remove();
         playerManager.saveAll();
         if (festival != null) festival.shutdown();
+        ClubScoreManager.getInstance().flushAndClose();
         if (authManager != null) authManager.shutdown();
         if (itemPacks != null) itemPacks.shutdown();
         if (authLogFilter != null) {

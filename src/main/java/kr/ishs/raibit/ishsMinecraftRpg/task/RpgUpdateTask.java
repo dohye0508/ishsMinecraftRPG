@@ -38,6 +38,13 @@ public class RpgUpdateTask implements Runnable {
 
     /** 사이드바에 보이는 최대 줄 수 */
     private static final int MAX_LINES = 15;
+    private static final String[] LINE_KEYS = buildLineKeys();
+
+    private static String[] buildLineKeys() {
+        String[] keys = new String[MAX_LINES];
+        for (int i = 0; i < MAX_LINES; i++) keys[i] = "line" + i;
+        return keys;
+    }
 
     /** 플레이어에게 마지막으로 보낸 화면. 바뀐 부분만 다시 보낸다. */
     private static final class HudState {
@@ -49,6 +56,10 @@ public class RpgUpdateTask implements Runnable {
         long lastTabVersion = -1L;
         String lastTabName;
         int tabEntity = -1;
+        boolean lastTabAuth;
+        boolean lastTabStudent;
+        String lastTabClub;
+        long lastTabNameVersion = -1L;
     }
 
     private final IshsMinecraftRpg plugin;
@@ -56,6 +67,10 @@ public class RpgUpdateTask implements Runnable {
 
     /** 마지막 자동 회복 뒤로 지난 시간(초) */
     private int sinceRegen;
+    private long cachedHudVersion = -1L;
+    private List<Component> questNoneLines = List.of();
+    private Component titleNone = Component.empty();
+    private final Map<String, Component> clubTitles = new HashMap<>();
     private int cachedTabOnline = -1;
     private long cachedTabVersion = -1L;
     private String tabHeader = "";
@@ -83,7 +98,7 @@ public class RpgUpdateTask implements Runnable {
             applyPermanentEffects(p);
             if (regen) plugin.getStatManager().regenerate(p);
             updateTabList(p, state, onlineCount, msgVersion);
-            updateTabName(p, state);
+            updateTabName(p, state, msgVersion);
         }
         if (onlineUuids != null) {
             hudStates.keySet().removeIf(id -> !onlineUuids.contains(id));
@@ -91,6 +106,12 @@ public class RpgUpdateTask implements Runnable {
     }
 
     private void refreshTemplates(long msgVersion, int onlineCount) {
+        if (cachedHudVersion != msgVersion) {
+            cachedHudVersion = msgVersion;
+            questNoneLines = List.of(text(Messages.get("scoreboard.quest-none")));
+            titleNone = text(Messages.get("scoreboard.title-none"));
+            clubTitles.clear();
+        }
         if (cachedTabOnline == onlineCount && cachedTabVersion == msgVersion) return;
         cachedTabOnline = onlineCount;
         cachedTabVersion = msgVersion;
@@ -104,7 +125,7 @@ public class RpgUpdateTask implements Runnable {
 
         List<Component> lines = plugin.getAuthManager().isAuthenticated(p)
                 ? plugin.festival().quests.sidebar(p, MAX_LINES) : List.of();
-        if (lines.isEmpty()) lines = List.of(text(Messages.get("scoreboard.quest-none")));
+        if (lines.isEmpty()) lines = questNoneLines;
         Component title = title(pd);
 
         boolean fresh = state.board == null;
@@ -112,18 +133,24 @@ public class RpgUpdateTask implements Runnable {
             state.board = Bukkit.getScoreboardManager().getNewScoreboard();
             state.objective = state.board.registerNewObjective("is-rpg", Criteria.DUMMY, title);
             state.objective.setDisplaySlot(DisplaySlot.SIDEBAR);
-        } else if (!title.equals(state.lastTitle)) state.objective.displayName(title);
+        } else if (!title.equals(state.lastTitle)) {
+            state.objective.displayName(title);
+        }
         state.lastTitle = title;
 
-        // 줄마다 이름이 다른 점수를 만들고, 화면에는 그 이름 대신 문구를 보여 준다 (같은 문구의 줄도 합쳐지지 않는다)
         List<Component> before = state.lastLines;
-        for (int i = 0; i < lines.size(); i++) {
-            Score score = state.objective.getScore("line" + i);
-            if (i >= before.size() || lines.size() != before.size()) score.setScore(lines.size() - i);
-            if (i >= before.size() || !lines.get(i).equals(before.get(i))) score.customName(lines.get(i));
+        if (fresh || !lines.equals(before)) {
+            int count = Math.min(lines.size(), LINE_KEYS.length);
+            boolean sizeChanged = count != before.size();
+            // 줄마다 이름이 다른 점수를 만들고, 화면에는 그 이름 대신 문구를 보여 준다 (같은 문구의 줄도 합쳐지지 않는다)
+            for (int i = 0; i < count; i++) {
+                Score score = state.objective.getScore(LINE_KEYS[i]);
+                if (i >= before.size() || sizeChanged) score.setScore(count - i);
+                if (i >= before.size() || !lines.get(i).equals(before.get(i))) score.customName(lines.get(i));
+            }
+            for (int i = count; i < before.size(); i++) state.board.resetScores(LINE_KEYS[i]);
+            state.lastLines = count == lines.size() ? List.copyOf(lines) : List.copyOf(lines.subList(0, count));
         }
-        for (int i = lines.size(); i < before.size(); i++) state.board.resetScores("line" + i);
-        state.lastLines = List.copyOf(lines);
 
         if (fresh || p.getScoreboard() != state.board) p.setScoreboard(state.board);
     }
@@ -133,10 +160,11 @@ public class RpgUpdateTask implements Runnable {
     }
 
     /** 사이드바 맨 위 가운데: 동아리 색으로 쓴 동아리 이름 */
-    private static Component title(PlayerData pd) {
-        if (!pd.hasClub()) return text(Messages.get("scoreboard.title-none"));
-        return Component.text().color(FestivalSiege.color(pd.getClub()))
-                .append(text(Messages.get("scoreboard.title", "club", pd.getClub()))).build();
+    private Component title(PlayerData pd) {
+        if (!pd.hasClub()) return titleNone;
+        String club = pd.getClub();
+        return clubTitles.computeIfAbsent(club, c -> Component.text().color(FestivalSiege.color(c))
+                .append(text(Messages.get("scoreboard.title", "club", c))).build());
     }
 
     /** REVEAL 의 seconds 는 최대 3600 */
@@ -163,15 +191,31 @@ public class RpgUpdateTask implements Runnable {
      * Tab 목록의 이름 앞에 동아리를 붙인다. 인증 전에는 원래 닉네임 그대로 둔다.
      * Tab 목록은 인증하지 않은 접속자에게도 보이므로 학번과 실명은 넣지 않는다.
      */
-    private void updateTabName(Player p, HudState state) {
+    private void updateTabName(Player p, HudState state, long msgVersion) {
         PlayerAuthData auth = plugin.getAuthManager().getAuthData(p);
         PlayerData pd = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
-        String name = auth == null || pd == null ? null : tabName(p.getName(), auth.isStudent(), pd.getClub());
+        boolean isAuth = auth != null && pd != null;
+        boolean student = isAuth && auth.isStudent();
+        String club = isAuth ? pd.getClub() : null;
+        int entityId = p.getEntityId();
+        if (state.tabEntity == entityId
+                && state.lastTabNameVersion == msgVersion
+                && state.lastTabAuth == isAuth
+                && state.lastTabStudent == student
+                && Objects.equals(state.lastTabClub, club)) {
+            return;
+        }
+        String name = !isAuth ? null : tabName(p.getName(), student, club);
         // 다시 접속하면 이름이 처음으로 돌아가 있으므로 접속마다 새로 넣는다
-        if (state.tabEntity == p.getEntityId() && Objects.equals(name, state.lastTabName)) return;
-        p.playerListName(name == null ? null : text(name));
-        state.tabEntity = p.getEntityId();
+        if (state.tabEntity != entityId || !Objects.equals(name, state.lastTabName)) {
+            p.playerListName(name == null ? null : text(name));
+        }
+        state.tabEntity = entityId;
         state.lastTabName = name;
+        state.lastTabAuth = isAuth;
+        state.lastTabStudent = student;
+        state.lastTabClub = club;
+        state.lastTabNameVersion = msgVersion;
     }
 
     static String tabName(String player, boolean student, String clubId) {

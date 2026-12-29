@@ -109,10 +109,17 @@ function Set-Prop($key, $value) {
     $i = $lines.FindIndex({ param($l) $l.StartsWith("$key=") })
     if ($i -ge 0) { $lines[$i] = "$key=$value" } else { $lines.Add("$key=$value") }
 }
+function Set-DefaultProp($key, $value) {
+    if ($lines.FindIndex({ param($l) $l.StartsWith("$key=") }) -lt 0) { $lines.Add("$key=$value") }
+}
 Set-Prop 'online-mode' 'true'
 Set-Prop 'enforce-secure-profile' 'false'
+Set-DefaultProp 'max-players' '200'
+Set-DefaultProp 'view-distance' '7'
+Set-DefaultProp 'simulation-distance' '5'
+Set-DefaultProp 'network-compression-threshold' '512'
 [System.IO.File]::WriteAllLines($props, $lines, (New-Object System.Text.UTF8Encoding($false)))
-Say 'server.properties 확인 (online-mode=true, enforce-secure-profile=false)'
+Say 'server.properties 확인 (online-mode=true, enforce-secure-profile=false, 대규모 동시접속 기본값)'
 
 $eula = Join-Path $run 'eula.txt'
 if ($AcceptEula) {

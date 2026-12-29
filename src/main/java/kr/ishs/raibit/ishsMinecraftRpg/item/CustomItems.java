@@ -129,6 +129,13 @@ public class CustomItems {
         return def == null ? List.of() : def.effects;
     }
 
+    /** 아이템 ID의 표시 이름 (ItemStack 할당 없이 조회, 없으면 null) */
+    public static String getDisplayName(String id) {
+        if (id == null) return null;
+        Def def = definitions.get(id.toLowerCase(Locale.ROOT));
+        return def == null ? null : def.name;
+    }
+
     /** 지급 가능한 아이템 ID 목록 */
     public static List<String> getIds() {
         return new ArrayList<>(definitions.keySet());

@@ -537,23 +537,29 @@ public final class FestivalRules implements Listener {
                 || TravelStar.isOldSkill(item);
     }
 
+    private static final int MAX_CONTAINER_DEPTH = 8;
+
     private static void sortForDeath(ItemStack item, List<ItemStack> drops, List<ItemStack> kept) {
+        sortForDeath(item, drops, kept, 0);
+    }
+
+    private static void sortForDeath(ItemStack item, List<ItemStack> drops, List<ItemStack> kept, int depth) {
         if (keptOnDeath(item)) {
             kept.add(item);
             return;
         }
-        takeKeptOut(item, kept);
+        takeKeptOut(item, kept, depth);
         drops.add(item);
     }
 
     /** A bundle or box drops too, so whatever stays with the player is taken out of it first. */
-    private static void takeKeptOut(ItemStack holder, List<ItemStack> kept) {
-        if (!holder.hasItemMeta()) return;
+    private static void takeKeptOut(ItemStack holder, List<ItemStack> kept, int depth) {
+        if (depth >= MAX_CONTAINER_DEPTH || !holder.hasItemMeta()) return;
         int before = kept.size();
         ItemMeta meta = holder.getItemMeta();
         if (meta instanceof BundleMeta bundle) {
             List<ItemStack> rest = new ArrayList<>();
-            for (ItemStack child : bundle.getItems()) sortForDeath(child.clone(), rest, kept);
+            for (ItemStack child : bundle.getItems()) sortForDeath(child.clone(), rest, kept, depth + 1);
             bundle.setItems(rest);
         } else if (meta instanceof BlockStateMeta box
                 && box.hasBlockState()
@@ -563,7 +569,7 @@ public final class FestivalRules implements Listener {
                 ItemStack child = inv.getItem(slot);
                 if (child == null || child.isEmpty()) continue;
                 List<ItemStack> rest = new ArrayList<>();
-                sortForDeath(child.clone(), rest, kept);
+                sortForDeath(child.clone(), rest, kept, depth + 1);
                 inv.setItem(slot, rest.isEmpty() ? null : rest.getFirst());
             }
             box.setBlockState(container);

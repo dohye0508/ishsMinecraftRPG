@@ -32,13 +32,42 @@ final class QuestRoute {
             Offer source = null;
             for (var cost : step.cost().entrySet()) {
                 if (stock.getOrDefault(cost.getKey(), 0) >= cost.getValue()) continue;
-                source = offers.stream()
-                        .filter(o -> o.result().equals(cost.getKey()) && visible(o, team, knowsSecret))
-                        .findFirst().orElse(null);
+                for (Offer o : offers) {
+                    if (o.result().equals(cost.getKey()) && visible(o, team, knowsSecret)) {
+                        source = o;
+                        break;
+                    }
+                }
                 if (source != null) break;
             }
             if (source == null) return new Step(step, step.station());
             // 대화로 먼저 받아야 하는 조각 의뢰는 재료 교환처보다 의뢰를 주는 NPC부터 안내한다.
+            if (!source.objective().isEmpty() && !active.contains(source))
+                return new Step(source, source.starter());
+            step = source;
+        }
+        return new Step(quest, quest.station());
+    }
+
+    /** 사전 색인된 의뢰 맵을 사용해 스트림 할당 없이 다음 교환처를 찾는다. */
+    static Step next(Map<String, List<Offer>> byResult, List<Offer> active, Offer quest, Map<String, Integer> stock,
+            String team, boolean knowsSecret) {
+        Set<String> visited = new HashSet<>();
+        Offer step = quest;
+        while (visited.add(step.id())) {
+            Offer source = null;
+            for (var cost : step.cost().entrySet()) {
+                if (stock.getOrDefault(cost.getKey(), 0) >= cost.getValue()) continue;
+                List<Offer> candidates = byResult.getOrDefault(cost.getKey(), List.of());
+                for (Offer o : candidates) {
+                    if (visible(o, team, knowsSecret)) {
+                        source = o;
+                        break;
+                    }
+                }
+                if (source != null) break;
+            }
+            if (source == null) return new Step(step, step.station());
             if (!source.objective().isEmpty() && !active.contains(source))
                 return new Step(source, source.starter());
             step = source;

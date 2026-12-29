@@ -99,7 +99,7 @@ public final class FestivalTutorial implements Listener, CommandExecutor {
             changed.clear();
         }
         UUID id = p.getUniqueId();
-        Hint hint = next(game.match.team(id), game.quests.offers(), game.settings(), SchoolQuests.countIngredients(p),
+        Hint hint = next(game.match.team(id), game.quests.offers(), game.settings(), game.quests.stockOf(p),
                 o -> game.quests.check(p, o).block());
         Hint last = shown.put(id, hint);
         if (!requested && hint.equals(last)) return;

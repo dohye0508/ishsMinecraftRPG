@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Leaves;
 import org.bukkit.enchantments.Enchantment;
@@ -21,6 +22,7 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,10 +42,12 @@ public final class WildSupply implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
         if (!e.isDropItems() || e.getPlayer().getGameMode() == GameMode.CREATIVE) return;
+        Block b = e.getBlock();
+        if (GameplayConfig.leafAppleChance <= 0 || !game.isWild(b.getWorld()) || !Tag.LEAVES.isTagged(b.getType())) return;
         // These tools take the leaves themselves.
         ItemStack tool = e.getPlayer().getInventory().getItemInMainHand();
         if (tool.getType() == Material.SHEARS || tool.containsEnchantment(Enchantment.SILK_TOUCH)) return;
-        dropApple(e.getBlock());
+        dropApple(b);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -52,8 +56,9 @@ public final class WildSupply implements Listener {
     }
 
     private void dropApple(Block b) {
+        if (GameplayConfig.leafAppleChance <= 0 || !game.isWild(b.getWorld()) || !Tag.LEAVES.isTagged(b.getType())) return;
         // Leaves placed by a player are persistent.
-        if (!game.isWild(b.getWorld()) || !(b.getBlockData() instanceof Leaves leaves) || leaves.isPersistent()) return;
+        if (!(b.getBlockData() instanceof Leaves leaves) || leaves.isPersistent()) return;
         if (ThreadLocalRandom.current().nextDouble() < GameplayConfig.leafAppleChance)
             b.getWorld().dropItemNaturally(b.getLocation(), new ItemStack(Material.APPLE));
     }
@@ -73,10 +78,16 @@ public final class WildSupply implements Listener {
     @EventHandler
     public void onLoad(EntitiesLoadEvent e) {
         if (!game.isWild(e.getWorld())) return;
-        List<Entity> cows = e.getEntities().stream().filter(this::swaps).toList();
-        if (cows.isEmpty()) return;
+        List<Entity> cows = null;
+        for (Entity entity : e.getEntities()) {
+            if (!swaps(entity)) continue;
+            if (cows == null) cows = new ArrayList<>();
+            cows.add(entity);
+        }
+        if (cows == null) return;
+        List<Entity> toSwap = cows;
         Bukkit.getScheduler().runTask(game.plugin, () -> {
-            for (Entity cow : cows) {
+            for (Entity cow : toSwap) {
                 if (!cow.isValid() || !swaps(cow)) continue;
                 spawn(cow.getLocation(), pick(cow.getUniqueId(), GameplayConfig.WILD_COW_MIX), baby(cow));
                 cow.remove();
@@ -105,7 +116,8 @@ public final class WildSupply implements Listener {
 
     /** The same cow always gets the same answer, so one that stays a cow is not asked again and again. */
     static EntityType pick(UUID id, Map<EntityType, Integer> mix) {
-        int total = mix.values().stream().mapToInt(Integer::intValue).sum();
+        int total = 0;
+        for (int weight : mix.values()) total += weight;
         if (total <= 0) return EntityType.COW;
         int at = Math.floorMod(id.hashCode(), total);
         for (var entry : mix.entrySet()) if ((at -= entry.getValue()) < 0) return entry.getKey();

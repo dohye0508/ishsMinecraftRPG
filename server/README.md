@@ -37,7 +37,7 @@ pwsh -File server\start.ps1
 4. `manual-plugins/` 의 jar(Citizens) 넣기
 5. `configs/` 의 기획 설정을 `plugins/` 로 복사 (저장소가 기준 원본)
    - 새 서버 폴더에는 [`defaults/`](defaults) 의 패킷 제한도 넣습니다. 기본 제한이면 통신이 느린 태블릿이 `You are sending too many packets` 로 튕깁니다. 이미 있는 설정 파일은 바꾸지 않습니다
-6. `server.properties` 에 `online-mode=true`, `enforce-secure-profile=false` 설정 (베드락·교육용 채팅과 리로스쿨 채팅 입력에 필요)
+6. `server.properties` 에 `online-mode=true`, `enforce-secure-profile=false` 설정 (베드락·교육용 채팅과 리로스쿨 채팅 입력에 필요). 아직 지정되지 않은 경우 대규모 동시접속 기본값(`max-players=200`, `view-distance=7`, `simulation-distance=5`, `network-compression-threshold=512`)도 함께 넣습니다 (기존 값은 덮어쓰지 않음)
 
 다시 실행해도 됩니다. 이미 받은 jar 는 건너뛰고, 플러그인과 설정만 새로 넣습니다. 서버 폴더는 `server/run/` (Git 에 올라가지 않음)이고 `--dir 경로` / `-Dir 경로` 로 바꿀 수 있습니다.
 

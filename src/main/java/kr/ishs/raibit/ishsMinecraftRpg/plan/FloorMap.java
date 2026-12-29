@@ -83,6 +83,7 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
     private final Map<UUID, Prefs> prefs = new HashMap<>();
     /** 화면 지도 마지막 계산 상태 (정지 시 재계산 생략) */
     private final Map<UUID, LastScreenState> lastScreenState = new HashMap<>();
+    private final org.bukkit.Location scratchLoc = new org.bukkit.Location(null, 0, 0, 0);
     private int strayCounter;
     /** 쓰지 않는 지도. 지도는 만들 때마다 월드에 파일로 남으므로 번호를 월드에 적어 두고 서버를 껐다 켜도 다시 쓴다 */
     private final Deque<MapView> free = new ArrayDeque<>();
@@ -160,7 +161,7 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
             lastScreenState.remove(uuid);
             return;
         }
-        org.bukkit.Location at = p.getLocation();
+        org.bukkit.Location at = p.getLocation(scratchLoc);
         int qx = (int) Math.floor(at.getX() * 4);
         int y = at.getBlockY();
         int qz = (int) Math.floor(at.getZ() * 4);

@@ -78,14 +78,43 @@ public class QuestCommand implements CommandExecutor {
 
     /** 진행 중인 BetonQuest 오브젝티브의 남은 횟수. 받지 않았거나 이미 끝났으면 null */
     public static Integer objectiveLeft(Player p, String objectiveId) {
-        if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") == null) return null;
+        if (!Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) return null;
         String raw = me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(p,
                 "%betonquest_default:objective." + objectiveId + ".left%");
+        return parseObjectiveLeft(raw);
+    }
+
+    /** 예외 할당 없이 자리표시자 응답을 정수로 파싱한다 (빈 값·미해석 %...%·오버플로 시 null). */
+    public static Integer parseObjectiveLeft(String raw) {
         if (raw == null) return null;
-        try {
-            return Integer.parseInt(raw.trim());
-        } catch (NumberFormatException e) {
-            return null; // 아직 시작 안 했거나 이미 완료된 퀘스트
+        int start = 0;
+        int end = raw.length();
+        while (start < end && raw.charAt(start) <= ' ') start++;
+        while (end > start && raw.charAt(end - 1) <= ' ') end--;
+        if (start >= end || raw.charAt(start) == '%') return null;
+
+        boolean negative = false;
+        int i = start;
+        char first = raw.charAt(i);
+        if (first == '-') {
+            negative = true;
+            i++;
+        } else if (first == '+') {
+            i++;
         }
+        if (i >= end) return null;
+
+        int limit = negative ? Integer.MIN_VALUE : -Integer.MAX_VALUE;
+        int multmin = limit / 10;
+        int result = 0;
+        while (i < end) {
+            int digit = raw.charAt(i++) - '0';
+            if (digit < 0 || digit > 9) return null;
+            if (result < multmin) return null;
+            result *= 10;
+            if (result < limit + digit) return null;
+            result -= digit;
+        }
+        return negative ? result : -result;
     }
 }

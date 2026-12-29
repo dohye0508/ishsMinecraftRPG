@@ -71,9 +71,15 @@ public final class TravelStar implements Listener {
 
     /** Gives the star to a player of the round and takes it from everyone else. Takes old skill items from all once per session. */
     public void keep(Player p) {
+        keep(p, true);
+    }
+
+    /** When {@code fullSweep} is false and the player already holds the star in slot 8, skip scanning the rest of the inventory. */
+    public void keep(Player p, boolean fullSweep) {
         PlayerInventory inv = p.getInventory();
         boolean playing = game.playing(p) && !p.isDead();
         boolean scanOld = cleanedOldSkills.add(p.getUniqueId());
+        if (!scanOld && !fullSweep && playing && is(inv.getItem(SLOT))) return;
         if (scanOld) {
             for (int slot = 0; slot < inv.getSize(); slot++) {
                 ItemStack item = inv.getItem(slot);

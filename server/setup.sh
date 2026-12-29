@@ -116,10 +116,19 @@ setprop() { # 없을 때만 넣고, 이미 있으면 값을 바꾼다
     echo "$1=$2" >> "$PROPS"
   fi
 }
+setdefault() { # 없을 때만 기본값을 넣고, 운영자가 바꾼 값은 건드리지 않는다
+  if ! [ -f "$PROPS" ] || ! grep -q "^$1=" "$PROPS"; then
+    echo "$1=$2" >> "$PROPS"
+  fi
+}
 [ -f "$PROPS" ] || { echo "motd=ISHS RPG" > "$PROPS"; setprop server-port 25565; }
 setprop online-mode true                 # 자바는 정품 계정, 베드락/교육용은 Floodgate 가 처리
 setprop enforce-secure-profile false     # 베드락/교육용 플레이어 채팅(리로스쿨 채팅 입력 포함)에 필요
-say "server.properties 확인 (online-mode=true, enforce-secure-profile=false)"
+setdefault max-players 200
+setdefault view-distance 7
+setdefault simulation-distance 5
+setdefault network-compression-threshold 512
+say "server.properties 확인 (online-mode=true, enforce-secure-profile=false, 대규모 동시접속 기본값)"
 
 if [ "$ACCEPT_EULA" -eq 1 ]; then
   echo "eula=true" > "$RUN/eula.txt"
