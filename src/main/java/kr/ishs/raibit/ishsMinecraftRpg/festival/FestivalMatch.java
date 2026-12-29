@@ -24,6 +24,18 @@ public final class FestivalMatch {
     public record Standing(
             String team, int rank, int members, boolean alive, int hp, int conquered, String conqueredBy) {}
 
+    record Contribution(long damage, long repaired, int conquests) {
+        static final Contribution NONE = new Contribution(0, 0, 0);
+
+        long total() {
+            return damage + repaired;
+        }
+
+        Contribution plus(Contribution other) {
+            return new Contribution(damage + other.damage, repaired + other.repaired, conquests + other.conquests);
+        }
+    }
+
     private final Path file;
     private Phase phase = Phase.WAITING;
     /** Clubs ranked first when the round finished; several on a tie. */
@@ -42,6 +54,7 @@ public final class FestivalMatch {
     private Map<String, Integer> health = new LinkedHashMap<>();
     private Map<String, String> conquests = new LinkedHashMap<>();
     private Map<UUID, String> teams = new HashMap<>();
+    private Map<UUID, Contribution> contributions = new HashMap<>();
     private Set<UUID> out = new HashSet<>();
     private Map<UUID, Long> offlineCombatUntil = new HashMap<>();
     /** Base health the round started with; 0 for rounds saved before it was recorded. */
@@ -87,7 +100,13 @@ public final class FestivalMatch {
             for (String id : members.getKeys(false)) {
                 String team = members.getString(id);
                 if (!TEAMS.contains(team)) throw new IOException("참가 동아리 오류");
-                teams.put(UUID.fromString(id), team);
+                UUID player = UUID.fromString(id);
+                teams.put(player, team);
+                ConfigurationSection stats = yaml.getConfigurationSection("contributions." + id);
+                if (stats != null)
+                    contributions.put(
+                            player,
+                            new Contribution(stats.getLong("damage"), stats.getLong("repaired"), stats.getInt("conquests")));
             }
         for (String id : yaml.getStringList("eliminated")) out.add(UUID.fromString(id));
         ConfigurationSection combat = yaml.getConfigurationSection("offline-combat-until");
@@ -150,6 +169,17 @@ public final class FestivalMatch {
     /** The round's starting base health, or {@code fallback} for rounds saved before it was recorded. */
     public int maxHealth(int fallback) {
         return maxHealth > 0 ? maxHealth : fallback;
+    }
+
+    Contribution contribution(UUID player) {
+        return contributions.getOrDefault(player, Contribution.NONE);
+    }
+
+    /** Positive scores share a rank on ties. Players without a score are unranked. */
+    int contributionRank(UUID player) {
+        long score = contribution(player).total();
+        if (score == 0) return 0;
+        return 1 + (int) contributions.values().stream().filter(c -> c.total() > score).count();
     }
 
     public String conqueredBy(String team) {
@@ -242,12 +272,12 @@ public final class FestivalMatch {
                 || damage <= 0) return false;
         update(
                 next -> {
-                    int remaining = Math.max(0, next.hp(target) - damage);
+                    int dealt = Math.min(next.hp(target), damage);
+                    int remaining = next.hp(target) - dealt;
                     next.health.put(target, remaining);
                     String own = next.team(id);
-                    int ownHp = next.hp(own);
-                    if (heal > 0 && ownHp > 0 && ownHp < maxHealth)
-                        next.health.put(own, ownHp + Math.min(heal, maxHealth - ownHp));
+                    int restored = next.restore(own, heal, maxHealth);
+                    next.contributions.merge(id, new Contribution(dealt, restored, remaining == 0 ? 1 : 0), Contribution::plus);
                     if (remaining == 0) {
                         next.conquests.put(target, own);
                         next.checkWinner();
@@ -260,8 +290,20 @@ public final class FestivalMatch {
     public boolean repair(UUID id, int amount, int maxHealth) {
         String own = team(id);
         if (!playing(id) || amount <= 0 || hp(own) <= 0 || hp(own) >= maxHealth) return false;
-        update(next -> next.health.put(own, next.hp(own) + Math.min(amount, maxHealth - next.hp(own))));
+        update(
+                next -> {
+                    int restored = next.restore(own, amount, maxHealth);
+                    next.contributions.merge(id, new Contribution(0, restored, 0), Contribution::plus);
+                });
         return true;
+    }
+
+    private int restore(String team, int amount, int maxHealth) {
+        int before = hp(team);
+        if (amount <= 0 || before <= 0 || before >= maxHealth) return 0;
+        int restored = Math.min(amount, maxHealth - before);
+        health.put(team, before + restored);
+        return restored;
     }
 
     /** A team stays in the round while its base stands or one of its members has a life left. */
@@ -379,6 +421,7 @@ public final class FestivalMatch {
                     next.health = new LinkedHashMap<>();
                     next.conquests = new LinkedHashMap<>();
                     next.teams = new HashMap<>();
+                    next.contributions = new HashMap<>();
                     next.out = new HashSet<>();
                     next.offlineCombatUntil = new HashMap<>();
                 });
@@ -416,6 +459,7 @@ public final class FestivalMatch {
         next.health.putAll(health);
         next.conquests.putAll(conquests);
         next.teams.putAll(teams);
+        next.contributions.putAll(contributions);
         next.out.addAll(out);
         long now = System.currentTimeMillis();
         offlineCombatUntil.forEach(
@@ -436,6 +480,7 @@ public final class FestivalMatch {
         health = next.health;
         conquests = next.conquests;
         teams = next.teams;
+        contributions = next.contributions;
         out = next.out;
         offlineCombatUntil = next.offlineCombatUntil;
     }
@@ -455,6 +500,13 @@ public final class FestivalMatch {
         health.forEach((team, hp) -> yaml.set("health." + team, hp));
         conquests.forEach((team, captor) -> yaml.set("conquests." + team, captor));
         teams.forEach((id, team) -> yaml.set("members." + id, team));
+        contributions.forEach(
+                (id, stats) -> {
+                    String path = "contributions." + id + ".";
+                    yaml.set(path + "damage", stats.damage());
+                    yaml.set(path + "repaired", stats.repaired());
+                    yaml.set(path + "conquests", stats.conquests());
+                });
         yaml.set("eliminated", out.stream().map(UUID::toString).sorted().toList());
         offlineCombatUntil.forEach((id, until) -> yaml.set("offline-combat-until." + id, until));
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");
