@@ -661,7 +661,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             Offer o = active.get(i);
             // 채팅을 다시 눌렀을 때 목록 순서가 바뀌어도 같은 의뢰를 고른다.
             if (choice.equals(String.valueOf(i + 1)) || choice.equals("@" + o.id)) {
-                updateTracking(p, o, true);
+                updateTracking(p, active, o, true);
                 return;
             }
         }
@@ -681,16 +681,17 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     private void refreshTracking(Player p) {
         Tracking t = tracking.get(p.getUniqueId());
         if (t == null) return;
-        for (Offer o : activeOffers(p)) {
+        List<Offer> active = activeOffers(p);
+        for (Offer o : active) {
             if (t.quest.id.equals(o.id)) {
-                updateTracking(p, o, false);
+                updateTracking(p, active, o, false);
                 return;
             }
         }
         tracking.remove(p.getUniqueId());
     }
 
-    private void updateTracking(Player p, Offer quest, boolean selected) {
+    private void updateTracking(Player p, List<Offer> active, Offer quest, boolean selected) {
         SchoolSupply.Check limit = check(p, quest);
         boolean paid = quest.lure != null && unclaimed(p, quest);
         if (!paid && !limit.allowed() && limit.waitMillis() == 0) {
@@ -699,26 +700,27 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             return;
         }
         String team = game.match.team(p.getUniqueId());
-        Offer step = paid ? quest : QuestRoute.next(offers, quest, countIngredients(p), team, knowsSecret(p));
-        QuestDestination target = destination(step, team);
-        Tracking next = new Tracking(quest, step, target);
+        QuestRoute.Step step = paid ? new QuestRoute.Step(quest, quest.station)
+                : QuestRoute.next(offers, active, quest, countIngredients(p), team, knowsSecret(p));
+        QuestDestination target = destination(step.offer(), step.station(), team);
+        Tracking next = new Tracking(quest, step.offer(), target);
         Tracking old = tracking.put(p.getUniqueId(), next);
         if (selected || !next.equals(old)) {
             p.sendMessage(Component.text("추적 중 · ", NamedTextColor.AQUA).append(name(quest)));
-            showDestination(p, step, target);
+            showDestination(p, step.offer(), target);
         }
     }
 
-    private QuestDestination destination(Offer step, String team) {
+    private QuestDestination destination(Offer step, String station, String team) {
         if (step.lure != null) {
             boolean desk = scene.active(team, step);
             FestivalSettings.Point point = desk ? step.lure.desk() : step.lure.pot();
             return new QuestDestination(desk ? "책상" : "솥", point.x() + .5, point.y(), point.z() + .5);
         }
-        var npc = NpcConfig.all().get(step.station);
+        var npc = NpcConfig.all().get(station);
         if (npc == null || (!npc.world.isEmpty() && !FestivalGame.isMain(Bukkit.getWorld(npc.world)))) return null;
         String place = npc.place.isBlank() ? "X " + (int) npc.x + " Y " + (int) npc.y + " Z " + (int) npc.z : npc.place;
-        return new QuestDestination(plainName(step.station) + " · " + place, npc.x, npc.y, npc.z);
+        return new QuestDestination(plainName(station) + " · " + place, npc.x, npc.y, npc.z);
     }
 
     private void showDestination(Player p, Offer step, QuestDestination target) {
@@ -735,14 +737,21 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         p.sendMessage(Component.text("의뢰 번호를 누르거나 /퀘스트 추적 <번호>를 입력하세요. 해제는 /퀘스트 해제", NamedTextColor.AQUA));
         int number = 0;
         for (Offer offer : active) {
-            if (!offer.objective.isEmpty()) displayedObjectives.add(offer.objective);
             boolean selected = t != null && t.quest.id.equals(offer.id);
             Component button = Component.text("[" + (++number) + (selected ? " 추적 중" : "") + "] ", NamedTextColor.AQUA)
                     .clickEvent(ClickEvent.runCommand("/퀘스트 추적 @" + offer.id));
-            p.sendMessage(button.append(name(offer)).append(Component.text(" · ")).append(where(offer)));
+            Component line = button.append(name(offer)).append(Component.text(" · ")).append(where(offer));
+            if (!offer.objective.isEmpty()) {
+                Integer left = QuestCommand.objectiveLeft(p, offer.objective);
+                if (left != null) {
+                    displayedObjectives.add(offer.objective);
+                    line = line.append(Component.text(" (남음: " + left + ")", NamedTextColor.YELLOW));
+                }
+            }
+            p.sendMessage(line);
             if (selected) showDestination(p, t.step, t.destination);
             if (offer.lure != null && unclaimed(p, offer)) {
-                if (!selected) showDestination(p, offer, destination(offer, game.match.team(p.getUniqueId())));
+                if (!selected) showDestination(p, offer, destination(offer, offer.station, game.match.team(p.getUniqueId())));
                 continue;
             }
             showCost(p, offer.cost, stock, 1);
