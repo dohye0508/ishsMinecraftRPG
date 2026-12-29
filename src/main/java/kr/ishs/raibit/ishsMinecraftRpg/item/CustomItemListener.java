@@ -62,6 +62,7 @@ public class CustomItemListener implements Listener {
 
         Player player = event.getPlayer();
         if (player.getGameMode() == GameMode.SPECTATOR || !isAuthenticated(player)) return;
+        if (IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).pictureGuide().showing(player)) return; // 그림 안내를 넘기는 클릭
         // What was held when they clicked: a quest may put its reward in the empty hand during this same event.
         ItemStack item = event.getItem();
         String id = CustomItems.getId(item);

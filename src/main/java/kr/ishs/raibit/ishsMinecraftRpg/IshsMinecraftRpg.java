@@ -22,6 +22,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.pack.ItemPacks;
 import kr.ishs.raibit.ishsMinecraftRpg.pack.PackServer;
 import kr.ishs.raibit.ishsMinecraftRpg.plan.FloorMap;
 import kr.ishs.raibit.ishsMinecraftRpg.plan.FloorPlans;
+import kr.ishs.raibit.ishsMinecraftRpg.plan.PictureGuide;
 import kr.ishs.raibit.ishsMinecraftRpg.plan.WorldBoard;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingBoard;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingCommand;
@@ -61,10 +62,13 @@ public final class IshsMinecraftRpg extends JavaPlugin {
     private ItemPacks itemPacks;
     private FloorMap floorMap;
     private WorldBoard worldBoard;
+    private PictureGuide pictureGuide;
 
     public FestivalGame festival() { return festival; }
 
     public ItemPacks itemPacks() { return itemPacks; }
+
+    public PictureGuide pictureGuide() { return pictureGuide; }
 
     @Override
     public void onEnable() {
@@ -90,6 +94,10 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         itemPacks = new ItemPacks(this, getFile(), packServer);
         getServer().getPluginManager().registerEvents(itemPacks, this);
 
+        // 처음 들어온 사람에게 보여 주는 그림 안내. 보는 동안의 클릭을 가장 먼저 받아야 해서 다른 리스너보다 앞에 둔다
+        pictureGuide = new PictureGuide(this);
+        getServer().getPluginManager().registerEvents(pictureGuide, this);
+
         // 모든 설정 파일 로드 (없는 파일은 기본 파일을 만들어 둔다)
         reloadAll();
         try { festival = new FestivalGame(this); }
@@ -109,7 +117,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
             festival.tick();
             festival.siege.refresh();
             for (Player p : Bukkit.getOnlinePlayers()) {
-                if (!festival.auth(p)) continue;
+                if (!festival.auth(p) || pictureGuide.showing(p)) continue;
                 travelStar.keep(p);
                 festivalRules.returnKeptItems(p);
                 festival.tutorial.tick(p);
@@ -173,6 +181,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getCommand("지도").setExecutor(floorMap);
         getCommand("맵경계").setExecutor(new MapBorderCommand(this, mapBorderListener));
         getCommand("동아리점수").setExecutor(new ClubScoreCommand());
+        getCommand("안내").setExecutor(pictureGuide);
         getCommand("스탯조정").setExecutor(new PlayerAdjustCommand(this));
         getCommand("설정리로드").setExecutor(new ReloadCommand(this, mapBorderListener));
 
@@ -246,6 +255,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         reloadContent();
         if (floorMap != null) floorMap.reload();
         if (worldBoard != null) worldBoard.refresh(loadYaml("plans.yml").getConfigurationSection("board"), this::openDataFile);
+        pictureGuide.refresh(loadYaml("plans.yml").getConfigurationSection("guide"), this::openDataFile);
     }
 
     /** npcs.yml 을 다시 읽어 게임 안 NPC 를 그 내용대로 만들고, 옮기고, 지웁니다. @return 반영된 NPC 수 (Citizens 가 없으면 -1) */
@@ -279,6 +289,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         if (npcManager != null) npcManager.removeModels();
         if (floorMap != null) floorMap.shutdown();
         if (worldBoard != null) worldBoard.remove();
+        if (pictureGuide != null) pictureGuide.shutdown();
         rankingBoard.remove();
         playerManager.saveAll();
         if (festival != null) festival.shutdown();

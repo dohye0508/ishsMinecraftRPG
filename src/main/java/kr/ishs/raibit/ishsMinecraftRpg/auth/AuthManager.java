@@ -451,14 +451,16 @@ public class AuthManager {
         player.setGameMode(MapConfig.authGameModeAfter);
         plugin.festival().afterAuth(player);
 
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            if (player.isOnline()) {
-                kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData rpgData = kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager.getInstance().getPlayerData(player);
-                if (rpgData != null && !rpgData.hasClub()) {
-                    kr.ishs.raibit.ishsMinecraftRpg.player.ClubGUI.openClubGUI(player);
-                }
-            }
-        }, 20L); // 텔레포트 이후 인벤토리 여는 것이 안정적 (1초)
+        plugin.pictureGuide().afterLogin(player); // 처음 온 사람은 그림 안내부터 보고, 그다음 offerClub
+    }
+
+    /** 아직 동아리가 없는 사람에게 동아리 선택 창을 띄운다 */
+    public void offerClub(Player player) {
+        if (!player.isOnline() || !isAuthenticated(player)) return;
+        kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData rpgData = kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager.getInstance().getPlayerData(player);
+        if (rpgData != null && !rpgData.hasClub()) {
+            kr.ishs.raibit.ishsMinecraftRpg.player.ClubGUI.openClubGUI(player);
+        }
     }
 
     /** 입장·퇴장 알림 문구. 학생은 학번과 동아리까지 보여 준다. */

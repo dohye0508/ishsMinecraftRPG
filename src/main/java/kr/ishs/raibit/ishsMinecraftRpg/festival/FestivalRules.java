@@ -231,6 +231,7 @@ public final class FestivalRules implements Listener {
     public void interact(PlayerInteractEvent e) {
         if (!e.getAction().isRightClick()) return;
         Player p = e.getPlayer();
+        if (game.plugin.pictureGuide().showing(p)) return; // 그림 안내를 넘기는 클릭
         boolean main = FestivalGame.isMain(p.getWorld());
         if (main
                 && game.playing(p)

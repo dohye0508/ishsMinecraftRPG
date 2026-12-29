@@ -116,34 +116,41 @@ public final class WorldBoard {
     static Settings read(ConfigurationSection c) {
         if (c == null || !c.getBoolean("enabled", true)) return null;
         List<Integer> corner = c.getIntegerList("corner"), size = c.getIntegerList("size");
-        if (corner.size() != 3) throw new IllegalArgumentException("board.corner 는 [X, Y, Z] 여야 합니다");
+        if (corner.size() != 3) throw new IllegalArgumentException(c.getName() + ".corner 는 [X, Y, Z] 여야 합니다");
         if (size.size() != 2 || size.get(0) < 1 || size.get(1) < 1 || size.get(0) * size.get(1) > 200) {
-            throw new IllegalArgumentException("board.size 는 [가로, 세로] 이고 곱해서 200 이하여야 합니다");
+            throw new IllegalArgumentException(c.getName() + ".size 는 [가로, 세로] 이고 곱해서 200 이하여야 합니다");
         }
         BlockFace face = switch (c.getString("facing", "").toLowerCase(Locale.ROOT)) {
             case "north" -> BlockFace.NORTH;
             case "south" -> BlockFace.SOUTH;
             case "east" -> BlockFace.EAST;
             case "west" -> BlockFace.WEST;
-            default -> throw new IllegalArgumentException("board.facing 은 north, south, east, west 중 하나여야 합니다");
+            default -> throw new IllegalArgumentException(c.getName() + ".facing 은 north, south, east, west 중 하나여야 합니다");
         };
         Material block = Material.matchMaterial(c.getString("block", "DARK_OAK_PLANKS"));
-        if (block == null) throw new IllegalArgumentException("board.block 을 알 수 없습니다: " + c.getString("block"));
+        if (block == null) throw new IllegalArgumentException(c.getName() + ".block 을 알 수 없습니다: " + c.getString("block"));
         return new Settings(corner.get(0), corner.get(1), corner.get(2), face, size.get(0), size.get(1), block);
     }
 
-    static byte[] picture(FloorPlans.Files files, Settings s) throws IOException {
+    /** 그림 파일을 열고, 크기가 지도 장수와 맞는지 확인한다 */
+    static BufferedImage open(FloorPlans.Files files, String path, Settings s) throws IOException {
         BufferedImage image;
-        try (InputStream in = files.open("plans/world_board.png")) {
-            if (in == null) throw new IOException("plans/world_board.png 파일이 없습니다");
+        try (InputStream in = files.open(path)) {
+            if (in == null) throw new IOException(path + " 파일이 없습니다");
             image = ImageIO.read(in);
         }
-        if (image == null) throw new IOException("plans/world_board.png 는 PNG 그림이 아닙니다");
+        if (image == null) throw new IOException(path + " 는 PNG 그림이 아닙니다");
         int w = s.width() * SIZE, h = s.height() * SIZE;
         if (image.getWidth() != w || image.getHeight() != h) {
-            throw new IOException("plans/world_board.png 는 " + w + "x" + h + " 픽셀이어야 합니다 (지금 " + image.getWidth() + "x" + image.getHeight() + ")");
+            throw new IOException(path + " 는 " + w + "x" + h + " 픽셀이어야 합니다 (지금 " + image.getWidth() + "x" + image.getHeight() + ")");
         }
-        byte[] out = new byte[w * h];
+        return image;
+    }
+
+    static byte[] picture(FloorPlans.Files files, Settings s) throws IOException {
+        BufferedImage image = open(files, "plans/world_board.png", s);
+        int w = image.getWidth();
+        byte[] out = new byte[w * image.getHeight()];
         Map<Integer, Byte> palette = new HashMap<>();
         for (int i = 0; i < out.length; i++) {
             out[i] = palette.computeIfAbsent(image.getRGB(i % w, i / w) & 0xFFFFFF, WorldBoard::match);
@@ -166,10 +173,10 @@ public final class WorldBoard {
                 return;
             }
             buildWall(world);
-            maps = maps(world);
+            maps = maps(world, mapIds, List.of(pixels), settings);
             frames = new ItemFrame[maps.length];
         }
-        for (int i = 0; i < frames.length; i++) if (frames[i] == null || !frames[i].isValid()) frames[i] = hang(world, i);
+        for (int i = 0; i < frames.length; i++) if (frames[i] == null || !frames[i].isValid()) frames[i] = hang(world, settings, i, maps[i], true);
     }
 
     /** 벽과 액자가 놓일 청크가 모두 불러와져 있는지. 사람이 없는 곳을 억지로 불러오지 않는다 */
@@ -231,36 +238,44 @@ public final class WorldBoard {
         data.set(wallType, PersistentDataType.STRING, settings.block().name());
     }
 
-    /** 지도는 만들 때마다 월드에 파일로 남으므로, 번호를 월드에 적어 두고 계속 다시 쓴다 */
+    /**
+     * 그림마다 가로 x 세로 장의 지도. 그림 순서대로, 한 그림 안에서는 왼쪽 위부터 늘어놓는다.
+     * 지도는 만들 때마다 월드에 파일로 남으므로, 번호를 월드의 key 에 적어 두고 계속 다시 쓴다.
+     */
     @SuppressWarnings("deprecation") // 번호로 지도를 찾는 다른 방법이 없다
-    private MapView[] maps(World world) {
+    static MapView[] maps(World world, NamespacedKey key, List<byte[]> pictures, Settings settings) {
         PersistentDataContainer data = world.getPersistentDataContainer();
-        int[] ids = data.getOrDefault(mapIds, PersistentDataType.INTEGER_ARRAY, new int[0]);
-        MapView[] out = new MapView[settings.width() * settings.height()];
+        int[] ids = data.getOrDefault(key, PersistentDataType.INTEGER_ARRAY, new int[0]);
+        int each = settings.width() * settings.height();
+        MapView[] out = new MapView[pictures.size() * each];
         int[] used = Arrays.copyOf(ids, Math.max(ids.length, out.length));
         for (int i = 0; i < out.length; i++) {
             MapView view = i < ids.length ? Bukkit.getMap(ids[i]) : null;
             if (view == null) view = Bukkit.createMap(world);
             used[i] = view.getId();
             for (MapRenderer r : new ArrayList<>(view.getRenderers())) view.removeRenderer(r);
-            view.addRenderer(new Tile(pixels, settings.width() * SIZE, i % settings.width() * SIZE, i / settings.width() * SIZE));
+            int tile = i % each;
+            view.addRenderer(new Tile(pictures.get(i / each), settings.width() * SIZE,
+                    tile % settings.width() * SIZE, tile / settings.width() * SIZE));
             view.setTrackingPosition(false);
             view.setUnlimitedTracking(false);
             view.setLocked(true);
             out[i] = view;
         }
-        data.set(mapIds, PersistentDataType.INTEGER_ARRAY, used);
+        data.set(key, PersistentDataType.INTEGER_ARRAY, used);
         return out;
     }
 
-    private ItemFrame hang(World world, int index) {
+    /** @param forAll false 면 {@code Player.showEntity} 로 보여 준 사람에게만 보인다 */
+    static ItemFrame hang(World world, Settings settings, int index, MapView view, boolean forAll) {
         int[] at = settings.frame(index % settings.width(), index / settings.width());
         ItemStack map = new ItemStack(Material.FILLED_MAP);
         MapMeta meta = (MapMeta) map.getItemMeta();
-        meta.setMapView(maps[index]);
+        meta.setMapView(view);
         map.setItemMeta(meta);
         return world.spawn(new Location(world, at[0], at[1], at[2]), GlowItemFrame.class, f -> {
             f.setPersistent(false);
+            f.setVisibleByDefault(forAll);
             f.setFacingDirection(settings.face(), true);
             f.setFixed(true);
             f.setInvulnerable(true);

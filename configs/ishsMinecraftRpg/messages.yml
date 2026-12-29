@@ -224,6 +224,19 @@ zone:
   blocked: "&c{zone}에는 들어갈 수 없습니다."        # {zone} 구역 이름
 
 
+# ---- 그림 안내 (/안내, plans.yml 의 guide) ----
+# 처음 로그인하면 그림을 한 장씩 보여 줍니다. {page} 지금 쪽, {total} 전체 쪽 수
+picture-guide:
+  previous: "&f◀ 이전"        # 그림 왼쪽에 뜨는 글자
+  next: "&f다음 ▶"            # 그림 오른쪽에 뜨는 글자
+  page: "&e{page}/{total}쪽 &f누르면 다음, 왼쪽 글자를 보고 누르면 이전 &7(웅크려도 다음)"
+  last-page: "&e{page}/{total}쪽 &f한 번 더 누르면 안내가 끝납니다"
+  finished: "&7안내를 다시 보려면 &f/안내"
+  school-only: "&c안내는 학교에서만 다시 볼 수 있습니다."
+  combat: "&c전투 중에는 안내를 볼 수 없습니다. 잠시 뒤에 다시 해 주세요."
+  unavailable: "&c지금은 안내를 볼 수 없습니다."
+
+
 # ---- 학교 지도 (/지도, plans.yml) ----
 # 자바는 화면 왼쪽 위에 고정해서, 화면에 띄울 수 없는 사람(베드락, 리소스팩 거절 등)은 왼손에 들고 봅니다.
 floor-map:

@@ -58,6 +58,8 @@ class ConfigIntegrityTest {
         put("quest.entry", "name", "left");
         put("item.id-list", "ids");
         put("zone.blocked", "zone");
+        put("picture-guide.page", "page", "total");
+        put("picture-guide.last-page", "page", "total");
         put("floor-map.resized", "size");
         put("floor-map.intro-screen", "key", "sizes");
         put("floor-map.intro", "key");
