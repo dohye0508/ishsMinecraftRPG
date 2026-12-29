@@ -101,6 +101,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getServer().getPluginManager().registerEvents(festival.quests, this);
         getServer().getPluginManager().registerEvents(festival.tutorial, this);
         getServer().getPluginManager().registerEvents(new TreasureChests(festival), this);
+        getServer().getPluginManager().registerEvents(new WildSupply(festival), this);
         TravelStar travelStar = new TravelStar(festival);
         getServer().getPluginManager().registerEvents(travelStar, this);
         getServer().getPluginManager().registerEvents(new StarGuard(festival), this);

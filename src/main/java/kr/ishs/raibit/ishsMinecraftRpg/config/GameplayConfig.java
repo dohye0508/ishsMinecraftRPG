@@ -6,6 +6,8 @@ import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.Animals;
+import org.bukkit.entity.EntityType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -114,6 +116,11 @@ public final class GameplayConfig {
     public static double coopExp;
     public static String coopAchievement;
 
+    // ---- wild ----
+    public static double leafAppleChance;
+    /** 저절로 생긴 소의 자리에 나올 동물과 그 비율 */
+    public static final Map<EntityType, Integer> WILD_COW_MIX = new LinkedHashMap<>();
+
     // ---- rules ----
     public static boolean survivalBlockBreak;
     public static boolean spawnAnimals;
@@ -217,6 +224,22 @@ public final class GameplayConfig {
         coopRadius = num(c, "rewards.club-coop.radius", log);
         coopExp = num(c, "rewards.club-coop.exp", log);
         coopAchievement = text(c, "rewards.club-coop.achievement");
+
+        // ---- 야생 ----
+        leafAppleChance = num(c, "wild.leaf-apple-chance", log);
+        WILD_COW_MIX.clear();
+        ConfigurationSection mix = c.getConfigurationSection("wild.cow-mix");
+        if (mix != null) for (String name : mix.getKeys(false)) {
+            int share = mix.getInt(name);
+            try {
+                EntityType type = EntityType.valueOf(name.toUpperCase(Locale.ROOT));
+                if (type.getEntityClass() == null || !Animals.class.isAssignableFrom(type.getEntityClass()))
+                    throw new IllegalArgumentException(name);
+                if (share > 0) WILD_COW_MIX.put(type, share);
+            } catch (IllegalArgumentException wrong) {
+                log.warning("[gameplay.yml] wild.cow-mix 의 '" + name + "' 은(는) 동물 이름이 아니라서 건너뜁니다.");
+            }
+        }
 
         // ---- 규칙 ----
         survivalBlockBreak = c.getBoolean("rules.survival-block-break");
