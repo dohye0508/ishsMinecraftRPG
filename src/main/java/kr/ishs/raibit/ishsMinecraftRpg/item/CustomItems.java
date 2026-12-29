@@ -1,5 +1,6 @@
 package kr.ishs.raibit.ishsMinecraftRpg.item;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Constants;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -46,15 +47,17 @@ public class CustomItems {
         final String name;
         final List<String> lore;
         final boolean unbreakable;
+        final boolean cosmetic;
         final boolean handheld;
         final List<ItemEffect> effects;
 
-        Def(Material material, String name, List<String> lore, boolean unbreakable, boolean handheld,
+        Def(Material material, String name, List<String> lore, boolean unbreakable, boolean cosmetic, boolean handheld,
                 List<ItemEffect> effects) {
             this.material = material;
             this.name = name;
             this.lore = lore;
             this.unbreakable = unbreakable;
+            this.cosmetic = cosmetic;
             this.handheld = handheld;
             this.effects = effects;
         }
@@ -114,7 +117,7 @@ public class CustomItems {
             }
 
             next.put(id.toLowerCase(Locale.ROOT), new Def(material, name, lore, section.getBoolean("unbreakable", false),
-                    section.getBoolean("handheld", false), List.copyOf(effects)));
+                    section.getBoolean("cosmetic", false), section.getBoolean("handheld", false), List.copyOf(effects)));
         }
         return next;
     }
@@ -174,6 +177,7 @@ public class CustomItems {
         if (model != null) meta.setItemModel(model);
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
         item.setItemMeta(meta);
+        if (def.cosmetic) item.unsetData(DataComponentTypes.ATTRIBUTE_MODIFIERS);
         return item;
     }
 

@@ -44,7 +44,7 @@ $maps = @(
 # 기획이 바뀌어 저장소에서 없앤 파일 (plugins 안의 경로). 서버에 남으면 BetonQuest 가 시작할 때마다 경고를 내므로,
 # 배포할 때 서버에서 백업 폴더로 옮깁니다. NPC를 없애면 여기에 대화 파일 이름을 적어 주세요.
 $retired = @('win_judge', 'quasar_observer', 'tnt_analyst', 'plu_junk', 'logic_dealer', 'lottol_teacher',
-             'lee_changbong', 'park_yeonggyo', 'ramen_senior', 'pond_keeper', 'lab_assistant', 'cafeteria_cook') |
+             'lee_changbong', 'ramen_senior', 'pond_keeper', 'lab_assistant', 'cafeteria_cook') |
     ForEach-Object { "BetonQuest\QuestPackages\default\conversations\$_.yml" }
 
 function Get-RelativeFiles($root, $map) {
