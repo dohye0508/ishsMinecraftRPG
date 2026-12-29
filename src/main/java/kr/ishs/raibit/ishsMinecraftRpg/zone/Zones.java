@@ -8,6 +8,7 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 
 /**
@@ -23,10 +24,13 @@ public final class Zones {
 
     /** 어느 구역에도 들지 않는 곳(학교 밖, 바다, 다른 월드)의 ID */
     public static final String OUTSIDE = "outside";
+    private static final long MAX_GRID_AREA = 1_000_000L;
+    private static final int MAX_GRID_ZONES = 254;
 
     /** 구역 하나. enter 가 false 면 플레이어가 들어갈 수 없다. */
-    public record Zone(String id, String name, boolean enter, List<Polygon> polygons) {
+    public record Zone(String id, String name, boolean enter, List<Polygon> polygons, int minX, int minZ, int maxX, int maxZ) {
         boolean contains(double x, double z) {
+            if (x < minX || x > maxX || z < minZ || z > maxZ) return false;
             for (Polygon p : polygons) if (p.contains(x, z)) return true;
             return false;
         }
@@ -57,8 +61,12 @@ public final class Zones {
         }
     }
 
+    private record GridIndex(int minX, int minZ, int width, int height, byte[] cells, Zone[] table) {}
+
     private static volatile List<Zone> zones = List.of();
-    private static volatile Zone outside = new Zone(OUTSIDE, OUTSIDE, true, List.of());
+    private static volatile Zone outside = new Zone(OUTSIDE, OUTSIDE, true, List.of(), 0, 0, -1, -1);
+    private static volatile GridIndex index;
+    private static final AtomicLong VERSION = new AtomicLong();
     /** 크리에이티브·관전 모드는 막힌 구역에도 들어갈 수 있는지 (건축용) */
     private static volatile boolean buildersCanEnter = true;
 
@@ -76,12 +84,70 @@ public final class Zones {
                             + "' 의 polygons 는 [X, Z] 정수 점이 3개 이상 있어야 합니다. 이 구역은 건너뜁니다.");
                     continue;
                 }
-                out.add(new Zone(id, section.getString(id + ".name", id), section.getBoolean(id + ".enter", true), polygons));
+                int minX = polygons.get(0).minX(), maxX = polygons.get(0).maxX();
+                int minZ = polygons.get(0).minZ(), maxZ = polygons.get(0).maxZ();
+                for (int i = 1; i < polygons.size(); i++) {
+                    Polygon p = polygons.get(i);
+                    minX = Math.min(minX, p.minX());
+                    maxX = Math.max(maxX, p.maxX());
+                    minZ = Math.min(minZ, p.minZ());
+                    maxZ = Math.max(maxZ, p.maxZ());
+                }
+                out.add(new Zone(id, section.getString(id + ".name", id), section.getBoolean(id + ".enter", true),
+                        polygons, minX, minZ, maxX, maxZ));
             }
         }
-        zones = List.copyOf(out);
-        outside = new Zone(OUTSIDE, c.getString("outside-name", OUTSIDE), true, List.of());
+        Zone nextOutside = new Zone(OUTSIDE, c.getString("outside-name", OUTSIDE), true, List.of(), 0, 0, -1, -1);
+        List<Zone> immutable = List.copyOf(out);
+        zones = immutable;
+        outside = nextOutside;
+        index = buildIndex(immutable, nextOutside);
         buildersCanEnter = c.getBoolean("builders-can-enter", true);
+        VERSION.incrementAndGet();
+    }
+
+    public static long version() {
+        return VERSION.get();
+    }
+
+    private static GridIndex buildIndex(List<Zone> zoneList, Zone outsideZone) {
+        if (zoneList.isEmpty() || zoneList.size() > MAX_GRID_ZONES) return null;
+        int minX = zoneList.get(0).minX(), maxX = zoneList.get(0).maxX();
+        int minZ = zoneList.get(0).minZ(), maxZ = zoneList.get(0).maxZ();
+        for (int i = 1; i < zoneList.size(); i++) {
+            Zone z = zoneList.get(i);
+            minX = Math.min(minX, z.minX());
+            maxX = Math.max(maxX, z.maxX());
+            minZ = Math.min(minZ, z.minZ());
+            maxZ = Math.max(maxZ, z.maxZ());
+        }
+        long widthLong = (long) maxX - minX + 1L;
+        long heightLong = (long) maxZ - minZ + 1L;
+        if (widthLong <= 0 || heightLong <= 0 || widthLong * heightLong > MAX_GRID_AREA) return null;
+        int width = (int) widthLong;
+        int height = (int) heightLong;
+        byte[] cells = new byte[width * height];
+        Zone[] table = new Zone[zoneList.size() + 1];
+        table[0] = outsideZone;
+        for (int i = 0; i < zoneList.size(); i++) {
+            table[i + 1] = zoneList.get(i);
+        }
+        for (int i = 0; i < zoneList.size(); i++) {
+            Zone zone = zoneList.get(i);
+            byte idByte = (byte) (i + 1);
+            int zEnd = Math.min(zone.maxZ(), minZ + height - 1);
+            int xEnd = Math.min(zone.maxX(), minX + width - 1);
+            for (int bz = zone.minZ(); bz <= zEnd; bz++) {
+                int row = (bz - minZ) * width;
+                double cz = bz + 0.5;
+                for (int bx = zone.minX(); bx <= xEnd; bx++) {
+                    int idx = row + (bx - minX);
+                    if (cells[idx] != 0) continue;
+                    if (zone.contains(bx + 0.5, cz)) cells[idx] = idByte;
+                }
+            }
+        }
+        return new GridIndex(minX, minZ, width, height, cells, table);
     }
 
     private static List<Polygon> polygons(List<?> raw) {
@@ -112,6 +178,20 @@ public final class Zones {
 
     /** 학교 월드의 (x, z) 가 든 구역. 블록 가운데로 판정하고, 겹치면 zones.yml 에서 위에 적힌 구역이 이긴다. */
     public static Zone at(double x, double z) {
+        double fx = Math.floor(x), fz = Math.floor(z);
+        GridIndex g = index;
+        if (g != null) {
+            if (fx < g.minX() || fz < g.minZ() || fx >= g.minX() + g.width() || fz >= g.minZ() + g.height()) {
+                return g.table()[0];
+            }
+            int dx = (int) fx - g.minX();
+            int dz = (int) fz - g.minZ();
+            return g.table()[g.cells()[dz * g.width() + dx] & 0xFF];
+        }
+        return polygonLookup(x, z);
+    }
+
+    static Zone polygonLookup(double x, double z) {
         double cx = Math.floor(x) + 0.5, cz = Math.floor(z) + 0.5;
         for (Zone zone : zones) if (zone.contains(cx, cz)) return zone;
         return outside;

@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 
 /**
@@ -48,7 +49,7 @@ public final class FloorPlans {
      * @param near  제목 줄 + 한 블록이 scale 픽셀인 그림
      * @param whole 전체를 한 장에 담는 작은 그림
      */
-    record Plan(String id, int x, int z, double minY, double maxY, boolean outdoors, boolean turned, int scale, Picture near, Picture whole) {
+    record Plan(String id, int x, int z, double minY, double maxY, boolean outdoors, boolean turned, int scale, Picture near, Picture whole, byte[] titleRow) {
         int blocksWide() { return near.width() / scale; }
 
         int blocksDeep() { return (near.height() - TITLE) / scale; }
@@ -64,15 +65,21 @@ public final class FloorPlans {
 
         /** 그 자리가 그림 안(건물 안)인지 */
         boolean covers(double px, double pz) {
-            int gx = (int) Math.floor(across(px) * scale), gz = (int) Math.floor(down(pz) * scale);
-            return gz >= 0 && near.at(gx, gz + TITLE) != 0;
+            int gx = (int) Math.floor(across(px) * scale);
+            if (gx < 0 || gx >= near.width()) return false;
+            int gz = (int) Math.floor(down(pz) * scale);
+            return gz >= 0 && gz + TITLE < near.height() && near.at(gx, gz + TITLE) != 0;
         }
     }
 
-    /** 지금 보이는 부분: 그림의 (left, top) 픽셀이 화면 왼쪽 위에 오고, 한 픽셀을 zoom 배로 그린다. markX/markY 는 내 위치 (지도 픽셀) */
-    record Frame(Picture picture, int skipRows, int left, int top, int zoom, double markX, double markY) {}
+    /** 지금 보이는 부분: 그림의 (left, top) 픽셀이 화면 왼쪽 위에 오고, 한 픽셀을 zoom 배로 그린다. perBlock 은 한 블록당 픽셀 수 */
+    record Frame(Picture picture, int skipRows, int left, int top, int zoom, double perBlock) {
+        double markX(Plan plan, double x) { return plan.across(x) * perBlock - left; }
+        double markY(Plan plan, double z) { return plan.down(z) * perBlock - top + TITLE; }
+    }
 
     private static volatile List<Plan> plans = List.of();
+    private static final AtomicLong VERSION = new AtomicLong();
     private static volatile boolean enabled;
     private static volatile boolean defaultOn = true;
     private static volatile boolean screen = true;
@@ -107,7 +114,10 @@ public final class FloorPlans {
             }
         }
         plans = List.copyOf(out);
+        VERSION.incrementAndGet();
     }
+
+    static long version() { return VERSION.get(); }
 
     private static Plan read(ConfigurationSection section, String id, Files files, Map<Integer, Byte> palette) throws IOException {
         List<Integer> corner = section.getIntegerList(id + ".corner");
@@ -121,7 +131,8 @@ public final class FloorPlans {
         if (near.width() < SIZE || near.height() <= TITLE) throw new IllegalArgumentException(id + ".png 가 너무 작습니다");
         if (whole.width() > SIZE || whole.height() > VIEW) throw new IllegalArgumentException(id + "_all.png 가 지도 한 장보다 큽니다");
         return new Plan(id, corner.get(0), corner.get(1), outdoors ? Double.NEGATIVE_INFINITY : y.get(0),
-                outdoors ? Double.POSITIVE_INFINITY : y.get(1), outdoors, section.getBoolean(id + ".turned"), scale, near, whole);
+                outdoors ? Double.POSITIVE_INFINITY : y.get(1), outdoors, section.getBoolean(id + ".turned"), scale, near, whole,
+                computeTitleRow(near));
     }
 
     private static Picture picture(Files files, String path, Map<Integer, Byte> palette) throws IOException {
@@ -176,13 +187,13 @@ public final class FloorPlans {
         if (!whole) {
             double mx = p.across(x) * p.scale(), my = p.down(z) * p.scale();
             int left = scroll(mx, SIZE, p.near().width()), top = scroll(my, VIEW, p.near().height() - TITLE);
-            return new Frame(p.near(), TITLE, left, top, 1, mx - left, my - top + TITLE);
+            return new Frame(p.near(), TITLE, left, top, 1, p.scale());
         }
         Picture small = p.whole();
         int zoom = Math.max(1, Math.min(SIZE / small.width(), VIEW / small.height()));
         int left = -(SIZE - small.width() * zoom) / 2, top = -(VIEW - small.height() * zoom) / 2;
         double perBlock = (double) small.width() * zoom / p.blocksWide();
-        return new Frame(small, 0, left, top, zoom, p.across(x) * perBlock - left, p.down(z) * perBlock - top + TITLE);
+        return new Frame(small, 0, left, top, zoom, perBlock);
     }
 
     private static int scroll(double mark, int view, int size) {
@@ -192,7 +203,7 @@ public final class FloorPlans {
 
     /** 화면 한 장(128 x 128)을 그린다 */
     static void draw(Plan p, Frame f, byte[] out) {
-        System.arraycopy(titleRow(p), 0, out, 0, SIZE * TITLE);
+        System.arraycopy(p.titleRow(), 0, out, 0, SIZE * TITLE);
         for (int y = 0; y < VIEW; y++) {
             for (int x = 0; x < SIZE; x++) {
                 int px = Math.floorDiv(x + f.left(), f.zoom()), py = Math.floorDiv(y + f.top(), f.zoom());
@@ -202,10 +213,10 @@ public final class FloorPlans {
         }
     }
 
-    private static byte[] titleRow(Plan p) {
+    private static byte[] computeTitleRow(Picture near) {
         byte[] row = new byte[SIZE * TITLE];
         for (int i = 0; i < row.length; i++) {
-            byte c = p.near().at(i % SIZE, i / SIZE);
+            byte c = near.at(i % SIZE, i / SIZE);
             row[i] = c == 0 ? background : c;
         }
         return row;

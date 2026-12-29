@@ -6,14 +6,20 @@ import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
 
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.block.Container;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.block.*;
 import org.bukkit.event.entity.*;
+import org.bukkit.event.hanging.HangingBreakByEntityEvent;
+import org.bukkit.event.hanging.HangingBreakEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BlockStateMeta;
+import org.bukkit.inventory.meta.BundleMeta;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffectTypeCategory;
 
@@ -194,7 +200,8 @@ public final class FestivalRules implements Listener {
     public void move(PlayerMoveEvent e) {
         if (!e.hasChangedPosition()) return;
         Player p = e.getPlayer();
-        game.cancelRecall(p);
+        if (game.hasActiveRecall(p)) game.cancelRecall(p);
+        if (!e.hasChangedBlock()) return;
         if (e.getTo() == null || !FestivalGame.isMain(e.getTo().getWorld()) || !game.playing(p))
             return;
         var portal = game.settings().portal;
@@ -298,6 +305,22 @@ public final class FestivalRules implements Listener {
         }
     }
 
+    private static final Set<String> TAKES_HELD_EXACT =
+            Set.of(
+                    "COMPOSTER",
+                    "DECORATED_POT",
+                    "CHISELED_BOOKSHELF",
+                    "FLOWER_POT",
+                    "JUKEBOX",
+                    "LECTERN",
+                    "BEEHIVE",
+                    "BEE_NEST",
+                    "RESPAWN_ANCHOR",
+                    "END_PORTAL_FRAME",
+                    "VAULT",
+                    "TRIAL_SPAWNER",
+                    "SPAWNER");
+
     /** Blocks whose right-click would swallow or convert a held club item. */
     static boolean takesHeldItem(Material type) {
         String name = type.name();
@@ -305,21 +328,7 @@ public final class FestivalRules implements Listener {
                 || name.endsWith("SHELF")
                 || name.startsWith("POTTED_")
                 || name.endsWith("CAMPFIRE")
-                || Set.of(
-                                "COMPOSTER",
-                                "DECORATED_POT",
-                                "CHISELED_BOOKSHELF",
-                                "FLOWER_POT",
-                                "JUKEBOX",
-                                "LECTERN",
-                                "BEEHIVE",
-                                "BEE_NEST",
-                                "RESPAWN_ANCHOR",
-                                "END_PORTAL_FRAME",
-                                "VAULT",
-                                "TRIAL_SPAWNER",
-                                "SPAWNER")
-                        .contains(name);
+                || TAKES_HELD_EXACT.contains(name);
     }
 
     private NamespacedKey bridgeKey(Block b) {
@@ -455,10 +464,154 @@ public final class FestivalRules implements Listener {
                 && !builder(e.getPlayer())) e.setCancelled(true);
     }
 
+    private Player resolvePlayer(Entity entity) {
+        if (entity instanceof Player p) return p;
+        if (entity instanceof Projectile shot && shot.getShooter() instanceof Player p) return p;
+        if (entity instanceof TNTPrimed tnt && tnt.getSource() instanceof Player p) return p;
+        return null;
+    }
+
+    private boolean isDecorativeEntity(Entity entity) {
+        return entity instanceof Hanging
+                || (entity instanceof ArmorStand
+                        && !game.siege.isDevice(entity)
+                        && !entity.hasMetadata("NPC"));
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void breakHangingByEntity(HangingBreakByEntityEvent e) {
+        if (!FestivalGame.isMain(e.getEntity().getWorld())) return;
+        Player p = resolvePlayer(e.getRemover());
+        if (p == null || !builder(p)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void breakHanging(HangingBreakEvent e) {
+        if (FestivalGame.isMain(e.getEntity().getWorld())
+                && e.getCause() == HangingBreakEvent.RemoveCause.EXPLOSION) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void manipulateArmorStand(PlayerArmorStandManipulateEvent e) {
+        if (FestivalGame.isMain(e.getRightClicked().getWorld())
+                && !e.getRightClicked().hasMetadata("NPC")
+                && !builder(e.getPlayer())) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void interactFrame(PlayerInteractEntityEvent e) {
+        if (e.getRightClicked() instanceof ItemFrame
+                && FestivalGame.isMain(e.getRightClicked().getWorld())
+                && !builder(e.getPlayer())) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void interactDecorativeAt(PlayerInteractAtEntityEvent e) {
+        Entity target = e.getRightClicked();
+        if (!FestivalGame.isMain(target.getWorld()) || builder(e.getPlayer())) return;
+        if (target instanceof ItemFrame
+                || (target instanceof ArmorStand
+                        && !game.siege.isDevice(target)
+                        && !target.hasMetadata("NPC"))) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void damageDecorativeByEntity(EntityDamageByEntityEvent e) {
+        if (!FestivalGame.isMain(e.getEntity().getWorld()) || !isDecorativeEntity(e.getEntity())) return;
+        Player p = resolvePlayer(e.getDamager());
+        if (p == null || !builder(p)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void damageDecorative(EntityDamageEvent e) {
+        if (!FestivalGame.isMain(e.getEntity().getWorld()) || !isDecorativeEntity(e.getEntity())) return;
+        switch (e.getCause()) {
+            case BLOCK_EXPLOSION,
+                    ENTITY_EXPLOSION,
+                    FIRE,
+                    FIRE_TICK,
+                    LAVA,
+                    LIGHTNING,
+                    PROJECTILE -> e.setCancelled(true);
+            default -> {}
+        }
+    }
+
+    static boolean isProtectedItem(ItemStack item) {
+        return item != null
+                && (CustomItems.getId(item) != null
+                        || TravelStar.is(item)
+                        || TravelStar.isOldSkill(item));
+    }
+
+    static boolean isDroppableResource(Material type, boolean protectedItem, Set<Material> drops) {
+        return type != null && !protectedItem && drops.contains(type);
+    }
+
     private boolean dropsOnDeath(ItemStack item) {
         return item != null
-                && !item.hasItemMeta()
-                && game.settings().drops.contains(item.getType());
+                && !item.isEmpty()
+                && isDroppableResource(item.getType(), isProtectedItem(item), game.settings().drops);
+    }
+
+    private boolean collectDeathDrops(ItemStack item, List<ItemStack> outDrops, int depth) {
+        if (item == null || item.isEmpty() || depth > 8) return false;
+        if (dropsOnDeath(item)) {
+            outDrops.add(item.clone());
+            return true;
+        }
+        if (isProtectedItem(item) || !item.hasItemMeta()) return false;
+        ItemMeta meta = item.getItemMeta();
+        if (meta instanceof BundleMeta bundle) {
+            List<ItemStack> kept = new ArrayList<>();
+            boolean changed = false;
+            for (ItemStack child : bundle.getItems()) {
+                if (child == null || child.isEmpty()) continue;
+                ItemStack copy = child.clone();
+                if (collectDeathDrops(copy, outDrops, depth + 1)) {
+                    changed = true;
+                } else {
+                    if (!copy.equals(child)) changed = true;
+                    kept.add(copy);
+                }
+            }
+            if (changed) {
+                bundle.setItems(kept);
+                item.setItemMeta(bundle);
+            }
+            return false;
+        }
+        if (meta instanceof BlockStateMeta bsm
+                && bsm.hasBlockState()
+                && bsm.getBlockState() instanceof Container container) {
+            var inv = container.getInventory();
+            boolean changed = false;
+            for (int i = 0; i < inv.getSize(); i++) {
+                ItemStack child = inv.getItem(i);
+                if (child == null || child.isEmpty()) continue;
+                ItemStack copy = child.clone();
+                if (collectDeathDrops(copy, outDrops, depth + 1)) {
+                    inv.setItem(i, null);
+                    changed = true;
+                } else if (!copy.equals(child)) {
+                    inv.setItem(i, copy);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                bsm.setBlockState(container);
+                item.setItemMeta(bsm);
+            }
+        }
+        return false;
     }
 
     // The game closes personal workstations after PlayerDeathEvent and drops their contents.
@@ -502,8 +655,8 @@ public final class FestivalRules implements Listener {
         Player player = event.getEntity();
         List<ItemStack> overflow = new ArrayList<>();
         for (ItemStack item : takePersonalInputs(player)) {
-            if (dropsOnDeath(item)) event.getDrops().add(item);
-            else overflow.addAll(player.getInventory().addItem(item).values());
+            if (collectDeathDrops(item, event.getDrops(), 0)) continue;
+            overflow.addAll(player.getInventory().addItem(item).values());
         }
         if (overflow.isEmpty()) return;
         var data = player.getPersistentDataContainer();
@@ -547,9 +700,13 @@ public final class FestivalRules implements Listener {
         e.getDrops().clear();
         for (int slot = 0; slot < p.getInventory().getSize(); slot++) {
             ItemStack item = p.getInventory().getItem(slot);
-            if (!dropsOnDeath(item)) continue;
-            e.getDrops().add(item.clone());
-            p.getInventory().setItem(slot, null);
+            if (item == null || item.isEmpty()) continue;
+            ItemStack copy = item.clone();
+            if (collectDeathDrops(copy, e.getDrops(), 0)) {
+                p.getInventory().setItem(slot, null);
+            } else if (!copy.equals(item)) {
+                p.getInventory().setItem(slot, copy);
+            }
         }
         keepPersonalInputs(e);
         if (eliminated) {

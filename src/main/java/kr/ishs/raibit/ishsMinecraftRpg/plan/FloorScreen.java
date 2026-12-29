@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -40,6 +41,11 @@ final class FloorScreen {
     /** CHECKING 내려받을 수 있는 주소를 알아보는 중, LOADING 플레이어가 받는 중 */
     private enum State { CHECKING, LOADING, READY, UNAVAILABLE }
 
+    private static final int MAX_REACHABLE_CACHE = 64;
+    private static final long REACHABLE_TTL_MS = 300_000L;
+
+    private record ReachableEntry(CompletableFuture<Boolean> future, long expiresAt) {}
+
     private static final UUID PACK_ID = UUID.nameUUIDFromBytes("ishsrpg:floor-map".getBytes(StandardCharsets.UTF_8));
     private static final String SERVED_AS = "floor-map";
     private static final Style GLYPHS = Style.style().font(Key.key(ScreenPack.NAMESPACE, ScreenPack.FONT))
@@ -48,19 +54,27 @@ final class FloorScreen {
     private static final class Shown {
         // 먼저 띄운 보스바가 위 줄이다. 지도를 먼저, 화살표를 다음에 띄워야 화살표가 지도 위에 그려진다
         final BossBar map = bar(), mark = bar();
-        String mapText = "", markText = "";
+        String mapText = "", markText = "", targetText = "";
 
         private static BossBar bar() {
             return BossBar.bossBar(Component.empty(), 0f, BossBar.Color.PINK, BossBar.Overlay.PROGRESS);
         }
     }
 
+    private record MapGlyphKey(String planId, ScreenPack.Size size, int left) {}
+
     private final JavaPlugin plugin;
     private final PackServer server;
     private final Map<UUID, State> states = new HashMap<>();
     private final Map<UUID, Shown> shown = new HashMap<>();
-    /** 주소마다 밖에서 닿는지 확인한 결과 */
-    private final Map<String, CompletableFuture<Boolean>> reachable = new HashMap<>();
+    private final Map<MapGlyphKey, String> mapGlyphCache = new HashMap<>();
+    /** 주소마다 밖에서 닿는지 확인한 결과 (최대 개수와 만료 시간 제한) */
+    private final Map<String, ReachableEntry> reachable = new LinkedHashMap<>(MAX_REACHABLE_CACHE, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, ReachableEntry> eldest) {
+            return size() > MAX_REACHABLE_CACHE;
+        }
+    };
     private ScreenPack.Built pack;
     /** 서버가 직접 내려보낼 수도 있는지 (포트를 열었는지) */
     private boolean served;
@@ -76,6 +90,7 @@ final class FloorScreen {
     boolean reload() {
         byte[] before = pack == null ? null : pack.sha1();
         reachable.clear();
+        mapGlyphCache.clear();
         pack = null;
         served = false;
         uploaded = null;
@@ -176,7 +191,7 @@ final class FloorScreen {
         // 터널이나 공유기를 거쳐 들어온 주소: 게임 포트만 열려 있고 리소스팩 포트는 막혀 있을 수 있다.
         // 그대로 보내면 받는 사람이 한참 기다렸다가 실패하므로 서버가 먼저 그 주소로 받아 본다
         states.put(p.getUniqueId(), State.CHECKING);
-        reachable.computeIfAbsent(address, a -> PackServer.reachable(url(a))).thenAccept(open -> Bukkit.getScheduler().runTask(plugin, () -> {
+        checkReachable(address).thenAccept(open -> Bukkit.getScheduler().runTask(plugin, () -> {
             if (!p.isOnline() || states.get(p.getUniqueId()) != State.CHECKING) return;
             if (open) {
                 send(p, url(address), pack.sha1());
@@ -186,6 +201,15 @@ final class FloorScreen {
             plugin.getLogger().info("[지도] " + p.getName() + ": " + address + " 로 리소스팩을 받을 수 없어 왼손 지도로 보여 줍니다."
                     + " (화면에 띄우려면 그 포트를 열거나 plans.yml 의 screen.url 을 쓰세요)");
         }));
+    }
+
+    private CompletableFuture<Boolean> checkReachable(String address) {
+        long now = System.currentTimeMillis();
+        ReachableEntry cached = reachable.get(address);
+        if (cached != null && cached.expiresAt() > now) return cached.future();
+        CompletableFuture<Boolean> future = PackServer.reachablePublic(url(address));
+        reachable.put(address, new ReachableEntry(future, now + REACHABLE_TTL_MS));
+        return future;
     }
 
     private String url(String address) {
@@ -221,21 +245,33 @@ final class FloorScreen {
 
     // ===== 화면에 띄우기 =====
 
-    void show(Player p, FloorPlans.Plan plan, ScreenPack.Size size) {
+    void show(Player p, FloorPlans.Plan plan, ScreenPack.Size size, Location at, QuestDestination target) {
         ScreenPack.Sheet sheet = pack == null ? null : pack.sheets().get(plan.id());
         if (sheet == null) {
             hide(p);
             return;
         }
-        Location at = p.getLocation();
         int left = FloorPlans.screenLeft();
         int[] xy = ScreenPack.position(plan, sheet, size, at.getX(), at.getZ());
-        String map = ScreenPack.map(sheet, size, left), mark = ScreenPack.mark(left, xy[0], xy[1], FloorMapRenderer.direction(plan.turn(at.getYaw())));
+        String map = mapGlyphCache.computeIfAbsent(
+                new MapGlyphKey(plan.id(), size, left),
+                k -> ScreenPack.map(sheet, size, left));
+        String mark = ScreenPack.mark(left, xy[0], xy[1], FloorMapRenderer.direction(plan.turn(at.getYaw())));
+        String goal = "";
+        if (target != null) {
+            int[] pos = ScreenPack.position(plan, sheet, size, target.x(), target.z());
+            goal = ScreenPack.destination(left, pos[0], pos[1], target.direction(plan, at));
+        }
         Shown s = shown.get(p.getUniqueId());
         boolean fresh = s == null;
         if (fresh) shown.put(p.getUniqueId(), s = new Shown());
         if (!s.mapText.equals(map)) s.map.name(Component.text(s.mapText = map, GLYPHS));
-        if (!s.markText.equals(mark)) s.mark.name(Component.text(s.markText = mark, GLYPHS));
+        if (!s.markText.equals(mark) || !s.targetText.equals(goal)) {
+            s.markText = mark;
+            s.targetText = goal;
+            // 두 화살표 모두 글자 폭의 합이 0이므로 같은 줄에 겹쳐도 지도 기준점이 바뀌지 않는다.
+            s.mark.name(Component.text(mark + goal, GLYPHS));
+        }
         if (fresh) {
             p.showBossBar(s.map);
             p.showBossBar(s.mark);

@@ -34,7 +34,7 @@ public class MapBorderCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.isOp()) {
+        if (!sender.hasPermission("ishsrpg.border.admin")) {
             Messages.send(sender, "common.no-permission");
             return true;
         }
@@ -89,7 +89,7 @@ public class MapBorderCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> out = new ArrayList<>();
-        if (sender.isOp() && args.length == 1) {
+        if (sender.hasPermission("ishsrpg.border.admin") && args.length == 1) {
             for (String s : SUBS) if (s.startsWith(args[0])) out.add(s);
         }
         return out;

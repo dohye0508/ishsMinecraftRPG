@@ -18,7 +18,13 @@ import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Score;
 import org.bukkit.scoreboard.Scoreboard;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * 1초마다 플레이어별 사이드바(동아리와 진행 중인 퀘스트), 발광 효과, Tab 목록을 갱신한다.
@@ -30,7 +36,23 @@ public class RpgUpdateTask implements Runnable {
     /** 사이드바에 보이는 최대 줄 수 */
     private static final int MAX_LINES = 15;
 
+    /** 플레이어에게 마지막으로 보낸 화면. 바뀐 부분만 다시 보낸다. */
+    private static final class HudState {
+        Scoreboard board;
+        Objective objective;
+        Component lastTitle;
+        List<Component> lastLines = List.of();
+        int lastTabOnline = -1;
+        long lastTabVersion = -1L;
+    }
+
     private final IshsMinecraftRpg plugin;
+    private final Map<UUID, HudState> hudStates = new HashMap<>();
+
+    private int cachedTabOnline = -1;
+    private long cachedTabVersion = -1L;
+    private String tabHeader = "";
+    private String tabFooter = "";
 
     public RpgUpdateTask(IshsMinecraftRpg plugin) {
         this.plugin = plugin;
@@ -38,37 +60,62 @@ public class RpgUpdateTask implements Runnable {
 
     @Override
     public void run() {
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            updateScoreboard(p);
+        Collection<? extends Player> online = Bukkit.getOnlinePlayers();
+        int onlineCount = online.size();
+        long msgVersion = Messages.version();
+        refreshTemplates(msgVersion, onlineCount);
+
+        Set<UUID> onlineUuids = hudStates.size() > onlineCount ? new HashSet<>(onlineCount * 2) : null;
+        for (Player p : online) {
+            UUID uuid = p.getUniqueId();
+            if (onlineUuids != null) onlineUuids.add(uuid);
+            HudState state = hudStates.computeIfAbsent(uuid, k -> new HudState());
+            updateScoreboard(p, state);
             applyPermanentEffects(p);
-            updateTabList(p);
+            updateTabList(p, state, onlineCount, msgVersion);
+        }
+        if (onlineUuids != null) {
+            hudStates.keySet().removeIf(id -> !onlineUuids.contains(id));
         }
     }
 
-    private void updateScoreboard(Player p) {
+    private void refreshTemplates(long msgVersion, int onlineCount) {
+        if (cachedTabOnline == onlineCount && cachedTabVersion == msgVersion) return;
+        cachedTabOnline = onlineCount;
+        cachedTabVersion = msgVersion;
+        tabHeader = String.join("\n", Messages.list("tab.header", "online", onlineCount));
+        tabFooter = String.join("\n", Messages.list("tab.footer", "online", onlineCount));
+    }
+
+    private void updateScoreboard(Player p, HudState state) {
         PlayerData pd = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
         if (pd == null) return;
-
-        Scoreboard board = Bukkit.getScoreboardManager().getNewScoreboard();
-        if (plugin.festival().broadcast.active(p)) {
-            p.setScoreboard(board);
-            return;
-        }
-        Objective obj = board.registerNewObjective("is-rpg", Criteria.DUMMY, title(pd));
-        obj.setDisplaySlot(DisplaySlot.SIDEBAR);
 
         List<Component> lines = plugin.getAuthManager().isAuthenticated(p)
                 ? plugin.festival().quests.sidebar(p, MAX_LINES) : List.of();
         if (lines.isEmpty()) lines = List.of(text(Messages.get("scoreboard.quest-none")));
+        Component title = title(pd);
+
+        boolean fresh = state.board == null;
+        if (fresh) {
+            state.board = Bukkit.getScoreboardManager().getNewScoreboard();
+            state.objective = state.board.registerNewObjective("is-rpg", Criteria.DUMMY, title);
+        } else if (!title.equals(state.lastTitle)) state.objective.displayName(title);
+        state.lastTitle = title;
+        DisplaySlot slot = plugin.festival().broadcast.active(p) ? null : DisplaySlot.SIDEBAR;
+        if (state.objective.getDisplaySlot() != slot) state.objective.setDisplaySlot(slot);
 
         // 줄마다 이름이 다른 점수를 만들고, 화면에는 그 이름 대신 문구를 보여 준다 (같은 문구의 줄도 합쳐지지 않는다)
+        List<Component> before = state.lastLines;
         for (int i = 0; i < lines.size(); i++) {
-            Score score = obj.getScore("line" + i);
-            score.setScore(lines.size() - i);
-            score.customName(lines.get(i));
+            Score score = state.objective.getScore("line" + i);
+            if (i >= before.size() || lines.size() != before.size()) score.setScore(lines.size() - i);
+            if (i >= before.size() || !lines.get(i).equals(before.get(i))) score.customName(lines.get(i));
         }
+        for (int i = lines.size(); i < before.size(); i++) state.board.resetScores("line" + i);
+        state.lastLines = List.copyOf(lines);
 
-        p.setScoreboard(board);
+        if (fresh || p.getScoreboard() != state.board) p.setScoreboard(state.board);
     }
 
     private static Component text(String line) {
@@ -103,10 +150,10 @@ public class RpgUpdateTask implements Runnable {
     }
 
     @SuppressWarnings("deprecation")
-    private void updateTabList(Player p) {
-        int online = Bukkit.getOnlinePlayers().size();
-        String header = String.join("\n", Messages.list("tab.header", "online", online));
-        String footer = String.join("\n", Messages.list("tab.footer", "online", online));
-        p.setPlayerListHeaderFooter(header, footer);
+    private void updateTabList(Player p, HudState state, int onlineCount, long msgVersion) {
+        if (state.lastTabOnline == onlineCount && state.lastTabVersion == msgVersion) return;
+        p.setPlayerListHeaderFooter(tabHeader, tabFooter);
+        state.lastTabOnline = onlineCount;
+        state.lastTabVersion = msgVersion;
     }
 }

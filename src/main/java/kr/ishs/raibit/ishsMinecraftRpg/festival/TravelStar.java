@@ -20,14 +20,18 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * The nether star in the last hotbar slot of everyone who plays the round. Right-clicking it opens
@@ -42,6 +46,7 @@ public final class TravelStar implements Listener {
             Map.of(2, FestivalGame.Trip.WILD, 4, FestivalGame.Trip.BASE, 6, FestivalGame.Trip.SCHOOL);
 
     private final FestivalGame game;
+    private final Set<UUID> cleanedOldSkills = new HashSet<>();
 
     public TravelStar(FestivalGame game) {
         this.game = game;
@@ -50,23 +55,35 @@ public final class TravelStar implements Listener {
     public static boolean is(ItemStack item) {
         return item != null
                 && item.getType() == Material.NETHER_STAR
-                && item.hasItemMeta()
-                && item.getItemMeta().getPersistentDataContainer().has(KEY);
+                && item.getPersistentDataContainer().has(KEY);
     }
 
     static boolean isOldSkill(ItemStack item) {
         return item != null
-                && item.hasItemMeta()
-                && item.getItemMeta().getPersistentDataContainer().has(OLD_SKILL);
+                && !item.getType().isAir()
+                && item.getPersistentDataContainer().has(OLD_SKILL);
     }
 
-    /** Gives the star to a player of the round and takes it from everyone else. Takes old skill items from all. */
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        cleanedOldSkills.remove(e.getPlayer().getUniqueId());
+    }
+
+    /** Gives the star to a player of the round and takes it from everyone else. Takes old skill items from all once per session. */
     public void keep(Player p) {
         PlayerInventory inv = p.getInventory();
         boolean playing = game.playing(p) && !p.isDead();
-        for (int slot = 0; slot < inv.getSize(); slot++) {
-            ItemStack item = inv.getItem(slot);
-            if (((slot != SLOT || !playing) && is(item)) || isOldSkill(item)) inv.setItem(slot, null);
+        boolean scanOld = cleanedOldSkills.add(p.getUniqueId());
+        if (scanOld) {
+            for (int slot = 0; slot < inv.getSize(); slot++) {
+                ItemStack item = inv.getItem(slot);
+                if (((slot != SLOT || !playing) && is(item)) || isOldSkill(item)) inv.setItem(slot, null);
+            }
+        } else if (inv.contains(Material.NETHER_STAR)) {
+            for (int slot = 0; slot < inv.getSize(); slot++) {
+                ItemStack item = inv.getItem(slot);
+                if ((slot != SLOT || !playing) && is(item)) inv.setItem(slot, null);
+            }
         }
         if (!playing) return;
         ItemStack held = inv.getItem(SLOT);

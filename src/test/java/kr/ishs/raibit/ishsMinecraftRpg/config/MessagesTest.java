@@ -11,6 +11,7 @@ import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MessagesTest {
 
@@ -73,5 +74,21 @@ class MessagesTest {
     @Test
     void nullValueBecomesEmpty() {
         assertEquals("§aHello , level 2!", Messages.get("single", "name", null, "level", 2));
+    }
+
+    @Test
+    void versionIncrementsAndStaticEntriesReuseCompiledInstances() throws Exception {
+        long v1 = Messages.version();
+        String s1 = Messages.get("plain");
+        List<String> l1 = Messages.list("plain");
+        assertEquals(s1, Messages.get("plain"));
+        assertTrue(s1 == Messages.get("plain"));
+        assertTrue(l1 == Messages.list("plain"));
+
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.loadFromString("plain: \"updated\"");
+        Messages.load(yaml, Logger.getLogger("test-messages-reload"));
+        assertTrue(Messages.version() > v1);
+        assertEquals("updated", Messages.get("plain"));
     }
 }
