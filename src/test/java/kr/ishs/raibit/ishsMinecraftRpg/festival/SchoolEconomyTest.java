@@ -153,12 +153,21 @@ class SchoolEconomyTest {
             assertEquals("WIN", SchoolQuests.clubOf(offers, npc));
     }
 
-    /** 경기가 없을 때 조한비·정태웅·전송현이 거래 창을 열지 않던 문제. */
     @Test
-    void merchantsTradeOutsideARoundButNotWithSomeoneLeftOutOfIt() {
-        assertTrue(SchoolQuests.merchantOpen(false, false), "경기 전후에도 거래할 수 있어야 한다");
-        assertTrue(SchoolQuests.merchantOpen(true, true));
-        assertFalse(SchoolQuests.merchantOpen(false, true), "진행 중인 경기의 비참가자·탈락자는 거래할 수 없다");
+    void onlyActiveWinPlayersCanTradeForShards() {
+        var config = quests();
+        var offers = SchoolQuests.parse(config, ITEMS, STATIONS);
+        for (String npc : List.of("jo_hanbi", "jeong_taeung", "jeon_songhyeon")) {
+            var win = SchoolQuests.visible(offers, npc, "WIN", false);
+            assertEquals(2, win.size(), npc);
+            assertFalse(SchoolQuests.canTrade(false, false, win), npc + " 경기 전후");
+            assertFalse(SchoolQuests.canTrade(false, true, win), npc + " 탈락 후");
+            assertTrue(SchoolQuests.canTrade(true, true, win), npc);
+            assertFalse(SchoolQuests.canTrade(true, true, SchoolQuests.visible(offers, npc, "TNT", false)), npc);
+        }
+        var logic = SchoolQuests.visible(offers, "bae_yun", "LOGIC", false);
+        assertTrue(SchoolQuests.canTrade(false, false, logic));
+        assertFalse(SchoolQuests.canTrade(false, true, logic));
     }
 
     /** 동아리 특수 아이템은 블랙홀처럼 첫 대화 뒤 상인이 된다. 거래 창에는 재료가 두 가지까지만 들어간다. */
