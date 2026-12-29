@@ -409,9 +409,8 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return game.playing(p) ? game.match.team(p.getUniqueId()) : FestivalGame.club(p);
     }
 
-    /** Merchants trade with their club at any time, but not with someone left out of the running round. */
-    static boolean merchantOpen(boolean playing, boolean roundRunning) {
-        return playing || !roundRunning;
+    static boolean canTrade(boolean playing, List<Offer> choices) {
+        return playing && !choices.isEmpty();
     }
 
     /** Why someone outside a running round cannot hand anything in. */
@@ -703,8 +702,12 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             return;
         }
         if (merchants.contains(station)) {
-            if (merchantOpen(game.playing(p), game.match.running())) openMerchant(p, station, choices);
-            else p.sendMessage(Component.text("이번 경기의 참가자만 거래할 수 있습니다.", NamedTextColor.RED));
+            if (canTrade(game.playing(p), choices)) {
+                openMerchant(p, station, choices);
+            } else {
+                if (!game.match.running()) choices.forEach(o -> p.sendMessage(summary(o, station)));
+                p.sendMessage(Component.text("경기 중인 참가자만 거래할 수 있습니다.", NamedTextColor.YELLOW));
+            }
             return;
         }
         Inventory inv =
@@ -742,8 +745,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
 
     private boolean mayTrade(Player p, String station) {
         return nearby(p, station)
-                && merchantOpen(game.playing(p), game.match.running())
-                && !visible(offers, station, teamOf(p), knowsSecret(p)).isEmpty();
+                && canTrade(game.playing(p), visible(offers, station, teamOf(p), knowsSecret(p)));
     }
 
     private void openMerchant(Player p, String station, List<Offer> choices) {

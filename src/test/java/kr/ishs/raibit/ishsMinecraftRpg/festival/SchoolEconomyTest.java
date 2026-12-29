@@ -129,12 +129,17 @@ class SchoolEconomyTest {
             assertEquals("WIN", SchoolQuests.clubOf(offers, npc));
     }
 
-    /** 경기가 없을 때 조한비·정태웅·전송현이 거래 창을 열지 않던 문제. */
     @Test
-    void merchantsTradeOutsideARoundButNotWithSomeoneLeftOutOfIt() {
-        assertTrue(SchoolQuests.merchantOpen(false, false), "경기 전후에도 거래할 수 있어야 한다");
-        assertTrue(SchoolQuests.merchantOpen(true, true));
-        assertFalse(SchoolQuests.merchantOpen(false, true), "진행 중인 경기의 비참가자·탈락자는 거래할 수 없다");
+    void onlyActiveWinPlayersCanTradeForShards() {
+        var config = quests();
+        var offers = SchoolQuests.parse(config, ITEMS, STATIONS);
+        for (String npc : SchoolQuests.merchants(config, offers)) {
+            var win = SchoolQuests.visible(offers, npc, "WIN", false);
+            assertEquals(2, win.size(), npc);
+            assertFalse(SchoolQuests.canTrade(false, win), npc + " 경기 전후 및 탈락 후");
+            assertTrue(SchoolQuests.canTrade(true, win), npc);
+            assertFalse(SchoolQuests.canTrade(true, SchoolQuests.visible(offers, npc, "TNT", false)), npc);
+        }
     }
 
     @Test
