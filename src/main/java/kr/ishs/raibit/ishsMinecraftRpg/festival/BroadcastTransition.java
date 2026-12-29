@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.title.Title;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -32,7 +33,7 @@ final class BroadcastTransition {
     }
 
     void begin(Location to, String scene) {
-        if (destination == null && BroadcastView.sent(viewer, to)) return;
+        if (destination == null && sent(to)) return;
         destination = to.clone();
         age = sentTicks = 0;
         viewer.sendEquipmentChange(viewer, EquipmentSlot.HEAD, cover);
@@ -42,15 +43,24 @@ final class BroadcastTransition {
                 Title.Times.times(Duration.ZERO, Duration.ofMillis(850), Duration.ofMillis(350))));
     }
 
-    boolean covering() {
-        return destination != null;
-    }
-
     void frame() {
         if (destination == null) return;
         // 전송 뒤에도 클라이언트가 주변 청크를 그릴 시간을 준다. 이동 실패 시에도 3초 안에 해제한다.
-        sentTicks = BroadcastView.sent(viewer, destination) ? sentTicks + 1 : 0;
-        if (++age >= 60 || (age >= 20 && sentTicks >= 10)) close();
+        sentTicks = sent(destination) ? sentTicks + 1 : 0;
+        // 월드를 옮기면 클라이언트가 장비를 새로 만들므로 도착한 다음 틱에 다시 덮는다.
+        if (++age == 1) viewer.sendEquipmentChange(viewer, EquipmentSlot.HEAD, cover);
+        if (age >= 60 || (age >= 20 && sentTicks >= 10)) close();
+    }
+
+    /** 주변 청크가 클라이언트에 도착했는지 확인한다. */
+    private boolean sent(Location at) {
+        if (viewer.getWorld() != at.getWorld()) return false;
+        int x = at.getBlockX() >> 4;
+        int z = at.getBlockZ() >> 4;
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                if (!viewer.isChunkSent(Chunk.getChunkKey(x + dx, z + dz))) return false;
+        return true;
     }
 
     void close() {

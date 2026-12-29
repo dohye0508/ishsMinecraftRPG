@@ -1,8 +1,0 @@
-{
-  "required": true,
-  "package": "kr.ishs.raibit.broadcast",
-  "plugin": "kr.ishs.raibit.display.IrisPlugin",
-  "compatibilityLevel": "JAVA_25",
-  "client": ["ExposureMixin", "FrameClockMixin", "PipelineMixin"],
-  "injectors": { "defaultRequire": 1 }
-}

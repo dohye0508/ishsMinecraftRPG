@@ -100,7 +100,6 @@ function Copy-Default($name, $relative) {
     Say "$relative 기본값 넣음"
 }
 Copy-Default 'paper-global.yml' 'config\paper-global.yml'
-Copy-Default 'spigot.yml' 'spigot.yml'
 Copy-Default 'viaversion.yml' 'plugins\ViaVersion\config.yml'
 
 # ---------- 6. server.properties / eula ----------

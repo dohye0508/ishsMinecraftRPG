@@ -35,11 +35,11 @@ final class BroadcastTake {
         return eye;
     }
 
-    void film(long now, boolean split) {
-        eye = aim(now, split);
+    void film(long now) {
+        eye = aim(now);
     }
 
-    private Entity aim(long now, boolean split) {
+    private Entity aim(long now) {
         World world = FestivalGame.mainWorld();
         if (shot == null) return camera.orbit(MapConfig.firstSpawnLocation(world), true, now);
         Location base = shot.base() == null ? null : game.settings().bases.get(shot.base()).core().center(world);
@@ -49,7 +49,7 @@ final class BroadcastTake {
         if (!firstPerson && !obstructed) {
             Player rival = shot.opponent() == null ? null : live(shot.opponent());
             Location other = rival == null ? base : rival.getLocation().add(0, 1.15, 0);
-            Entity lens = camera.follow(target, other, now, split && base != null);
+            Entity lens = camera.follow(target, other, now);
             if (lens != null) return lens;
             camera.cut();
             obstructed = true;

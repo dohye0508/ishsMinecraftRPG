@@ -38,8 +38,6 @@ dependencies {
         transitive = false
     }
     compileOnly("org.apache.logging.log4j:log4j-core:2.24.1")
-    // 중계 화면에 먼 곳의 소리를 보내는 패킷 처리기. 실행할 때는 서버에 들어 있는 것을 쓴다
-    compileOnly("io.netty:netty-transport:4.2.15.Final")
 
     // 단위 테스트: 설정 파일(YAML)과 계산식이 의도대로인지 서버 없이 검증한다
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")

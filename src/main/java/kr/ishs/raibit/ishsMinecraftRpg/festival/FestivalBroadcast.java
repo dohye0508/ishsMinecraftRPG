@@ -26,7 +26,6 @@ public final class FestivalBroadcast implements CommandExecutor {
     FestivalBroadcast(FestivalGame game) {
         this.game = game;
         returnToSchool = new NamespacedKey(game.plugin, "broadcast_return");
-        Bukkit.getMessenger().registerOutgoingPluginChannel(game.plugin, BroadcastStage.CHANNEL);
     }
 
     public boolean active(Player player) {
@@ -97,12 +96,7 @@ public final class FestivalBroadcast implements CommandExecutor {
         p.getPersistentDataContainer().set(returnToSchool, PersistentDataType.BOOLEAN, true);
         game.cancelRecall(p);
         p.closeInventory();
-        boolean modded = p.getListeningPluginChannels().contains(BroadcastStage.CHANNEL);
-        if (modded && !BroadcastStage.tracksFarEnough(game.settings())) {
-            p.sendMessage("spigot.yml의 entity-tracking-range를 모두 512로 바꾸고 서버를 다시 시작하면 두 곳을 함께 중계합니다.");
-            modded = false;
-        }
-        view = modded ? new BroadcastStage(game, p, previous) : new BroadcastSolo(game, p, previous);
+        view = new BroadcastView(game, p, previous);
         director = new BroadcastDirector();
         return true;
     }
@@ -148,13 +142,13 @@ public final class FestivalBroadcast implements CommandExecutor {
         }
         long now = System.currentTimeMillis();
         if (game.match.phase() == FestivalMatch.Phase.FINISHED) {
-            view.show(director, new BroadcastDirector.Shot(null, null, game.match.winners().getFirst()), null, false, now);
+            view.show(new BroadcastDirector.Shot(null, null, game.match.winners().getFirst()), director.fixed(), false);
             return;
         }
         List<Player> live = new ArrayList<>(Bukkit.getOnlinePlayers());
         live.removeIf(p -> !live(p) || !view.screen.canSee(p));
-        var first = director.choose(view.cast(live, director).stream().map(Player::getUniqueId).toList(), now, view::together);
-        view.show(director, first, director.second(), director.firstPerson(now), now);
+        var shot = director.choose(live.stream().map(Player::getUniqueId).toList(), now);
+        view.show(shot, director.fixed(), director.firstPerson(now));
     }
 
     public void frame() {

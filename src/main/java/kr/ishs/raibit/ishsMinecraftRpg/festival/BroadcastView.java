@@ -1,20 +1,26 @@
 package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
-import org.bukkit.Chunk;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
-import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
-/** 에융실 화면을 그리는 중계 계정. */
-abstract class BroadcastView {
+/** 에융실 화면을 그리는 중계 계정. 관전 모드로 카메라를 따라다니며 한 곳을 비춘다. */
+final class BroadcastView {
     /** 새 장면으로 옮긴 뒤 지형과 엔티티가 도착할 때까지 기다리는 시간. */
-    static final long PATIENCE = 3_000;
-    final FestivalGame game;
+    private static final long PATIENCE = 3_000;
+    private final FestivalGame game;
+    private final BroadcastTransition transition;
     final Player screen;
     final GameMode previous;
-    final BroadcastTransition transition;
+    private BroadcastTake take;
+    private UUID approaching;
+    private long movedAt;
 
     BroadcastView(FestivalGame game, Player screen, GameMode previous) {
         this.game = game;
@@ -30,39 +36,75 @@ abstract class BroadcastView {
                 && screen.getGameMode() == GameMode.SPECTATOR;
     }
 
-    /** 두 장면을 한 화면에 나란히 보여 줄 수 있는지 확인한다. */
-    boolean together(BroadcastDirector.Shot a, BroadcastDirector.Shot b) {
-        return false;
-    }
-
-    /** 사건이 없을 때 차례로 비출 참가자. */
-    List<Player> cast(List<Player> live, BroadcastDirector director) {
-        return live;
-    }
-
     /** 1초마다, 그리고 사건이 생긴 틱에 장면과 자막을 정한다. */
-    abstract void show(BroadcastDirector director, BroadcastDirector.Shot first, BroadcastDirector.Shot second,
-                       boolean firstPerson, long now);
+    void show(BroadcastDirector.Shot shot, boolean fixed, boolean firstPerson) {
+        if (take == null || !Objects.equals(take.shot, shot)) {
+            if (take != null) take.close();
+            take = new BroadcastTake(game, screen, shot);
+            approaching = null;
+        }
+        take.firstPerson(firstPerson);
+        boolean packed = game.plugin.itemPacks().loaded(screen);
+        game.plugin.getStatManager().notice(screen, BroadcastCaption.render(take.caption(fixed, packed), packed));
+    }
 
     /** 매 틱 카메라를 움직인다. */
-    abstract void frame(BroadcastDirector director, long now);
+    void frame(BroadcastDirector director, long now) {
+        transition.frame();
+        take.film(now);
+        if ((take.eye() == null || !attach(take.eye(), now)) && take.shot != null && take.shot.player() != null)
+            director.unavailable(take.shot.player(), now);
+    }
 
-    void teleporting(Player player, Location from, Location to) {}
+    /** 다른 월드나 먼 청크로 옮길 때는 클라이언트가 카메라를 볼 수 있게 된 뒤에 시점을 붙인다. */
+    private boolean attach(Entity eye, long now) {
+        if (near(eye) && eye.isTrackedBy(screen)) {
+            approaching = null;
+            if (!eye.equals(screen.getSpectatorTarget())) screen.setSpectatorTarget(eye);
+            return true;
+        }
+        UUID id = eye.getUniqueId();
+        if (id.equals(approaching)) {
+            if (now - movedAt < PATIENCE) return true;
+            approaching = null;
+            return false;
+        }
+        detach();
+        approaching = id;
+        movedAt = now;
+        return near(eye) || screen.teleport(take.seat());
+    }
 
-    void tracked(Player target) {}
+    private boolean near(Entity eye) {
+        return eye.getWorld() == screen.getWorld()
+                && eye.getLocation().distanceSquared(screen.getLocation()) <= 32 * 32;
+    }
 
-    /** 카메라 주변 청크가 클라이언트에 도착했는지 확인한다. */
-    static boolean sent(Player viewer, Location at) {
-        if (viewer.getWorld() != at.getWorld()) return false;
-        int x = at.getBlockX() >> 4;
-        int z = at.getBlockZ() >> 4;
-        for (int dx = -1; dx <= 1; dx++)
-            for (int dz = -1; dz <= 1; dz++)
-                if (!viewer.isChunkSent(Chunk.getChunkKey(x + dx, z + dz))) return false;
-        return true;
+    // 고정 관전 중에는 서버가 선수를 따라 중계 계정도 옮기므로 선수 이동 전에 화면을 덮는다.
+    void teleporting(Player player, Location from, Location to) {
+        if (player != screen && !player.equals(screen.getSpectatorTarget())) return;
+        if (from.getWorld() == to.getWorld() && from.distanceSquared(to) <= 32 * 32) return;
+        transition.begin(to, take == null ? "학교 전경" : take.title());
+    }
+
+    // 멀리 이동하면 클라이언트가 같은 선수의 엔티티를 새로 만든다. 생성 패킷이 도착한 뒤 시점을 다시 붙인다.
+    void tracked(Player target) {
+        if (!target.equals(screen.getSpectatorTarget())) return;
+        Bukkit.getScheduler().runTask(game.plugin, () -> {
+            if (game.broadcast.active(screen) && target.equals(screen.getSpectatorTarget())) detach();
+        });
+    }
+
+    private void detach() {
+        if (screen.getGameMode() == GameMode.SPECTATOR && screen.getSpectatorTarget() != null)
+            screen.setSpectatorTarget(null);
     }
 
     void close() {
         transition.close();
+        if (take != null) take.close();
+        if (!screen.isOnline()) return;
+        detach();
+        screen.sendActionBar(Component.empty());
     }
 }

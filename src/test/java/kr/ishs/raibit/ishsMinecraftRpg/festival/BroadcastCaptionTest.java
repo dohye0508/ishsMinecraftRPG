@@ -18,7 +18,7 @@ class BroadcastCaptionTest {
                 if (provider.getAsJsonObject().has("chars"))
                     for (var row : provider.getAsJsonObject().getAsJsonArray("chars")) glyphs.append(row.getAsString());
         }
-        String caption = BroadcastCaption.label(BroadcastCaption.name(allowed, "WIN", true) + " 100%  VS  ", true);
+        String caption = BroadcastCaption.strip(BroadcastCaption.name(allowed, "WIN", true) + " 100%  VS  ");
         for (char c : caption.toCharArray()) assertTrue(glyphs.indexOf(String.valueOf(c)) >= 0, "글꼴에 없는 글자: " + (int) c);
     }
 
