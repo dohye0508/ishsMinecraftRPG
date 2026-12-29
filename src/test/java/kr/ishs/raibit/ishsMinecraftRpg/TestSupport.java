@@ -37,6 +37,21 @@ public final class TestSupport {
         return Path.of("configs", "BetonQuest", "QuestPackages", "default").resolve(relative).toFile();
     }
 
+    /** BetonQuest 처럼 패키지 폴더의 yml 을 하나로 합친 것 (대화 파일 제외). 같은 이름이 두 파일에 있으면 실패한다 */
+    public static YamlConfiguration betonQuestPackage() {
+        YamlConfiguration merged = new YamlConfiguration();
+        File[] files = betonQuest(".").listFiles((dir, name) -> name.endsWith(".yml") && !name.equals("package.yml"));
+        for (File file : files) {
+            YamlConfiguration part = yaml(file.toPath());
+            for (String key : part.getKeys(true)) {
+                if (part.isConfigurationSection(key)) continue;
+                if (merged.contains(key)) throw new IllegalStateException(file.getName() + " 의 '" + key + "' 가 다른 파일에도 있습니다");
+                merged.set(key, part.get(key));
+            }
+        }
+        return merged;
+    }
+
     /** src/main/java 아래의 모든 .java 파일 */
     public static List<Path> javaSources() throws IOException {
         try (Stream<Path> walk = Files.walk(Path.of("src", "main", "java"))) {

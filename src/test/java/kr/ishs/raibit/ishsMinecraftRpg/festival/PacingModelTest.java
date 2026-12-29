@@ -4,15 +4,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import kr.ishs.raibit.ishsMinecraftRpg.TestSupport;
 
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
 /**
- * 경기 속도 목표를 지금의 yml 값으로 검사한다. 비용·공급 제한·시간을 바꿔 목표가 깨지면 이 테스트가 실패한다.
- * 목표: 첫 특수 아이템 3~7분(보통 팀) · 손발이 맞는 팀도 12분 전에는 거점 정복 불가 · 최초 전설 18~24분 · 30분 안에 거점을 정복할 수 있는 동아리가 넷 이상.
+ * 지금의 yml 값으로 모든 동아리가 특수 아이템과 전설을 만들 수 있는지, 시간 제한이 없는지 검사한다.
  */
 class PacingModelTest {
     static final Set<String> ITEMS = TestSupport.plugin("items.yml").getConfigurationSection("items").getKeys(false);
@@ -42,7 +40,7 @@ class PacingModelTest {
     }
 
     @Test
-    void bundledSettingsMeetEveryPacingTarget() {
+    void everyItemCanBeMade() {
         PacingModel.Report r = bundled();
         System.out.println(table(r));
         assertEquals(List.of(), PacingModel.problems(r), table(r));
@@ -50,39 +48,24 @@ class PacingModelTest {
         assertEquals(3, r.legendCoordinated().size(), "전설 셋을 모두 계산한다");
     }
 
-    private static List<String> problemsWith(java.util.function.Consumer<YamlConfiguration> change) {
+    @Test
+    void nothingWaitsForAClock() {
+        assertEquals(0, new FestivalSettings(TestSupport.plugin("festival.yml")).timeLimitMinutes, "끝나는 시각이 없다");
+        for (var o : SchoolQuests.parse(TestSupport.plugin("festival-quests.yml"), ITEMS, STATIONS)) {
+            assertEquals(0, o.limit().opensAtMinute(), o.id() + " 는 처음부터 열려 있다");
+            assertEquals(0, o.limit().teamCooldownSeconds(), o.id() + " 는 기다리지 않고 다시 받는다");
+        }
+    }
+
+    @Test
+    void waitingTimesStillWorkWhenAPlannerWritesThem() {
+        int free = bundled().conquestTypical().get("PLUTONIUM");
         YamlConfiguration q = TestSupport.plugin("festival-quests.yml");
-        change.accept(q);
-        return PacingModel.problems(model(q, TestSupport.plugin("festival.yml")).report());
-    }
-
-    @Test
-    void theOldCheapEconomyBreaksTheTargets() {
-        // Six club items for four raw iron, no limits anywhere.
-        List<String> old = problemsWith(q -> {
-            ConfigurationSection all = q.getConfigurationSection("quests");
-            for (String id : all.getKeys(false)) all.set(id + ".limit", null);
-            for (String id : List.of("win_can", "quasar_bucket", "tnt_rust", "plu_rocket", "logic_chip", "lottol_award"))
-                q.createSection("quests." + id + ".cost", Map.of("RAW_IRON", 4));
-        });
-        assertTrue(old.stream().anyMatch(l -> l.contains("거점 정복 가능")), old.toString());
-        assertTrue(old.stream().anyMatch(l -> l.contains("최초 완성")), old.toString());
-        assertTrue(old.stream().anyMatch(l -> l.contains("혼자 다른 거점을 모두")), "특수 아이템만으로도 다섯 거점을 쓸어 담는 경우를 잡는다: " + old);
-        assertTrue(old.stream().anyMatch(l -> l.contains("운이 가장 좋으면")), old.toString());
-    }
-
-    @Test
-    void eachLeverIsWatched() {
-        assertTrue(problemsWith(q -> q.set("quests.plu_rocket.limit.team-cooldown-seconds", 60))
-                .stream().anyMatch(l -> l.startsWith("PLUTONIUM 거점 정복")), "특수 아이템 대기 시간");
-        assertTrue(problemsWith(q -> q.set("quests.logic_chip.limit", null))
-                .stream().anyMatch(l -> l.startsWith("LOGIC 운이 가장 좋으면")), "대기 시간이 없을 때");
-        assertTrue(problemsWith(q -> q.set("quests.legend_park.limit.opens-at-minute", 5))
-                .stream().anyMatch(l -> l.startsWith("legend_park 최초 완성")), "전설 조합 시각");
-        assertTrue(problemsWith(q -> {
-            for (String id : List.of("tnt_rust", "tnt_duck"))
-                q.createSection("quests." + id + ".cost", Map.of("DIAMOND", 6));
-        }).stream().anyMatch(l -> l.startsWith("TNT 첫 특수 아이템")), "특수 아이템 재료");
+        for (String id : List.of("plu_rocket", "plu_craft")) q.createSection("quests." + id + ".limit", Map.of("team-cooldown-seconds", 150));
+        q.set("quests.legend_park.limit.opens-at-minute", 20);
+        PacingModel.Report r = model(q, TestSupport.plugin("festival.yml")).report();
+        assertTrue(r.conquestTypical().get("PLUTONIUM") > free, "대기 시간을 적으면 거점 정복이 늦어진다");
+        assertEquals(20 * 60, r.legendCoordinated().get("legend_park"));
     }
 
     @Test
@@ -144,6 +127,6 @@ class PacingModelTest {
         q.set("quests.legend_park", null);
         var r = model(q, TestSupport.plugin("festival.yml")).report();
         assertEquals(-1, r.legendCoordinated().get("legend_park"));
-        assertTrue(PacingModel.problems(r).stream().anyMatch(l -> l.startsWith("legend_park 최초 완성 없음")), PacingModel.problems(r).toString());
+        assertTrue(PacingModel.problems(r).stream().anyMatch(l -> l.startsWith("legend_park 전설을")), PacingModel.problems(r).toString());
     }
 }

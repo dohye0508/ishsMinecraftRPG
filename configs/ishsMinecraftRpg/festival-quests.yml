@@ -1,5 +1,5 @@
 # 학교 NPC 의뢰와 전설 조합. (기획: 특수 아이템 기획집, 전설 아이템 기획집)
-#   야생 재료 → 동아리 NPC → 동아리 특수 아이템        (동아리 전용. 경기가 시작되면 부원 모두에게 자동으로 배부)
+#   야생 재료 → 동아리 NPC → 동아리 특수 아이템        (동아리 전용. 부원 모두에게 자동으로 배부)
 #   야생 재료 → 이야기 속 인물들 → 전설 조각 둘 → 사서 → 전설 아이템        (모든 동아리)
 #
 # 의뢰 하나에 적는 것
@@ -9,6 +9,10 @@
 #   team      이 동아리만 받을 수 있습니다. 의뢰가 모두 한 동아리 것인 NPC는 다른 동아리와는 대화하지 않습니다.
 #   title     퀘스트 이름. team 과 title 이 둘 다 있으면 수락하지 않아도 그 동아리 모두의 /퀘스트에 나옵니다.
 #             title 이 없고 보상이 다른 의뢰의 재료면 중간 단계로 봅니다. /퀘스트에는 그 재료가 드는 의뢰 아래에 나옵니다.
+#   after     먼저 받아야 하는 의뢰의 ID. 그 의뢰를 수락한 사람만 이 의뢰를 할 수 있습니다. 예) 학생 서명은 김규원의 의뢰를 받은 뒤에
+#   objective 대화로 받는 의뢰의 BetonQuest 오브젝티브 ID (quest_*.yml). 적으면 받은 동안 화면 오른쪽에 이름과 지금 할 일이 나옵니다. (없어도 됨)
+#   전설 아이템 의뢰(아래의 전설 묶음 전체)는 창 없이 대화로만 진행합니다. 수락과 교환은 BetonQuest 의 quest_*.yml 이 하고,
+#             여기의 cost 는 /퀘스트 안내와 경기 속도 계산에 씁니다. cost 를 바꾸면 quest_*.yml 도 같이 고치세요.
 #   story     설명
 #   cost      재료 {ID: 개수}. 대문자는 일반 재료, 소문자는 items.yml 의 아이템 ID. 공짜로 주는 의뢰는 cost: {}
 #             이름만으로 가릴 수 없는 재료: WATER_BOTTLE 은 물병, FISH_BUCKET 은 아무 물고기나 든 양동이
@@ -19,23 +23,38 @@
 #   returns   보상과 함께 돌려주는 일반 아이템 {ID: 개수}. 예) 빈 양동이
 #
 # 의뢰마다 limit 으로 받는 횟수와 속도를 정합니다. (없으면 제한 없음, 0도 제한 없음)
-#   opens-at-minute        경기 시작 후 이 분이 지나야 완료할 수 있습니다. 그 전에는 "N분 뒤에 열립니다"라고 알려 줍니다.
-#   team-cooldown-seconds  같은 팀의 누군가 완료하면, 팀 전체가 이 시간(초) 동안 다시 완료할 수 없습니다. ("만드는 데 걸리는 시간")
+#   opens-at-minute        (지금은 쓰지 않음) 시작하고 이 분이 지나야 완료할 수 있습니다. 그 전에는 "N분 뒤에 열립니다"라고 알려 줍니다.
+#   team-cooldown-seconds  (지금은 쓰지 않음) 같은 팀의 누군가 완료하면, 팀 전체가 이 시간(초) 동안 다시 완료할 수 없습니다. ("만드는 데 걸리는 시간")
 #   per-team               한 경기에 한 팀이 완료할 수 있는 횟수
 #   per-player             한 경기에 한 사람이 완료할 수 있는 횟수
 #   per-match              한 경기에 모든 동아리를 통틀어 완료할 수 있는 횟수. 1 이면 먼저 얻은 사람만 가집니다.
 #   횟수와 대기 시간은 경기마다 따로 셉니다. /축제 초기화 나 /축제 시작 때 모두 0으로 돌아가고, 서버를 껐다 켜도 이어집니다.
 #
-# 수치를 바꾼 뒤에는 /축제 속도 로 예상 시간표를 확인하세요. 아래 pacing 의 가정으로 계산하고, 목표를 벗어나면 알려 줍니다.
-#   목표(코드에 고정): 첫 특수 아이템 3~7분(보통 팀) · 거점 정복 12분 이후 · 최초 전설 18~24분 (docs/기획팀_가이드.md 참고)
+# 수치를 바꾼 뒤에는 /축제 속도 로 예상 시간표를 확인하세요. 아래 pacing 의 가정으로 계산하고, 만들 수 없는 아이템이 있으면 알려 줍니다.
 
 # 학교 특수 자원 목록. 지금 기획에서는 쓰지 않아 비어 있습니다.
 #   아이템 ID를 적으면 그 아이템을 주는 학교 의뢰가 꼭 하나 있어야 하고(야생 재료만, limit.per-team 필수), /퀘스트에 받는 곳이 나옵니다.
 special-resources: []
 
 # 상인 NPC (npcs.yml 의 키). 이 NPC의 거래는 의뢰 창 대신 주민 상인 같은 거래 창으로 열립니다.
-#   일반 재료 한두 가지만 받을 수 있고 limit, returns, giver, secret 은 쓸 수 없습니다.
-merchants: [jo_hanbi, jeong_taeung, jeon_songhyeon]
+#   거래 창에는 재료 칸이 두 개뿐이라 일반 재료 한두 가지만 받을 수 있고, giver, after, secret 은 쓸 수 없습니다.
+#   재료가 셋 이상인 안욱현, 이도윤, 정도윤, 김일규 선생님은 [거래하기]를 누르면 상인 창 대신 재료를 한 번에 내는 창이 열립니다.
+#   limit 을 적은 거래는 받을 수 없는 동안 X 표시가 됩니다.
+merchants:
+  - jo_hanbi
+  - jeong_taeung
+  - jeon_songhyeon
+  - incheon_science_cat
+  - kim_gyeongmin
+  - lee_minhyeong
+  - baek_jihun
+  - kim_seungchan
+  - won_dagyeong
+  - bae_yun
+
+# 의뢰는 한 동아리 것이지만 다른 동아리와도 대화하는 NPC (npcs.yml 의 키). 거래 창은 그대로 그 동아리만 열 수 있습니다.
+#   김경민 선생님은 모두에게 스키마 문제를 냅니다. (BetonQuest 의 conversations/kim_gyeongmin.yml)
+open-npcs: [kim_gyeongmin]
 
 # lure: NPC에게 바로 재료를 건네는 대신, NPC를 다른 곳으로 유인하고 빈자리에서 보상을 가져오는 의뢰입니다. (지금은 쓰는 의뢰가 없습니다)
 #   쓰는 법과 예시는 docs/기획팀_가이드.md 의 "유인 장면 (lure)" 에 있습니다.
@@ -44,7 +63,7 @@ merchants: [jo_hanbi, jeong_taeung, jeon_songhyeon]
 quests:
   # ============================================================
   #  동아리 특수 아이템. 재료는 기획집 그대로이고, 거점 피해는 festival.yml 의 siege 에 있습니다.
-  #  재료가 싸서, 팀마다 아이템별 2분 30초 대기(team-cooldown-seconds)가 거점이 무너지는 속도를 정합니다.
+  #  시간 제한은 없습니다. 재료만 있으면 몇 번이든 받습니다.
   # ============================================================
   # ---- WIN ----
   win_blackhole:
@@ -53,7 +72,6 @@ quests:
     title: "세 명의 검정"
     story: "WIN의 어둠들에게서 블랙홀을 완성하세요. 조한비, 정태웅, 전송현에게 양털을 주고 조각을 하나씩 모아 조합대에 함께 넣으세요."
     cost: {hanbi_shard: 1, taeung_shard: 1, songhyeon_shard: 1}
-    limit: {team-cooldown-seconds: 150}
   hanbi_black:
     npc: jo_hanbi
     team: WIN
@@ -100,7 +118,6 @@ quests:
     story: "인곽 냥이가 배고파 보이는데, 생선을 어떻게 줘볼까요? 물고기가 든 양동이를 주면 깡통을 주고, 빈 양동이는 돌려줍니다."
     cost: {FISH_BUCKET: 1}
     returns: {BUCKET: 1}
-    limit: {team-cooldown-seconds: 150}
   # ---- PLUTONIUM ----
   plu_rocket:
     npc: an_ukhyeon
@@ -108,14 +125,12 @@ quests:
     title: "슈우...웅...털썩"
     story: "PLU 짱 '안욱현'을 도와 로켓?을 완성시키세요."
     cost: {GUNPOWDER: 1, FLINT: 1, IRON_INGOT: 1}
-    limit: {team-cooldown-seconds: 150}
   plu_craft:
     npc: lee_doyun
     team: PLUTONIUM
     title: "오늘도 공작을 해볼까?"
     story: "NPC '이도윤'에게 도구들을 제공하세요."
     cost: {STONE_HOE: 1, STONE_PICKAXE: 1, STONE_SWORD: 1, COAL: 1}
-    limit: {team-cooldown-seconds: 150}
   # ---- LOTTOL ----
   lottol_award:
     npc: kim_gyeongmin
@@ -123,14 +138,12 @@ quests:
     title: "은퇴해야겠다"
     story: "어떤 선생님의 은퇴를 도모하세요."
     cost: {IRON_SWORD: 1}
-    limit: {team-cooldown-seconds: 150}
   lottol_pipette:
     npc: lee_minhyeong
     team: LOTTOL
     title: "이거 잘 쓰는지 수행 볼 거예요"
     story: "!! LOTTOL 짱 '이민형'에게 도움을 요청하세요."
     cost: {COOKED_BEEF: 2, COOKED_PORKCHOP: 2}
-    limit: {team-cooldown-seconds: 150}
   # ---- QUASAR ----
   quasar_bucket:
     npc: baek_jihun
@@ -138,14 +151,12 @@ quests:
     title: "첨벙첨벙..."
     story: "QUASAR 짱 '백지훈'을 도와 빗물에 잠긴 천관실을 구하세요."
     cost: {WATER_BUCKET: 1}
-    limit: {team-cooldown-seconds: 150}
   quasar_lens:
     npc: jeong_doyun
     team: QUASAR
     title: "쓱싹쓱싹..."
     story: "QUASAR 부짱 '정도윤'을 도와 렌즈를 깨끗이 하세요."
     cost: {GLASS: 3, WATER_BOTTLE: 1, PAPER: 1}
-    limit: {team-cooldown-seconds: 150}
   # ---- TNT ----
   tnt_rust:
     npc: kim_seungchan
@@ -153,14 +164,12 @@ quests:
     title: "...이게 우리 학교의 30년 전통?"
     story: "녹물 성분 연구자 대표인 '김승찬'과 대화하세요."
     cost: {IRON_INGOT: 1, GLASS_BOTTLE: 1}
-    limit: {team-cooldown-seconds: 150}
   tnt_duck:
     npc: won_dagyeong
     team: TNT
     title: "나는 꿈을 꾸었죠"
     story: "그에게서 탈출하는 꿈을..."
     cost: {FEATHER: 3}
-    limit: {team-cooldown-seconds: 150}
   # ---- LOGIC ----
   logic_chip:
     npc: bae_yun
@@ -168,85 +177,95 @@ quests:
     title: "도박장을 열어버리지"
     story: "LOGIC 짱 '배윤'에게 칩의 재료를 주세요."
     cost: {IRON_NUGGET: 10}
-    limit: {team-cooldown-seconds: 150}
   logic_pi:
     npc: kim_ilgyu
     team: LOGIC
     title: "3.1415926535..."
     story: "맛있는 재료로 '김일규 선생님'을 설득해 보세요."
     cost: {SUGAR: 3, APPLE: 1, FURNACE: 1}
-    limit: {team-cooldown-seconds: 150}
 
   # ============================================================
-  #  전설 아이템. 조각은 누구나 몇 번이든 얻을 수 있고, 전설 아이템은 한 경기에 단 하나씩입니다. (per-match: 1)
+  #  전설 아이템. 조각은 누구나 몇 번이든 얻을 수 있고, 전설 아이템은 단 하나씩입니다. (per-match: 1)
   #  누군가 조합하는 순간 전체 채팅으로 알리고, 그 뒤로는 아무도 그 전설을 얻을 수 없습니다.
-  #  조합(사서)은 경기 20분부터 열립니다. 조각이 쉬워서, 이 시각이 없으면 몇 분 만에 거점이 하나씩 사라집니다.
+  #  시간 제한은 없습니다. 조각 둘이 모이면 바로 합칠 수 있습니다.
   # ============================================================
   # ---- 이창봉창봉 = 이창봉도 봉이다 + 이봉창도 창이다 ----
   legend_changbong:
     npc: festival_librarian
     story: "두 이야기를 사서에게 건네 전설의 창봉으로 합칩니다."
     cost: {changbong_club_piece: 1, bongchang_spear_piece: 1}
-    limit: {opens-at-minute: 20, per-match: 1}
+    limit: {per-match: 1}
   changbong_club_piece:
     npc: vice_principal
+    objective: ramen_quest
     title: "라면 유인 대작전!"
     story: "라면을 만들어 교감 선생님의 주의를 끌고, 아이템 조각을 얻으세요."
     cost: {tasty_ramen: 1}
     giver: ramen_student
   mystery_ramen_bag:
     npc: monkey
+    after: changbong_club_piece
     story: "사과를 주면 어디서 났는지 모를 라면 봉지를 준다."
     cost: {APPLE: 1}
   tasty_ramen:
     npc: ramen_student
+    after: changbong_club_piece
     story: "라면 봉지와 물 양동이만 있으면 라면은 내가 끓일게!"
     cost: {mystery_ramen_bag: 1, WATER_BUCKET: 1}
   bongchang_spear_piece:
     npc: kim_gyuwon
+    objective: bongchang_quest
     title: "독립운동가 이봉창의 의지를 이어 받아..."
     story: "학생회장 '김규원'을 도와 삼주체 회의를 무사히 마무리 하세요. 학생 1~5의 서명을 하나씩 받아 오면 됩니다."
     cost: {student_1_sign: 1, student_2_sign: 1, student_3_sign: 1, student_4_sign: 1, student_5_sign: 1}
   student_1_sign:
     npc: student_1
+    after: bongchang_spear_piece
     story: "삼주체 회의 안건에 서명해 줄게."
     cost: {}
   student_2_sign:
     npc: student_2
+    after: bongchang_spear_piece
     story: "삼주체 회의 안건에 서명해 줄게."
     cost: {}
   student_3_sign:
     npc: student_3
+    after: bongchang_spear_piece
     story: "삼주체 회의 안건에 서명해 줄게."
     cost: {}
   student_4_sign:
     npc: student_4
+    after: bongchang_spear_piece
     story: "삼주체 회의 안건에 서명해 줄게."
     cost: {}
   student_5_sign:
     npc: student_5
+    after: bongchang_spear_piece
     story: "삼주체 회의 안건에 서명해 줄게."
     cost: {}
-  # ---- 박영참도 = 왕사감의 호스 + 박영교의 연못물 ----
+  # ---- 박영참도 = 박영권의 호스 + 박영교의 연못 ----
   legend_park:
     npc: festival_librarian
-    story: "호스와 연못물, 두 조각을 사서에게 건네세요."
+    story: "호스와 연못, 두 조각을 사서에게 건네세요."
     cost: {hose_shard: 1, pond_shard: 1}
-    limit: {opens-at-minute: 20, per-match: 1}
+    limit: {per-match: 1}
   hose_shard:
     npc: park_yeonggwon
+    objective: hose_quest
     title: "아니 아침마다 계속 물을 뿌려..."
-    story: "왕사감은 왕이라 호스도 누가 가져다줘야 해. 그때 고장난 호스를 준다면 어떻게 될까?"
+    story: "왕사감 선생님의 물 호스를 망가뜨리세요."
     cost: {broken_hose: 1}
     giver: wet_student
   broken_hose:
     npc: wet_student
+    after: hose_shard
     story: "자갈이랑 흙을 호스에 넣으면... 고장난 호스 완성."
     cost: {GRAVEL: 1, DIRT: 1}
   pond_shard:
     npc: park_serin
+    objective: pond_quest
     title: "저 물을 떠오라고요?"
-    story: "박영교 선생님의 막강한 권력 앞에 굴복했어... 연못에 들어가 수질검사를 해야 해. 야생에서 유리병과 가죽 장화를 구해다 줘."
+    story: "TNT 짱 '박세린'이 연못물을 뜰 수 있도록 도와주세요. 물을 담을 유리병과 젖어도 되는 가죽 신발이 필요합니다."
     cost: {GLASS_BOTTLE: 1, LEATHER_BOOTS: 1}
   # ---- 지혜지혜이야~ = 안지혜이야 + 박지혜이야 (지혜의 샘 비밀을 알아낸 사람에게만 보임) ----
   legend_wisdom:
@@ -254,9 +273,10 @@ quests:
     story: "두 지혜의 기록을 지혜의 샘에서 한 권으로 엮으세요."
     cost: {ahn_wisdom: 1, park_wisdom: 1}
     secret: true
-    limit: {opens-at-minute: 20, per-match: 1}
+    limit: {per-match: 1}
   ahn_wisdom:
     npc: ahn_jihye
+    objective: ahn_quest
     title: "알앤이 연구용 사과가 사라졌어"
     story: "사과 도둑을 찾아 반성문을 제출하도록 하세요."
     cost: {junwoo_apology: 1, chaewon_apology: 1, yongeun_apology: 1}
@@ -264,21 +284,25 @@ quests:
     secret: true
   junwoo_apology:
     npc: lee_junwoo
+    after: ahn_wisdom
     story: "반성문을 쓸 종이를 주면... 쓸게요. 쓰면 되잖아요."
     cost: {PAPER: 1}
     secret: true
   chaewon_apology:
     npc: park_chaewon
+    after: ahn_wisdom
     story: "반성문을 쓸 종이를 주면... 쓸게요. 쓰면 되잖아요."
     cost: {PAPER: 1}
     secret: true
   yongeun_apology:
     npc: jo_yongeun
+    after: ahn_wisdom
     story: "반성문을 쓸 종이를 주면... 쓸게요. 쓰면 되잖아요."
     cost: {PAPER: 1}
     secret: true
   park_wisdom:
     npc: park_jihye
+    objective: photo_quest
     title: "이 삼각김밥은 누구시죠?"
     story: "역사 선생님의 과거를 파묘하세요."
     cost: {forbidden_photo: 1}
@@ -286,6 +310,7 @@ quests:
     secret: true
   forbidden_photo:
     npc: park_yunho
+    after: park_wisdom
     story: "다이아몬드 하나면 금단의 사진을 넘기지. 과외비보다 싸다."
     cost: {DIAMOND: 1}
     secret: true
@@ -295,8 +320,8 @@ quests:
   # ============================================================
   festival_tea:
     npc: principal
-    story: "자스민 꽃과 유리병을 가져오면 자스민 티를 우려 줍니다."
-    cost: {jasmine_flower: 1, GLASS_BOTTLE: 1}
+    story: "학교 찻집에 설탕과 유리병을 주고 신속 효과가 있는 차를 받으세요."
+    cost: {SUGAR: 2, GLASS_BOTTLE: 1}
   festival_barley:
     npc: principal
     story: "밀 씨앗과 유리병을 제출하고 재생 효과가 있는 보리차를 받으세요."
@@ -323,60 +348,20 @@ quests:
     cost: {RAW_GOLD: 2, APPLE: 2}
   festival_heart:
     npc: principal
-    story: "하트버튼에 불을 켤 레드스톤과 빨갛게 물들일 사과를 가져오세요."
+    story: "하트에 불을 켤 레드스톤과 빨갛게 물들일 사과를 가져오세요."
     cost: {REDSTONE: 6, APPLE: 1}
   festival_djmax:
     npc: principal
     story: "디맥기를 고칠 레드스톤과 구리 주괴를 가져오세요."
     cost: {REDSTONE: 4, COPPER_INGOT: 2}
-  festival_twix:
-    npc: principal
-    story: "트윅수를 만들 설탕과 밀 씨앗을 가져오세요."
-    cost: {SUGAR: 2, WHEAT_SEEDS: 2}
-  unknown_reagent:
-    npc: principal
-    story: "빈 병과 먹물을 가져오면 정체 모를 시약을 나눠 드립니다."
-    cost: {GLASS_BOTTLE: 1, INK_SAC: 2}
   wanil_staff:
     npc: principal
     story: "지팡이를 깎을 막대와 손잡이 가죽을 가져오세요."
     cost: {STICK: 4, LEATHER: 1}
-  dumbbell_2kg:
+  festival_twix:
     npc: principal
-    story: "아령을 만들 철 원석과 조약돌을 가져오세요."
-    cost: {RAW_IRON: 3, COBBLESTONE: 8}
-  demerit_card:
-    npc: principal
-    story: "벌점카드를 찍어 낼 종이와 석탄을 가져오세요."
-    cost: {PAPER: 4, COAL: 3}
-  jasmine_flower:
-    npc: principal
-    story: "설탕을 가져오면 자스민 꽃 한 송이를 드립니다."
-    cost: {SUGAR: 2}
-  schema:
-    npc: principal
-    story: "머릿속을 정리할 종이와 청금석을 가져오세요."
-    cost: {PAPER: 5, LAPIS_LAZULI: 5}
-  jjangdol:
-    npc: principal
-    story: "조약돌 중에서 짱을 골라 드립니다."
-    cost: {COBBLESTONE: 8}
-  jjangdol_processed:
-    npc: principal
-    story: "짱@돌과 갈아 낼 조약돌, 석탄을 가져오세요."
-    cost: {jjangdol: 1, COBBLESTONE: 8, COAL: 2}
-  vending_drink:
-    npc: principal
-    story: "자판기에 넣을 구리와 설탕을 가져오세요."
-    cost: {COPPER_INGOT: 3, SUGAR: 1}
-  ai_glasses:
-    npc: principal
-    story: "렌즈와 회로를 만들 유리, 레드스톤, 다이아몬드를 가져오세요."
-    cost: {GLASS: 4, REDSTONE: 8, DIAMOND: 1}
-  heongwon_empathy:
-    npc: principal
-    story: "사연을 적을 종이와 따뜻한 레드스톤을 가져오세요."
-    cost: {PAPER: 2, REDSTONE: 3}
+    story: "트윅수를 만들 설탕과 밀 씨앗을 가져오세요."
+    cost: {SUGAR: 2, WHEAT_SEEDS: 2}
 
 # ============================================================
 #  경기 속도 계산의 가정 (/축제 속도 와 자동 검사에서 씀. 게임 진행에는 영향 없음)

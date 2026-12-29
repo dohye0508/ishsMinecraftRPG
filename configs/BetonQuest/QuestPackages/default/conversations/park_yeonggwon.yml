@@ -1,31 +1,37 @@
 conversations:
   park_yeonggwon:
     quester: "왕사감 박영권"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # 의뢰 "아니 아침마다 계속 물을 뿌려..." 의 대사. 조건과 보상은 quest_hose.yml 에 있습니다.
+    # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
+    first: no_room,has_hose,waiting,after,start
     NPC_options:
-      trade:
-        text: "&6[왕사감 박영권]&f 어라? 호스가 왜 이러지... 뭐 들고 온 거 있나?"
-        conditions: met_park_yeonggwon
-        pointers: festival_open
       start:
-        text: "&6[왕사감 박영권]&f 자 40분!!! 10초 센다, 10!!… 9!!… 8!!…"
-        pointers: festival_ask,hose_touch,end_ok
-      hose_warning:
-        text: "&6[왕사감 박영권]&f 자 여러분들 건들면 에 여러분들에게 물을 예 여러분들 뿌립니다"
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        text: "&6[왕사감 박영권]&f 아침마다 물을 뿌려야 정신이 번쩍 들지! 이 호스는 내 자랑이다."
+        pointers: end_ok
+      waiting:
+        text: "&6[왕사감 박영권]&f 왜 내 호스를 그렇게 쳐다보나? 내일 아침에도 시원하게 뿌려 줄 테니 걱정 말게."
+        conditions: hose_on
+        pointers: end_ok
+      has_hose:
+        text: "&6[왕사감 박영권]&f 음? 자네 손에 든 그건 뭔가. 호스 아닌가?"
+        conditions: hose_on,hose_has_broken
+        pointers: give_hose,end_ok
+      no_room:
+        text: "&6[왕사감 박영권]&f 호스를 들고 왔구먼. 그런데 가방이 꽉 찼군. 바꿔 줄 것이 있으니 한 칸 비우고 오게."
+        conditions: hose_on,hose_has_broken,!has_room
+        pointers: end_ok
+      swapped:
+        text: "&6[왕사감 박영권]&f 오, 새 호스인가? 그럼 쓰던 건 자네가 가져가게. ...어라? 왜 물이 안 나오지? 이게 왜 이러지?!"
+        pointers: end_ok
+      after:
+        text: "&6[왕사감 박영권]&f 거참 이상하군. 새 호스인데 왜 자갈이 나오지... 다시 사야 하나."
+        conditions: hose_helped
+        pointers: end_ok
     player_options:
-      festival_open:
-        text: "[의뢰 보기]"
-        actions: festival_park_yeonggwon
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_park_yeonggwon,festival_park_yeonggwon
-      hose_touch:
-        text: "[호스를 건드려 본다]"
-        pointers: hose_warning
+      give_hose:
+        text: "[고장난 호스를 새것인 척 건넨다]"
+        conditions: hose_has_broken,has_room
+        actions: hose_give_broken
+        pointers: swapped
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

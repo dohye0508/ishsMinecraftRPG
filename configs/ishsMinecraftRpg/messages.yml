@@ -165,29 +165,22 @@ npc:
 
 
 # ---- 사이드바 (화면 오른쪽 정보창) ----
-# 한 줄이 목록 하나이고, 위에서부터 차례로 표시됩니다. (최대 15줄까지 보입니다)
-# 빈 줄은 " " (공백 한 칸) 으로 적습니다.
-# 쓸 수 있는 자리:
-#   {player} {level} {club}
-#   {exp} {exp-required} {exp-percent} {exp-bar}      경험치 (숫자, 퍼센트, 막대)
-#   {str} {dex} {int} {hp} {wis}                      스탯 (기본 화면에서는 /stat 으로 보므로 쓰지 않음)
-# 동아리 랭킹은 여기가 아니라 월드 랭킹판(ranking.yml)에 표시합니다.
+# 맨 위 가운데에 동아리 이름, 그 아래에 진행 중인 퀘스트만 나옵니다.
+# 레벨과 스탯은 /stat, 동아리 랭킹은 월드 랭킹판(ranking.yml)에서 봅니다.
 scoreboard:
-  title: "&6&lISHS RPG"
-  lines:
-    - "&e{player} &7Lv.{level}"
-    - "&8━━━━━━━━━━━━━━"
-    - "&f소속 &8» &e{club}"
-    - " "
-    - "&aEXP &7{exp-percent}%"
-    - "{exp-bar}"
-  club-none: "&7없음"                     # 동아리가 없을 때 {club}
-  # 막대 그래프 모양 ({exp-bar})
-  bar-length: "10"                         # 칸 수
-  bar-char-filled: "▰"                     # 채워진 칸 모양
-  bar-char-empty: "▱"                      # 빈 칸 모양
-  bar-exp-color: "&a"                      # 경험치 막대 색
-  bar-empty-color: "&8"                    # 빈 칸 색
+  title: "&l{club}"                        # 맨 위 가운데. 색은 동아리마다 정해져 있습니다.
+  title-none: "&7동아리 없음"               # 동아리가 없을 때
+  club-none: "&7없음"                      # /스탯조정 에서 동아리가 없을 때
+  # 퀘스트마다 두 줄(이름과 지금 할 일)입니다.
+  # 15줄이 넘으면 NPC에게 받은 퀘스트부터 보여 주고 나머지는 quest-more 한 줄로 줄입니다.
+  quest-none: "&7받은 퀘스트가 없습니다"
+  quest-name: "&e{name}{wait}"             # {name} 퀘스트 이름(동아리 퀘스트는 아이템 이름), {wait} 아래 quest-wait
+  quest-wait: " &7({time} 뒤)"              # 우리 팀이 방금 받아서 기다려야 할 때만
+  quest-gather: "&7▸ &f{items} 모으기"      # 재료가 모자랄 때
+  quest-visit: "&7▸ &a{npc}에게 가기"       # 가진 재료로 갈 수 있는 NPC가 있을 때
+  quest-visit-many: "&7▸ &a{npc} 외 {count}명에게 가기"
+  quest-craft: "&7▸ &a조합대에서 만들기"
+  quest-more: "&7외 {count}개 · /퀘스트"
 
 
 # ---- 플레이어 수치 수동 조절 (/스탯조정, 관리자 전용) ----

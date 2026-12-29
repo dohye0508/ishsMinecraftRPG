@@ -1,25 +1,58 @@
 conversations:
   wet_student:
     quester: "축축한 학생"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # 의뢰 "아니 아침마다 계속 물을 뿌려..." 의 대사. 조건과 보상은 quest_hose.yml 에 있습니다.
+    # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
+    first: has_hose,no_room,can_fix,need_gravel,need_dirt,need_both,again,start
     NPC_options:
-      trade:
-        text: "&f[축축한 학생]&f 아직도 축축해. 자갈이랑 흙 있어?"
-        conditions: met_wet_student
-        pointers: festival_open
+      # ---- 의뢰를 받기 전 ----
       start:
-        text: "&f[축축한 학생]&f 으으 빨리 나가자!! 뭐야..? 저기 맨날 호스로 물주고있어.. 자갈이랑 흙을 가져오면 호스를 막아 놓을게."
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        text: "&f[축축한 학생]&f 아니, 아침마다 계속 물을 뿌려... 교복이 마를 날이 없어. 왕사감 선생님 호스 좀 어떻게 해 줄 수 없을까?"
+        pointers: accept,end_ok
+      again:
+        text: "&f[축축한 학생]&f 호스가 고장 나니까 살 것 같았는데, 새 호스를 사 오셨대... 한 번만 더 도와줄래?"
+        conditions: hose_helped
+        pointers: accept,end_ok
+      accepted:
+        text: "&f[축축한 학생]&f 정말? 야생에서 자갈 하나랑 흙 하나만 가져와. 그걸 호스에 쑤셔 넣으면... 흐흐, 고장난 호스 완성이야."
+        pointers: give_dirt,end_ok
+      # ---- 의뢰를 받은 뒤 ----
+      need_both:
+        text: "&f[축축한 학생]&f 에취! 아직도 축축해. 자갈이랑 흙, 하나씩만 구해다 줘."
+        conditions: hose_on
+        pointers: end_ok
+      need_gravel:
+        text: "&f[축축한 학생]&f 흙은 있네! 이제 자갈 하나만 더 있으면 돼."
+        conditions: hose_on,hose_has_dirt
+        pointers: end_ok
+      need_dirt:
+        text: "&f[축축한 학생]&f 자갈은 있네! 이제 흙 하나만 더 있으면 돼."
+        conditions: hose_on,hose_has_gravel
+        pointers: end_ok
+      can_fix:
+        text: "&f[축축한 학생]&f 자갈에 흙까지! 좋아, 선생님 오시기 전에 얼른 넣자."
+        conditions: hose_on,hose_has_gravel,hose_has_dirt
+        pointers: give_dirt,end_ok
+      no_room:
+        text: "&f[축축한 학생]&f 자갈이랑 흙은 있는데 호스를 넣을 자리가 없네. 가방 한 칸만 비워 줘."
+        conditions: hose_on,hose_has_gravel,hose_has_dirt,!has_room
+        pointers: end_ok
+      fixed:
+        text: "&f[축축한 학생]&f (쑤셔 넣는 소리) 됐다! 이제 이걸 왕사감 박영권 선생님께 슬쩍 건네. 진짜 호스랑 바꿔치기하는 거야!"
+        pointers: end_ok
+      has_hose:
+        text: "&f[축축한 학생]&f 그 고장난 호스, 왕사감 박영권 선생님께 가져다드려. 바로 저기 정원에 계셔. 들키지 말고!"
+        conditions: hose_on,hose_has_broken
+        pointers: end_ok
     player_options:
-      festival_open:
-        text: "[의뢰 보기]"
-        actions: festival_wet_student
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_wet_student,festival_wet_student
+      accept:
+        text: "[도와주겠다고 한다]"
+        actions: hose_accept
+        pointers: accepted
+      give_dirt:
+        text: "[자갈과 흙을 건넨다]"
+        conditions: hose_has_gravel,hose_has_dirt,has_room
+        actions: hose_give_dirt
+        pointers: fixed
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

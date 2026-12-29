@@ -1,11 +1,13 @@
 package kr.ishs.raibit.ishsMinecraftRpg.item;
 
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -34,7 +36,8 @@ public class CustomItemListener implements Listener {
 
         Player player = event.getPlayer();
         if (player.getGameMode() == org.bukkit.GameMode.SPECTATOR || !IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).getAuthManager().isAuthenticated(player)) return;
-        ItemStack item = player.getInventory().getItemInMainHand();
+        // What was held when they clicked: a quest may put its reward in the empty hand during this same event.
+        ItemStack item = event.getItem();
         String id = CustomItems.getId(item);
         if (id == null) return;
 
@@ -77,13 +80,26 @@ public class CustomItemListener implements Listener {
         }
     }
 
+    /** 꽃처럼 놓을 수 있는 재질의 커스텀 아이템이 블록으로 바뀌어 사라지지 않게 한다 */
+    @EventHandler(ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        if (CustomItems.getId(event.getItemInHand()) != null) event.setCancelled(true);
+    }
+
+    /** 맞을 때 원래 생기는 밀려남이 끝난 다음에 민다. 바로 밀면 그 밀려남이 덮어쓴다 */
+    private static void afterHit(LivingEntity target, Runnable push) {
+        Bukkit.getScheduler().runTask(IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class), () -> {
+            if (target.isValid() && !target.isDead()) push.run();
+        });
+    }
+
     /** 효과 한 건을 실행한다. target 은 HIT 일 때만 있다. */
     @SuppressWarnings("deprecation")
     private void run(ItemEffect effect, Player user, LivingEntity target) {
         for (ItemEffect.Action action : effect.actions) {
             switch (action.type) {
                 case HEAL:
-                    user.setHealth(Math.min(user.getHealth() + action.amount, user.getMaxHealth()));
+                    IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).getStatManager().heal(user, action.amount);
                     break;
                 case POTION: {
                     LivingEntity receiver = action.onTarget ? target : user;
@@ -97,14 +113,13 @@ public class CustomItemListener implements Listener {
                     Vector push = target.getLocation().toVector().subtract(user.getLocation().toVector());
                     if (push.lengthSquared() == 0) break; // 같은 위치면 방향을 정할 수 없다
                     push.normalize().setY(action.lift);
-                    target.setVelocity(target.getVelocity().add(push.multiply(action.strength)));
+                    push.multiply(action.strength);
+                    afterHit(target, () -> target.setVelocity(target.getVelocity().add(push)));
                     break;
                 }
                 case LAUNCH: {
                     if (target == null) break;
-                    Vector launch = target.getVelocity();
-                    launch.setY(action.height);
-                    target.setVelocity(launch);
+                    afterHit(target, () -> target.setVelocity(target.getVelocity().setY(action.height)));
                     break;
                 }
                 default:
