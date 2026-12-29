@@ -245,7 +245,7 @@ public final class FestivalRules implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void broadcastTrack(PlayerTrackEntityEvent e) {
         if (game.broadcast.active(e.getPlayer()) && e.getEntity() instanceof Player target)
-            game.broadcast.tracked(e.getPlayer(), target);
+            game.broadcast.tracked(target);
     }
 
     @EventHandler

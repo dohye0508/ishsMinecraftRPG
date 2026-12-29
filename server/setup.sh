@@ -105,6 +105,7 @@ copy_default() { # $1 server/defaults 의 파일, $2 서버 폴더 안의 위치
   mkdir -p "$(dirname "$RUN/$2")"; cp "$HERE/defaults/$1" "$RUN/$2"; say "$2 기본값 넣음"
 }
 copy_default paper-global.yml config/paper-global.yml
+copy_default spigot.yml spigot.yml
 copy_default viaversion.yml plugins/ViaVersion/config.yml
 
 # ---------- 6. server.properties / eula ----------

@@ -46,7 +46,7 @@ commands:
     description: 자기 동아리의 살아 있는 거점으로 귀환합니다.
   중계:
     description: 축제 참가자의 시점으로 경기를 중계합니다.
-    usage: /중계 자동 | /중계 보조 | /중계 고정 <닉네임> | /중계 종료
+    usage: /중계 자동 | /중계 고정 <닉네임> | /중계 종료
     permission: ishsrpg.festival.broadcast
   축제:
     description: 곰솔제 경기 상태 및 운영

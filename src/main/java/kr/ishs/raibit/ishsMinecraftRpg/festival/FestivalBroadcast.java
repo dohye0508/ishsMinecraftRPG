@@ -3,7 +3,6 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 
-import net.kyori.adventure.text.Component;
 import org.bukkit.*;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -11,31 +10,31 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
-/** 두 관전 계정이 공유하는 중계 진행과 복귀 처리. */
+/** 에융실 중계의 시작과 종료, 장면 선택을 맡는다. */
 public final class FestivalBroadcast implements CommandExecutor {
     public static final String PERMISSION = "ishsrpg.festival.broadcast";
     private final FestivalGame game;
     private final NamespacedKey returnToSchool;
-    private BroadcastView main;
-    private BroadcastView aux;
+    private BroadcastView view;
     private BroadcastDirector director;
     private boolean dirty;
-    private UUID pair;
-    private boolean paired;
 
     FestivalBroadcast(FestivalGame game) {
         this.game = game;
         returnToSchool = new NamespacedKey(game.plugin, "broadcast_return");
+        Bukkit.getMessenger().registerOutgoingPluginChannel(game.plugin, BroadcastStage.CHANNEL);
     }
 
     public boolean active(Player player) {
-        return main != null && (main.screen == player || aux != null && aux.screen == player);
+        return view != null && view.screen == player;
     }
 
     boolean running() {
-        return main != null;
+        return view != null;
     }
 
     // 탈락한 참가자도 이번 경기의 소속이 남아 있다.
@@ -54,23 +53,16 @@ public final class FestivalBroadcast implements CommandExecutor {
             return true;
         }
         if (args.length == 1 && args[0].equals("종료")) {
-            if (!active(p)) p.sendMessage("중계 중이 아닙니다.");
-            else if (main.screen == p) stop();
-            else closeAux(true);
+            if (active(p)) stop();
+            else p.sendMessage("중계 중이 아닙니다.");
             return true;
         }
         if (!eligible(game.match, p.getUniqueId(), FestivalGame.club(p))) {
             p.sendMessage("경기에 참가하지 않은 무소속 계정으로 중계하세요.");
             return true;
         }
-        boolean secondary = args.length == 1 && args[0].equals("보조");
-        if (secondary && (main == null || main.screen == p)) {
-            p.sendMessage("먼저 다른 중계 계정에서 /중계 자동을 실행하세요.");
-            return true;
-        }
-        BroadcastView view = secondary ? aux : main;
         if (view != null && view.screen != p) {
-            p.sendMessage("다른 계정에서 사용 중인 중계 화면입니다.");
+            p.sendMessage("다른 계정에서 중계하고 있습니다.");
             return true;
         }
         Player target = null;
@@ -80,67 +72,68 @@ public final class FestivalBroadcast implements CommandExecutor {
                 p.sendMessage("현재 관전할 수 있는 참가자의 닉네임을 입력하세요.");
                 return true;
             }
-        } else if (!secondary && (args.length != 1 || !args[0].equals("자동"))) {
-            p.sendMessage("/중계 자동 · /중계 보조 · /중계 고정 <닉네임> · /중계 종료");
+        } else if (args.length != 1 || !args[0].equals("자동")) {
+            p.sendMessage("/중계 자동 · /중계 고정 <닉네임> · /중계 종료");
             return true;
         }
 
-        if (view == null) {
-            if (p.isDead() || p.isInsideVehicle()) {
-                p.sendMessage("부활하거나 탈것에서 내린 뒤 중계하세요.");
-                return true;
-            }
-            GameMode previous = p.getGameMode();
-            p.setGameMode(GameMode.SPECTATOR);
-            if (p.getGameMode() != GameMode.SPECTATOR) {
-                p.sendMessage("관전 모드로 전환할 수 없습니다.");
-                return true;
-            }
-            view = new BroadcastView(game, p, previous);
-            if (secondary) aux = view;
-            else {
-                main = view;
-                director = new BroadcastDirector();
-            }
-            p.getPersistentDataContainer().set(returnToSchool, PersistentDataType.BOOLEAN, true);
-            game.cancelRecall(p);
-            p.closeInventory();
-        }
-        if (!secondary) director.pin(target == null ? null : target.getUniqueId());
+        if (view == null && !open(p)) return true;
+        director.pin(target == null ? null : target.getUniqueId());
         tick();
         return true;
     }
 
+    private boolean open(Player p) {
+        if (p.isDead() || p.isInsideVehicle()) {
+            p.sendMessage("부활하거나 탈것에서 내린 뒤 중계하세요.");
+            return false;
+        }
+        GameMode previous = p.getGameMode();
+        p.setGameMode(GameMode.SPECTATOR);
+        if (p.getGameMode() != GameMode.SPECTATOR) {
+            p.sendMessage("관전 모드로 전환할 수 없습니다.");
+            return false;
+        }
+        p.getPersistentDataContainer().set(returnToSchool, PersistentDataType.BOOLEAN, true);
+        game.cancelRecall(p);
+        p.closeInventory();
+        boolean modded = p.getListeningPluginChannels().contains(BroadcastStage.CHANNEL);
+        if (modded && !BroadcastStage.tracksFarEnough(game.settings())) {
+            p.sendMessage("spigot.yml의 entity-tracking-range를 모두 512로 바꾸고 서버를 다시 시작하면 두 곳을 함께 중계합니다.");
+            modded = false;
+        }
+        view = modded ? new BroadcastStage(game, p, previous) : new BroadcastSolo(game, p, previous);
+        director = new BroadcastDirector();
+        return true;
+    }
+
     void fight(UUID attacker, UUID victim) {
-        if (main == null || director.fixed()) return;
+        if (view == null || director.fixed()) return;
         director.fight(attacker, victim, System.currentTimeMillis());
         dirty = true;
     }
 
     void strike(UUID attacker, String base) {
-        if (main == null || director.fixed()) return;
+        if (view == null || director.fixed()) return;
         director.strike(attacker, base, game.match.hp(base) == 0, System.currentTimeMillis());
         dirty = true;
     }
 
     void teleporting(Player player, Location from, Location to) {
-        main.teleporting(player, from, to);
-        if (aux != null) aux.teleporting(player, from, to);
+        view.teleporting(player, from, to);
     }
 
-    void tracked(Player viewer, Player target) {
-        (main.screen == viewer ? main : aux).tracked(target);
+    void tracked(Player target) {
+        view.tracked(target);
     }
 
     void unavailable(Player p) {
-        if (main == null) return;
-        if (main.screen == p) {
-            closeAux(true);
-            main.close();
-            main = null;
+        if (view == null) return;
+        if (view.screen == p) {
+            view.close();
+            view = null;
             director = null;
-        } else if (aux != null && aux.screen == p) closeAux(false);
-        else if (game.match.playing(p.getUniqueId())) {
+        } else if (game.match.playing(p.getUniqueId())) {
             director.unavailable(p.getUniqueId(), System.currentTimeMillis());
             dirty = true;
         }
@@ -148,81 +141,37 @@ public final class FestivalBroadcast implements CommandExecutor {
 
     public void tick() {
         dirty = false;
-        if (main == null) return;
-        if (!main.valid()) {
+        if (view == null) return;
+        if (!view.valid()) {
             stop();
             return;
         }
-        if (aux != null && !aux.valid()) closeAux(true);
         long now = System.currentTimeMillis();
-        BroadcastDirector.Shot first;
-        BroadcastDirector.Shot second = null;
-        boolean pov = false;
         if (game.match.phase() == FestivalMatch.Phase.FINISHED) {
-            first = new BroadcastDirector.Shot(null, null, game.match.winners().getFirst());
-        } else {
-            var players = Bukkit.getOnlinePlayers().stream().filter(this::live)
-                    .filter(p -> main.screen.canSee(p) && (aux == null || aux.screen.canSee(p)))
-                    .map(Player::getUniqueId).toList();
-            first = director.choose(players, now, aux != null);
-            second = director.second();
-            pov = director.firstPerson(now);
+            view.show(director, new BroadcastDirector.Shot(null, null, game.match.winners().getFirst()), null, false, now);
+            return;
         }
-        if (second == null || !main.showing(first) || !aux.showing(second)) pair = null;
-        paired = false;
-
-        String left = main.update(first, pov, director, now);
-        boolean packed = game.plugin.itemPacks().loaded(main.screen);
-        Component caption = BroadcastCaption.render(left, packed);
-        if (aux != null) {
-            String right = aux.update(second == null ? first : second, second == null && pov, director, now);
-            Component other = BroadcastCaption.render(right, game.plugin.itemPacks().loaded(aux.screen));
-            // 두 계정의 시점이 모두 붙은 뒤에만 해당 장면의 프레임을 합성한다.
-            if (second != null && main.ready() && aux.ready()) {
-                if (pair == null) pair = UUID.randomUUID();
-                paired = true;
-                caption = caption.insertion("ishsrpg:left:" + pair + ":" + BroadcastCaption.label(right, packed));
-                other = other.insertion("ishsrpg:right:" + pair);
-            } else pair = null;
-            aux.caption(other);
-        }
-        main.caption(caption);
+        List<Player> live = new ArrayList<>(Bukkit.getOnlinePlayers());
+        live.removeIf(p -> !live(p) || !view.screen.canSee(p));
+        var first = director.choose(view.cast(live, director).stream().map(Player::getUniqueId).toList(), now, view::together);
+        view.show(director, first, director.second(), director.firstPerson(now), now);
     }
 
     public void frame() {
         // 같은 틱의 여러 타격을 모아서 한 번만 선택한다.
         if (dirty) tick();
-        if (main == null) return;
-        boolean split = aux != null && director.second() != null && game.match.running();
-        main.frame(split);
-        if (aux != null) aux.frame(split);
-        if (split && paired != (main.ready() && aux.ready())) dirty = true;
-    }
-
-    private void closeAux(boolean sendHome) {
-        if (aux == null) return;
-        BroadcastView old = aux;
-        aux = null;
-        pair = null;
-        paired = false;
-        dirty = true;
-        close(old, sendHome);
-    }
-
-    private void close(BroadcastView view, boolean sendHome) {
-        view.close();
-        Player p = view.screen;
-        if (sendHome && p.isOnline() && !p.isDead())
-            restore(p, p.hasPermission(PERMISSION) ? view.previous : MapConfig.authGameModeAfter);
+        if (view != null) view.frame(director, System.currentTimeMillis());
     }
 
     public void stop() {
-        if (main == null) return;
-        closeAux(true);
-        BroadcastView old = main;
-        main = null;
+        if (view == null) return;
+        BroadcastView old = view;
+        view = null;
         director = null;
-        close(old, true);
+        old.close();
+        Player p = old.screen;
+        if (p.isOnline() && !p.isDead())
+            restore(p, p.hasPermission(PERMISSION) ? old.previous : MapConfig.authGameModeAfter);
     }
 
     void afterAuth(Player p) {

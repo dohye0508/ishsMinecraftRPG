@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.title.Title;
-import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -33,7 +32,7 @@ final class BroadcastTransition {
     }
 
     void begin(Location to, String scene) {
-        if (destination == null && sent(to)) return;
+        if (destination == null && BroadcastView.sent(viewer, to)) return;
         destination = to.clone();
         age = sentTicks = 0;
         viewer.sendEquipmentChange(viewer, EquipmentSlot.HEAD, cover);
@@ -43,16 +42,6 @@ final class BroadcastTransition {
                 Title.Times.times(Duration.ZERO, Duration.ofMillis(850), Duration.ofMillis(350))));
     }
 
-    private boolean sent(Location to) {
-        if (viewer.getWorld() != to.getWorld()) return false;
-        int x = to.getBlockX() >> 4;
-        int z = to.getBlockZ() >> 4;
-        for (int dx = -1; dx <= 1; dx++)
-            for (int dz = -1; dz <= 1; dz++)
-                if (!viewer.isChunkSent(Chunk.getChunkKey(x + dx, z + dz))) return false;
-        return true;
-    }
-
     boolean covering() {
         return destination != null;
     }
@@ -60,7 +49,7 @@ final class BroadcastTransition {
     void frame() {
         if (destination == null) return;
         // 전송 뒤에도 클라이언트가 주변 청크를 그릴 시간을 준다. 이동 실패 시에도 3초 안에 해제한다.
-        sentTicks = sent(destination) ? sentTicks + 1 : 0;
+        sentTicks = BroadcastView.sent(viewer, destination) ? sentTicks + 1 : 0;
         if (++age >= 60 || (age >= 20 && sentTicks >= 10)) close();
     }
 

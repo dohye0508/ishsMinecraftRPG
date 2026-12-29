@@ -9,10 +9,12 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 
 class BroadcastDirectorTest {
     private final UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
     private final List<UUID> live = List.of(a, b, c);
+    private static final BiPredicate<BroadcastDirector.Shot, BroadcastDirector.Shot> BOTH = (first, other) -> true;
     private final BroadcastDirector director = new BroadcastDirector();
 
     @Test
@@ -85,16 +87,16 @@ class BroadcastDirectorTest {
         UUID d = UUID.randomUUID();
         var four = List.of(a, b, c, d);
         director.fight(a, b, 100);
-        var first = director.choose(four, 100, true);
+        var first = director.choose(four, 100, BOTH);
         director.fight(b, a, 200);
         director.fight(a, c, 210);
-        assertEquals(first, director.choose(four, 220, true));
+        assertEquals(first, director.choose(four, 220, BOTH));
         assertNull(director.second());
         director.fight(c, d, 250);
-        assertEquals(first, director.choose(four, 300, true));
+        assertEquals(first, director.choose(four, 300, BOTH));
         assertEquals(new BroadcastDirector.Shot(c, d, null), director.second());
         director.fight(d, c, 5_000);
-        assertEquals(new BroadcastDirector.Shot(c, d, null), director.choose(four, 5_300, true));
+        assertEquals(new BroadcastDirector.Shot(c, d, null), director.choose(four, 5_300, BOTH));
         assertNull(director.second());
     }
 
@@ -102,28 +104,28 @@ class BroadcastDirectorTest {
     void twoBasesCanSplitButRepeatedAttacksOnOneBaseCannot() {
         director.strike(a, "WIN", false, 0);
         director.strike(b, "WIN", false, 20);
-        director.choose(live, 20, true);
+        director.choose(live, 20, BOTH);
         assertNull(director.second());
         director.strike(c, "LOGIC", false, 30);
-        assertEquals("WIN", director.choose(live, 30, true).base());
+        assertEquals("WIN", director.choose(live, 30, BOTH).base());
         assertEquals("LOGIC", director.second().base());
         director.strike(c, "LOGIC", true, 40);
-        assertEquals("LOGIC", director.choose(live, 40, false).base());
+        assertEquals("LOGIC", director.choose(live, 40).base());
         assertNull(director.second());
     }
 
     @Test
     void siegeAndFightSplitUntilPinOrDisconnect() {
         director.fight(a, b, 0);
-        var duel = director.choose(live, 0, true);
+        var duel = director.choose(live, 0, BOTH);
         director.strike(c, "WIN", false, 300);
-        assertEquals(duel, director.choose(live, 300, true));
+        assertEquals(duel, director.choose(live, 300, BOTH));
         assertEquals("WIN", director.second().base());
-        assertEquals("WIN", director.choose(List.of(a, c), 400, true).base());
+        assertEquals("WIN", director.choose(List.of(a, c), 400, BOTH).base());
         assertNull(director.second());
         director.pin(a);
         director.fight(a, b, 500);
-        assertEquals(BroadcastDirector.Shot.solo(a), director.choose(live, 600, true));
+        assertEquals(BroadcastDirector.Shot.solo(a), director.choose(live, 600, BOTH));
         assertNull(director.second());
     }
 

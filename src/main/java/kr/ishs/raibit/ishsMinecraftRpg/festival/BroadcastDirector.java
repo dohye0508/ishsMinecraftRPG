@@ -1,6 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
 import java.util.*;
+import java.util.function.BiPredicate;
 
 /** 같은 교전의 반격과 같은 거점의 연속 타격은 각각 한 장면으로 묶는다. */
 final class BroadcastDirector {
@@ -72,11 +73,17 @@ final class BroadcastDirector {
         if (current != null && player.equals(current.player)) current = null;
     }
 
-    Shot choose(List<UUID> live, long now) {
-        return choose(live, now, false);
+    /** 지금 다루고 있는 사건에 나오는 참가자인지 확인한다. */
+    boolean busy(UUID player) {
+        return player.equals(pinned) || moments.keySet().stream().anyMatch(shot -> shot.involves(player));
     }
 
-    Shot choose(List<UUID> live, long now, boolean dual) {
+    Shot choose(List<UUID> live, long now) {
+        return choose(live, now, (first, other) -> false);
+    }
+
+    /** {@code together}가 허락한 두 장면은 {@link #second()}로 함께 내보낸다. */
+    Shot choose(List<UUID> live, long now, BiPredicate<Shot, Shot> together) {
         retryAfter.values().removeIf(until -> until <= now);
         if (!retryAfter.isEmpty()) live = live.stream().filter(id -> !retryAfter.containsKey(id)).toList();
         if (pinned != null && live.contains(pinned)) return show(Shot.solo(pinned), now);
@@ -93,9 +100,9 @@ final class BroadcastDirector {
                 .toList();
         Shot first = active.isEmpty() ? null : active.getFirst();
         Shot other = null;
-        if (dual && first != null) {
+        if (first != null) {
             for (Shot candidate : active) {
-                if (!candidate.overlaps(first)) {
+                if (!candidate.overlaps(first) && together.test(first, candidate)) {
                     other = candidate;
                     break;
                 }

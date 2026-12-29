@@ -1,15 +1,21 @@
 #!/bin/sh
-# Java 25와 로컬 마인크래프트 26.2, Fabric Loader의 라이브러리로 빌드한다.
+# Java 25로 빌드한다. 마인크래프트 26.2, Fabric Loader, Fabric API, 소듐, 아이리스가 있는 폴더를 모두 넘긴다.
 set -eu
-if [ "$#" -ne 2 ]; then
-    echo "사용법: $0 <마인크래프트 폴더> <sponge-mixin.jar>" >&2
+if [ "$#" -eq 0 ]; then
+    echo "사용법: $0 <마인크래프트 폴더> <mods 폴더>" >&2
     exit 1
 fi
-cp="$1/versions/26.2/26.2.jar:$2"
-for lib in "$1"/libraries/org/joml/joml/*/*.jar "$1"/libraries/com/mojang/brigadier/*/*.jar "$1"/libraries/org/jspecify/jspecify/*/*.jar "$1"/libraries/it/unimi/dsi/fastutil/*/*.jar; do
-    cp="$cp:$lib"
+out="$(cd "$(dirname "$0")" && pwd)/build"
+rm -rf "$out"
+mkdir -p "$out/classes" "$out/libs"
+find "$@" -name '*.jar' ! -path '*/versions/*' ! -name 'ishsrpg-display.jar' >"$out/jars"
+find "$@" -path '*/versions/26.2/26.2.jar' >>"$out/jars"
+# Fabric API와 Fabric Loader는 필요한 모듈을 JAR 안에 넣어 둔다.
+grep -E '/fabric-(api|loader)-[^/]*\.jar$' "$out/jars" | while read -r jar; do
+    unzip -qjo "$jar" 'META-INF/jars/*.jar' -d "$out/libs"
 done
-cd "$(dirname "$0")"
-mkdir -p build/classes
+cp="$(tr '\n' ':' <"$out/jars")$(find "$out/libs" -name '*.jar' | tr '\n' ':')"
+cd "$out/.."
 javac -proc:none --release 25 -encoding UTF-8 -cp "$cp" -d build/classes ./*.java
-jar cf build/ishsrpg-display.jar -C build/classes . fabric.mod.json ishsrpg-display.mixins.json
+jar cf build/ishsrpg-display.jar -C build/classes . fabric.mod.json ishsrpg-display.mixins.json ishsrpg-display.iris.mixins.json
+rm -r "$out/libs" "$out/jars"
