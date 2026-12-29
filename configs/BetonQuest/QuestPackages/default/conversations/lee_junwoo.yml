@@ -1,25 +1,37 @@
 conversations:
   lee_junwoo:
     quester: "이준우"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # 의뢰 "알앤이 연구용 사과가 사라졌어" 의 대사. 조건과 보상은 quest_ahn.yml 에 있습니다.
+    # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
+    first: wrote,no_room,caught,need_paper,start
     NPC_options:
-      trade:
-        text: "&f[이준우]&f 반성문 또 써요? 종이 주세요."
-        conditions: met_lee_junwoo
-        pointers: festival_open
       start:
-        text: "&f[이준우]&f 네? 사과요? 저는 급식만 먹었는데요... 아, 알았어요. 종이 주면 반성문 쓸게요."
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        text: "&f[이준우]&f 네? 사과요? 저는 급식만 먹었는데요..."
+        pointers: end_ok
+      need_paper:
+        text: "&f[이준우]&f 사과요? 저는 급식만... 아, 알았어요. 먹었어요. 그런데 반성문 쓸 종이가 없는데요."
+        conditions: ahn_on
+        pointers: end_ok
+      caught:
+        text: "&f[이준우]&f 종이까지 가져왔어요? 쓸게요. 쓰면 되잖아요."
+        conditions: ahn_on,ahn_has_paper
+        pointers: give_paper,end_ok
+      no_room:
+        text: "&f[이준우]&f 반성문 넣을 자리도 없네요. 가방 한 칸만 비우고 오세요."
+        conditions: ahn_on,ahn_has_paper,!has_room
+        pointers: end_ok
+      done:
+        text: "&f[이준우]&f (삐뚤빼뚤) 다시는 연구용 사과를 먹지 않겠습니다... 됐죠?"
+        pointers: end_ok
+      wrote:
+        text: "&f[이준우]&f 반성문 줬잖아요. 저 이제 급식 먹으러 가도 되죠?"
+        conditions: ahn_on,ahn_has_junwoo
+        pointers: end_ok
     player_options:
-      festival_open:
-        text: "[의뢰 보기]"
-        actions: festival_lee_junwoo
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_lee_junwoo,festival_lee_junwoo
+      give_paper:
+        text: "[종이를 건넨다]"
+        conditions: ahn_has_paper,!ahn_has_junwoo,has_room
+        actions: ahn_write_junwoo
+        pointers: done
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

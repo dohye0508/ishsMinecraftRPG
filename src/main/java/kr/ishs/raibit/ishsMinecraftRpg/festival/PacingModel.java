@@ -11,20 +11,9 @@ import java.util.function.IntPredicate;
  * special items and legendary items, read from festival-quests.yml and festival.yml. It answers "how
  * early could this happen", so it is optimistic on purpose: an undefended base, no deaths, every
  * member gathering in parallel, and no time lost except the assumed setup and one trip to the
- * school. The pacing targets below must hold even against those best cases.
+ * school. Nothing in the game waits for a clock, so it only informs; it warns about items nobody can make.
  */
 public final class PacingModel {
-    /** Design targets in seconds. Planners tune costs, limits and times in yml, not these. */
-    public static final int FIRST_SPECIAL_MIN = 3 * 60, FIRST_SPECIAL_MAX = 7 * 60;
-    public static final int CONQUEST_MIN = 12 * 60;
-    /** Even with every gamble landing its best outcome, no base falls before this. */
-    public static final int LUCKY_CONQUEST_MIN = 8 * 60;
-    /** No single club can take all five other bases, with club items and legends, before the late phase. */
-    public static final int SWEEP_MIN = 20 * 60;
-    public static final int LEGEND_MIN = 18 * 60, LEGEND_MAX = 24 * 60;
-    /** At least this many clubs must be able to conquer a base within a round, so rounds reach a late phase. */
-    public static final int ROUND_MINUTES = 30, CLUBS_THAT_CAN_CONQUER = 4;
-
     private static final int STEP = 1, HORIZON = 60 * 60, MAX_COPIES = 200;
 
     /** One school quest: what it costs and how often it can be completed. */
@@ -291,9 +280,8 @@ public final class PacingModel {
             Map<String, Integer> built = new HashMap<>();
             for (int i = 0; i < legends.size(); i++) if ((mask & 1 << i) != 0) built.put(legends.get(i), 1);
             if (!built.isEmpty() && !feasible(t, built, workers)) continue;
-            // Each legend destroys one base; club items must deal the rest.
-            int left = Math.max(0, bases - built.size());
-            if (left == 0 || best(team, t, workers, built, items -> capacity(items, workers)) >= left * health) return true;
+            int left = bases * health - capacity(built, workers); // club items must deal the rest
+            if (left <= 0 || best(team, t, workers, built, items -> capacity(items, workers)) >= left) return true;
         }
         return false;
     }
@@ -337,31 +325,14 @@ public final class PacingModel {
         return new Report(firstTypical, firstCoordinated, conquest, lucky, conquestTypical, sweep, legend);
     }
 
-    /** Planner-readable lines for every broken target; empty when all hold. */
+    /** Planner-readable lines for clubs and legends that can never get an item; empty when all can. */
     public static List<String> problems(Report r) {
         List<String> out = new ArrayList<>();
         r.firstSpecialTypical.forEach((team, t) -> {
-            if (t < FIRST_SPECIAL_MIN || t > FIRST_SPECIAL_MAX)
-                out.add(team + " 첫 특수 아이템 " + clock(t) + " — 목표 " + clock(FIRST_SPECIAL_MIN) + "~" + clock(FIRST_SPECIAL_MAX) + " (보통 팀)");
+            if (t < 0) out.add(team + " 특수 아이템을 한 시간 안에 만들 수 없습니다");
         });
-        r.conquestCoordinated.forEach((team, t) -> {
-            if (t >= 0 && t < CONQUEST_MIN)
-                out.add(team + " 거점 정복 가능 " + clock(t) + " — 목표 " + clock(CONQUEST_MIN) + " 이후 (손발이 맞는 팀)");
-        });
-        r.conquestLucky.forEach((team, t) -> {
-            if (t >= 0 && t < LUCKY_CONQUEST_MIN)
-                out.add(team + " 운이 가장 좋으면 거점 정복 " + clock(t) + " — 목표 " + clock(LUCKY_CONQUEST_MIN) + " 이후 (돌림판 최고 결과만 나올 때)");
-        });
-        r.sweepCoordinated.forEach((team, t) -> {
-            if (t >= 0 && t < SWEEP_MIN)
-                out.add(team + " 혼자 다른 거점을 모두 정복 가능 " + clock(t) + " — 목표 " + clock(SWEEP_MIN) + " 이후 (경기가 후반 전에 끝남)");
-        });
-        long able = r.conquestCoordinated.values().stream().filter(t -> t >= 0 && t <= ROUND_MINUTES * 60).count();
-        if (able < Math.min(CLUBS_THAT_CAN_CONQUER, r.conquestCoordinated.size()))
-            out.add(ROUND_MINUTES + "분 안에 거점을 정복할 수 있는 동아리가 " + able + "곳 — 목표 " + CLUBS_THAT_CAN_CONQUER + "곳 이상 (경기 후반이 너무 조용함)");
         r.legendCoordinated.forEach((id, t) -> {
-            if (t < LEGEND_MIN || t > LEGEND_MAX)
-                out.add(id + " 최초 완성 " + clock(t) + " — 목표 " + clock(LEGEND_MIN) + "~" + clock(LEGEND_MAX));
+            if (t < 0) out.add(id + " 전설을 한 시간 안에 만들 수 없습니다");
         });
         return out;
     }

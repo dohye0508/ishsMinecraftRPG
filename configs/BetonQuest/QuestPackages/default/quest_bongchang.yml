@@ -1,0 +1,91 @@
+# ============================================================
+#  의뢰 "독립운동가 이봉창의 의지를 이어 받아..."  보상: 이봉창도 창이다 (bongchang_spear_piece)
+#  적용: 게임에서 /bq reload
+#
+#  대사 파일
+#    conversations/kim_gyuwon.yml   학생회장 김규원
+#    conversations/student_1 ~ student_5.yml   학생 1~5
+#
+#  순서 (의뢰 창 없이 대화로만 진행합니다)
+#    1. 김규원과 대화해 의뢰를 받는다
+#    2. 학생 1~5에게서 서명을 하나씩 받는다
+#    3. 김규원에게 서명 다섯 개를 건넨다 -> 이봉창도 창이다
+#
+#  서명을 잃어버리면 그 학생에게 다시 받을 수 있습니다. 가지고 있는 동안에는 더 주지 않습니다.
+#
+#  만드는 방식은 quest_ramen.yml 과 같습니다. 필요한 재료와 개수는 festival-quests.yml 에도 적혀 있으니 같이 바꾸세요.
+# ============================================================
+
+objectives:
+  # /퀘스트 에 남은 단계 수로 나옵니다. (이름은 config.yml 의 quests)
+  bongchang_quest: "point bongchang_progress 6 actions:bongchang_done"
+
+items:
+  bongchang_paper_1: 'simple PAPER "name:&e<!b><!i><!u><!st><!obf>학생 1의 서명"'
+  bongchang_paper_2: 'simple PAPER "name:&e<!b><!i><!u><!st><!obf>학생 2의 서명"'
+  bongchang_paper_3: 'simple PAPER "name:&e<!b><!i><!u><!st><!obf>학생 3의 서명"'
+  bongchang_paper_4: 'simple PAPER "name:&e<!b><!i><!u><!st><!obf>학생 4의 서명"'
+  bongchang_paper_5: 'simple PAPER "name:&e<!b><!i><!u><!st><!obf>학생 5의 서명"'
+
+conditions:
+  bongchang_on: "objective bongchang_quest"
+  bongchang_helped: "tag bongchang_helped"
+  bongchang_has_1: "item bongchang_paper_1:1"
+  bongchang_has_2: "item bongchang_paper_2:1"
+  bongchang_has_3: "item bongchang_paper_3:1"
+  bongchang_has_4: "item bongchang_paper_4:1"
+  bongchang_has_5: "item bongchang_paper_5:1"
+  bongchang_has_all: "and bongchang_has_1,bongchang_has_2,bongchang_has_3,bongchang_has_4,bongchang_has_5"
+  # 처음 받은 서명만 진행 단계로 셉니다.
+  bongchang_got_1: "tag bongchang_got_1"
+  bongchang_got_2: "tag bongchang_got_2"
+  bongchang_got_3: "tag bongchang_got_3"
+  bongchang_got_4: "tag bongchang_got_4"
+  bongchang_got_5: "tag bongchang_got_5"
+
+actions:
+  # 의뢰 수락
+  bongchang_accept: "folder bongchang_progress_0,bongchang_start,bongchang_accept_msg,bongchang_forget_steps conditions:!bongchang_on"
+  bongchang_start: "objective start bongchang_quest"
+  bongchang_accept_msg: "notify &a의뢰 수락 · &e“독립운동가 이봉창의 의지를 이어 받아...”&f 진행 상황은 /퀘스트에서 볼 수 있습니다. io:chat"
+
+  # 학생의 서명
+  bongchang_sign_1: "folder bongchang_get_1,bongchang_count_1 conditions:bongchang_on,!bongchang_has_1,has_room"
+  bongchang_get_1: "command 아이템지급 %player% student_1_sign"
+  bongchang_count_1: "folder bongchang_step,bongchang_mark_1 conditions:!bongchang_got_1"
+  bongchang_mark_1: "tag add bongchang_got_1"
+  bongchang_sign_2: "folder bongchang_get_2,bongchang_count_2 conditions:bongchang_on,!bongchang_has_2,has_room"
+  bongchang_get_2: "command 아이템지급 %player% student_2_sign"
+  bongchang_count_2: "folder bongchang_step,bongchang_mark_2 conditions:!bongchang_got_2"
+  bongchang_mark_2: "tag add bongchang_got_2"
+  bongchang_sign_3: "folder bongchang_get_3,bongchang_count_3 conditions:bongchang_on,!bongchang_has_3,has_room"
+  bongchang_get_3: "command 아이템지급 %player% student_3_sign"
+  bongchang_count_3: "folder bongchang_step,bongchang_mark_3 conditions:!bongchang_got_3"
+  bongchang_mark_3: "tag add bongchang_got_3"
+  bongchang_sign_4: "folder bongchang_get_4,bongchang_count_4 conditions:bongchang_on,!bongchang_has_4,has_room"
+  bongchang_get_4: "command 아이템지급 %player% student_4_sign"
+  bongchang_count_4: "folder bongchang_step,bongchang_mark_4 conditions:!bongchang_got_4"
+  bongchang_mark_4: "tag add bongchang_got_4"
+  bongchang_sign_5: "folder bongchang_get_5,bongchang_count_5 conditions:bongchang_on,!bongchang_has_5,has_room"
+  bongchang_get_5: "command 아이템지급 %player% student_5_sign"
+  bongchang_count_5: "folder bongchang_step,bongchang_mark_5 conditions:!bongchang_got_5"
+  bongchang_mark_5: "tag add bongchang_got_5"
+  bongchang_step: "point bongchang_progress 1 action:add"
+
+  # 서명 다섯 개 -> 이봉창도 창이다
+  bongchang_give: "folder bongchang_take,bongchang_get_piece,bongchang_progress_6 conditions:bongchang_on,bongchang_has_1,bongchang_has_2,bongchang_has_3,bongchang_has_4,bongchang_has_5,has_room"
+  bongchang_take: "take bongchang_paper_1:1,bongchang_paper_2:1,bongchang_paper_3:1,bongchang_paper_4:1,bongchang_paper_5:1"
+  bongchang_get_piece: "command 아이템지급 %player% bongchang_spear_piece"
+
+  # 6단계가 되면 의뢰가 끝나고 실행됩니다.
+  bongchang_done: "folder bongchang_help,bongchang_done_msg"
+  bongchang_help: "tag add bongchang_helped"
+  bongchang_done_msg: "notify &a의뢰 완료 · &e“독립운동가 이봉창의 의지를 이어 받아...” io:chat"
+  bongchang_progress_0: "point bongchang_progress 0 action:set"
+  bongchang_progress_6: "point bongchang_progress 6 action:set"
+
+  # 새 경기가 시작되면 지난 경기의 진행을 지웁니다. (main.yml 의 new_round)
+  bongchang_reset: "folder bongchang_stop,bongchang_progress_0,bongchang_forget,bongchang_forget_steps"
+  bongchang_stop: "objective delete bongchang_quest"
+  bongchang_forget: "tag delete bongchang_helped"
+  bongchang_forget_steps: "tag delete bongchang_got_1,bongchang_got_2,bongchang_got_3,bongchang_got_4,bongchang_got_5"

@@ -1,25 +1,89 @@
 conversations:
   kim_gyeongmin:
     quester: "김경민 선생님"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # LOTTOL 부원에게는 은퇴 거래(처음 한 번은 이야기만, 그 뒤로 [거래하기])와 스키마 문제를, 다른 사람에게는 스키마 문제만 냅니다.
+    # 스키마를 주는 조건은 quest_general_items.yml 에 있습니다. 문제와 보기는 아래 q1, q2, q3 에서 고칩니다.
+    first: trade,start,hello_again,hello
     NPC_options:
+      # ---- LOTTOL 부원 ----
       trade:
         text: "&a[김경민 선생님]&f 또 은퇴하러 왔네. 칼은 가져왔나?"
-        conditions: met_kim_gyeongmin
-        pointers: festival_open
+        conditions: is_lottol,met_kim_gyeongmin
+        pointers: festival_open,schema_ask,schema_full,end_ok
       start:
         text: "&a[김경민 선생님]&f 하아... 은퇴해야겠다. 철 칼 한 자루만 있으면 미련 없이 떠날 텐데. 전국특상은 자네가 가지게."
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        conditions: is_lottol
+        actions: meet_kim_gyeongmin
+        pointers: schema_ask,schema_full,end_ok
+      # ---- 다른 동아리 ----
+      hello:
+        text: "&a[김경민 선생님]&f 하아... 은퇴해야 하는데 아직 가르칠 게 남았단 말이지. 자네, 스키마가 뭔지는 아나?"
+        pointers: schema_ask,schema_full,end_ok
+      hello_again:
+        text: "&a[김경민 선생님]&f 머릿속에 든 건 아무도 못 뺏어 가네. 스키마는 잘 쓰고 있겠지?"
+        conditions: schema_taken
+        pointers: end_ok
+      # ---- 스키마 문제. 틀리면 wrong 으로 가고, 처음부터 다시 풀 수 있습니다 ----
+      no_room:
+        text: "&a[김경민 선생님]&f 줄 것이 있는데 가방이 꽉 찼구먼. 한 칸 비우고 오게."
+        pointers: end_ok
+      q1:
+        text: "&a[김경민 선생님]&f 첫 번째 문제. 새로운 것을 이해할 때 쓰는, 머릿속에 이미 짜여 있는 지식의 틀을 뭐라고 하나?"
+        pointers: q1_a,q1_b,q1_c
+      q2:
+        text: "&a[김경민 선생님]&f 좋아, 두 번째. 새로운 정보를 이미 가진 스키마에 끼워 맞춰 받아들이는 것은?"
+        pointers: q2_a,q2_b,q2_c
+      q3:
+        text: "&a[김경민 선생님]&f 제법이군. 마지막이네. 가진 스키마로는 도저히 설명이 안 돼서, 스키마 자체를 바꾸는 것은?"
+        pointers: q3_a,q3_b,q3_c
+      wrong:
+        text: "&a[김경민 선생님]&f 땡! 그래서야 내가 은퇴를 하겠나. 다시 생각해 보게."
+        pointers: schema_retry,end_ok
+      passed:
+        text: "&a[김경민 선생님]&f 정답! 이제 자네 머릿속에도 스키마가 생겼군. 여기 받게. 정신이 번쩍 들 걸세."
+        pointers: end_ok
     player_options:
       festival_open:
-        text: "[의뢰 보기]"
+        text: "[거래하기]"
         actions: festival_kim_gyeongmin
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_kim_gyeongmin,festival_kim_gyeongmin
+      schema_ask:
+        text: "[스키마에 대해 배운다]"
+        conditions: "!schema_taken,has_room"
+        pointers: q1
+      schema_full:
+        text: "[스키마에 대해 배운다]"
+        conditions: "!schema_taken,!has_room"
+        pointers: no_room
+      schema_retry:
+        text: "[처음부터 다시 푼다]"
+        pointers: q1
+      q1_a:
+        text: "스티그마"
+        pointers: wrong
+      q1_b:
+        text: "스키마"
+        pointers: q2
+      q1_c:
+        text: "스키점프"
+        pointers: wrong
+      q2_a:
+        text: "동화"
+        pointers: q3
+      q2_b:
+        text: "조절"
+        pointers: wrong
+      q2_c:
+        text: "암기"
+        pointers: wrong
+      q3_a:
+        text: "동화"
+        pointers: wrong
+      q3_b:
+        text: "포기"
+        pointers: wrong
+      q3_c:
+        text: "조절"
+        actions: schema_give
+        pointers: passed
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

@@ -44,7 +44,7 @@ public final class ItemEffect {
     /** 효과 동작 한 건 */
     public static final class Action {
         public final ActionType type;
-        public final double amount;          // HEAL: 회복량 (체력 1 = 반 칸)
+        public final double amount;          // HEAL: 회복량 (2 = 하트 1칸)
         public final boolean onTarget;       // POTION: true면 맞은 대상, false면 사용자
         public final PotionEffectType potion; // POTION
         public final int ticks;              // POTION: 지속시간 (틱)

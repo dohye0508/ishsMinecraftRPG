@@ -1,25 +1,54 @@
 conversations:
   park_serin:
     quester: "TNT 짱 박세린"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # 의뢰 "저 물을 떠오라고요?" 의 대사. 조건과 보상은 quest_pond.yml 에 있습니다.
+    # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
+    first: no_room,can_go,need_boots,need_bottle,need_both,again,start
     NPC_options:
-      trade:
-        text: "&f[TNT 짱 박세린]&f 연못물 더 필요해요? 유리병이랑 가죽 신발 주세요."
-        conditions: met_park_serin
-        pointers: festival_open
+      # ---- 의뢰를 받기 전 ----
       start:
-        text: "&f[TNT 짱 박세린]&f 저 물을 떠오라고요? 유리병도 없고, 신발도 다 젖을 텐데... 유리병이랑 가죽 신발만 있으면 떠 올게요."
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        text: "&f[TNT 짱 박세린]&f 저 물을 떠오라고요? 박영교 선생님도 참... 담을 병도 없고, 신발도 다 젖을 텐데. 혹시 좀 도와줄 수 있어요?"
+        pointers: accept,end_ok
+      again:
+        text: "&f[TNT 짱 박세린]&f 연못물이 더 필요해요? 저번 신발은 다 젖었는데... 유리병이랑 가죽 신발을 또 구해다 주면 떠 올게요."
+        conditions: pond_helped
+        pointers: accept,end_ok
+      accepted:
+        text: "&f[TNT 짱 박세린]&f 고마워요! 유리병 하나랑, 젖어도 되는 가죽 신발 한 켤레만 있으면 돼요. 신던 것도 괜찮아요."
+        pointers: give_boots,end_ok
+      # ---- 의뢰를 받은 뒤 ----
+      need_both:
+        text: "&f[TNT 짱 박세린]&f 유리병이랑 가죽 신발, 아직이에요? 연못이 저를 부르는데..."
+        conditions: pond_on
+        pointers: end_ok
+      need_bottle:
+        text: "&f[TNT 짱 박세린]&f 신발은 있네요! 이제 물을 담을 유리병 하나만요."
+        conditions: pond_on,pond_has_boots
+        pointers: end_ok
+      need_boots:
+        text: "&f[TNT 짱 박세린]&f 유리병은 있네요! 이제 젖어도 되는 가죽 신발만 있으면 돼요."
+        conditions: pond_on,pond_has_bottle
+        pointers: end_ok
+      can_go:
+        text: "&f[TNT 짱 박세린]&f 유리병에 가죽 신발까지! 주세요, 금방 떠 올게요."
+        conditions: pond_on,pond_has_bottle,pond_has_boots
+        pointers: give_boots,end_ok
+      no_room:
+        text: "&f[TNT 짱 박세린]&f 다 가져왔네요! 그런데 가방이 꽉 찼어요. 연못을 담을 자리 한 칸만 비워 주세요."
+        conditions: pond_on,pond_has_bottle,pond_has_boots,!has_room
+        pointers: end_ok
+      done:
+        text: "&f[TNT 짱 박세린]&f (첨벙, 첨벙...) 자, 떠 왔어요! 박영교 선생님의 연못이에요. 신발은... 묻지 마세요."
+        pointers: end_ok
     player_options:
-      festival_open:
-        text: "[의뢰 보기]"
-        actions: festival_park_serin
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_park_serin,festival_park_serin
+      accept:
+        text: "[도와주겠다고 한다]"
+        actions: pond_accept
+        pointers: accepted
+      give_boots:
+        text: "[유리병과 가죽 신발을 건넨다]"
+        conditions: pond_has_bottle,pond_has_boots,has_room
+        actions: pond_give
+        pointers: done
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

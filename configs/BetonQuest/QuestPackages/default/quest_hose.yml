@@ -1,0 +1,60 @@
+# ============================================================
+#  의뢰 "아니 아침마다 계속 물을 뿌려..."  보상: 박영권의 호스 (hose_shard)
+#  적용: 게임에서 /bq reload
+#
+#  대사 파일
+#    conversations/wet_student.yml   축축한 학생
+#    conversations/park_yeonggwon.yml   왕사감 박영권
+#
+#  순서 (의뢰 창 없이 대화로만 진행합니다)
+#    1. 축축한 학생과 대화해 의뢰를 받는다
+#    2. 축축한 학생에게 자갈과 흙을 건넨다 -> 고장난 호스
+#    3. 박영권에게 고장난 호스를 건넨다 -> 박영권의 호스
+#
+#  만드는 방식은 quest_ramen.yml 과 같습니다. 필요한 재료와 개수는 festival-quests.yml 에도 적혀 있으니 같이 바꾸세요.
+# ============================================================
+
+objectives:
+  # /퀘스트 에 남은 단계 수로 나옵니다. (이름은 config.yml 의 quests)
+  hose_quest: "point hose_progress 2 actions:hose_done"
+
+items:
+  hose_gravel: "simple GRAVEL name:none"
+  hose_dirt: "simple DIRT name:none"
+  hose_broken: 'simple NAUTILUS_SHELL "name:&e<!b><!i><!u><!st><!obf>고장난 호스"'
+
+conditions:
+  hose_on: "objective hose_quest"
+  hose_helped: "tag hose_helped"
+  hose_has_gravel: "item hose_gravel:1"
+  hose_has_dirt: "item hose_dirt:1"
+  hose_has_broken: "item hose_broken:1"
+
+actions:
+  # 의뢰 수락
+  hose_accept: "folder hose_progress_0,hose_start,hose_accept_msg conditions:!hose_on"
+  hose_start: "objective start hose_quest"
+  hose_accept_msg: "notify &a의뢰 수락 · &e“아니 아침마다 계속 물을 뿌려...”&f 진행 상황은 /퀘스트에서 볼 수 있습니다. io:chat"
+
+  # 자갈 + 흙 -> 고장난 호스
+  hose_give_dirt: "folder hose_take_dirt,hose_get_broken,hose_progress_1 conditions:hose_on,hose_has_gravel,hose_has_dirt,has_room"
+  hose_take_dirt: "take hose_gravel:1,hose_dirt:1"
+  hose_get_broken: "command 아이템지급 %player% broken_hose"
+  hose_progress_1: "point hose_progress 1 action:set"
+
+  # 고장난 호스 -> 박영권의 호스
+  hose_give_broken: "folder hose_take_broken,hose_get_piece,hose_progress_2 conditions:hose_on,hose_has_broken,has_room"
+  hose_take_broken: "take hose_broken:1"
+  hose_get_piece: "command 아이템지급 %player% hose_shard"
+
+  # 2단계가 되면 의뢰가 끝나고 실행됩니다.
+  hose_done: "folder hose_help,hose_done_msg"
+  hose_help: "tag add hose_helped"
+  hose_done_msg: "notify &a의뢰 완료 · &e“아니 아침마다 계속 물을 뿌려...” io:chat"
+  hose_progress_0: "point hose_progress 0 action:set"
+  hose_progress_2: "point hose_progress 2 action:set"
+
+  # 새 경기가 시작되면 지난 경기의 진행을 지웁니다. (main.yml 의 new_round)
+  hose_reset: "folder hose_stop,hose_progress_0,hose_forget"
+  hose_stop: "objective delete hose_quest"
+  hose_forget: "tag delete hose_helped"

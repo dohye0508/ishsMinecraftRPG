@@ -168,16 +168,16 @@ class FestivalRoundTest {
     void timeLimitAndRankPointsAreReadAndChecked() {
         YamlConfiguration config = TestSupport.plugin("festival.yml");
         FestivalSettings settings = new FestivalSettings(config);
-        assertTrue(settings.timeLimitMinutes > 0, "기본 설정에 경기 시간이 있다");
+        assertEquals(0, settings.timeLimitMinutes, "시간 제한이 없다");
         assertEquals(FestivalMatch.TEAMS.size(), settings.rankPoints.size());
         for (int i = 1; i < settings.rankPoints.size(); i++)
             assertTrue(settings.rankPoints.get(i - 1) >= settings.rankPoints.get(i), "순위가 높을수록 점수가 같거나 많다");
 
         YamlConfiguration off = TestSupport.plugin("festival.yml");
-        off.set("time-limit-minutes", 0);
+        off.set("time-limit-minutes", 45);
         off.set("rank-points", List.of());
         FestivalSettings none = new FestivalSettings(off);
-        assertEquals(0, none.timeLimitMinutes);
+        assertEquals(45, none.timeLimitMinutes);
         assertTrue(none.rankPoints.isEmpty());
 
         for (Object[] bad : new Object[][] {
