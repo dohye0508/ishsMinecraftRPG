@@ -32,24 +32,17 @@ def junwoo():
     'hHHhhhHh HKHHhHKH HHhhHHhh hHHhhHHh hhhhhhxh xhxhhxhh .xx..xx. ........')
 
 def chaewon():
-    # 안경테 위에서 앞머리를 나누고 옆머리의 웨이브를 어깨까지 잇는다.
-    s=head("""
-    x:131019 h:221e28 H:37303d K:514852
+    # 곱슬 앞머리 끝과 얇은 안경 다리는 겉 레이어에 둔다.
+    return head("""
+    x:100f17 h:1b1921 H:302c35 K:46404a
     D:a56550 d:c68969 s:e4ab85 S:f5c09a r:df9273 e:2e1d21 m:994738 w:fff7ee
     g:615048 G:88766b l:d0b492
     """,
-    'hhhhhhhh hhhhxdhh hhhdSdhh hddsdDdh hweSSewh hrsSSsrh hsmwwmsh xddssddx',
-    'hHHHhhHh HKHh..KH Hhh..hHH hGG..GGx g..gg..g hgl..lgH H......h xh....Hx',
-    'hhHHhHhh HhHhhHHh hHHxhHKh HKhHhhHH hHHHxhHh HhHhhHHK hHHHhhHH hHHHhhHh',
-    'hHHhhHhh HhKhHHHH hhHKHhKH xhhHhhHh hHhhHGgg HKHhhxhH hHHxhHhH hhxhHHhx',
-    'hHhhHHhh HHhKhHKh hHHhhHHh hhhHHhhh xhhHhhxh hHhhhHHh HKHxhHHH hHHhhxhH')
-    draw(s,'head',
-         right='hhhhhhhh hhHhhhHh hhxhxhhh xhhhhhxh hxhhdsxh xhhhdDhh hhhxhxhh xxhhxhxx',
-         back='hhHhhHhh HhhHhhHh hhhhHhhh hhhxhhhh hxhhxhxh xhhxxhhx hxhHhhxh xhhhxhhx')
-    draw(s,'jacket',
-         front='hH....hx Hh....hH hx.....h xH...... .h...... hH...... x....... ........ ........ ........ ........ ........',
-         back='xhhHHhhx hHhhHHxh HKHxhHhH hHhhxhHH xhhHHhhx .hHHhxHh .xhhHHh. ..xhh.x. ...x.... ........ ........ ........')
-    return s
+    'hhhhhhhh hhHhhhxh xhhxhhxh hddhdDdh dweSSewd drsSSsrd dsmwwmsd Ddssssdd',
+    'hhHhhHhh HKhHHhKH hHhhxHHx xGGhhGGx g..gg..g .gl..lg. ........ ........',
+    'hhHHhHhh HhHhhHHh hHHxHhKh HKhhHHhH hHHKhHhh HhhhHHKh hHHhKhHH hhHhhHhh',
+    'hHHhhHhh HhKhHhHH hhHHhHKh hxhhxhxx xhh..Ggg .xx..... ........ ........',
+    'hHhhHHhh HHhKhHKh hHHhhHHh hhhHHhhh xhhxhhxh .xhhxxh. ...x.... ........')
 
 def teacher():
     s=head("""

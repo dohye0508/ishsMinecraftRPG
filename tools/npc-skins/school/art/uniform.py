@@ -87,12 +87,6 @@ def build(key,ref,skirt):
             s.img.paste((0,0,0,0),(x,y+(7 if f=='front' else 6),x+w,y+h))
     coat(s)
     legs(s,skirt)
-    if key == 'park_chaewon':
-        # 머리카락만 그려 둔 겉 레이어를 교복 위에 겹친다.
-        for face in ('front','back'):
-            x,y,w,h=face_rect('jacket',face)
-            hair=ref.crop((x,y,x+w,y+h))
-            s.img.paste(hair,(x,y),hair)
     if key in ('park_serin','jo_hanbi'):
         # 긴 머리끝을 재킷의 양 어깨와 등에 잇고 가슴 교표는 드러낸다.
         for f in ('front','back'):
