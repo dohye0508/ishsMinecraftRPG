@@ -321,13 +321,14 @@ public final class FestivalSiege implements Listener {
     }
 
     private void corrode(UUID attacker, String own, String target, SiegeAbility ability) {
+        int round = match.round();
         tell(target, own + " 동아리의 녹물포션이 거점을 부식시킵니다! " + ability.seconds() + "초 동안 피해를 입습니다.");
         new BukkitRunnable() {
             int left = ability.seconds();
 
             @Override
             public void run() {
-                if (left-- <= 0 || !match.running() || match.hp(target) <= 0
+                if (left-- <= 0 || match.round() != round || !match.running() || match.hp(target) <= 0
                         || !strike(attacker, own, target, ability.damage(), 0)) {
                     cancel();
                     return;

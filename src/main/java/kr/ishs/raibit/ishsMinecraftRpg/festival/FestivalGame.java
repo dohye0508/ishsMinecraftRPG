@@ -451,15 +451,16 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 plugin.getLogger().warning("clubs.yml 에 " + s.team() + " 동아리가 없어 축제 점수를 더하지 못했습니다.");
         }
         siege.refresh();
-        Bukkit.getScheduler().runTaskLater(plugin, () -> celebrate(table, points), 40L);
+        int round = match.round();
+        Bukkit.getScheduler().runTaskLater(plugin, () -> celebrate(round, table, points), 40L);
     }
 
     private int points(FestivalMatch.Standing s) {
         return s.members() > 0 && s.rank() <= settings.rankPoints.size() ? settings.rankPoints.get(s.rank() - 1) : 0;
     }
 
-    private void celebrate(List<FestivalMatch.Standing> table, Map<String, Integer> points) {
-        if (match.phase() != FestivalMatch.Phase.FINISHED) return;
+    private void celebrate(int round, List<FestivalMatch.Standing> table, Map<String, Integer> points) {
+        if (match.round() != round || match.phase() != FestivalMatch.Phase.FINISHED) return;
         Bukkit.broadcast(Component.text("━━━━━━ 곰솔제 최종 순위 ━━━━━━", NamedTextColor.GOLD));
         for (FestivalMatch.Standing s : table) Bukkit.broadcast(standingLine(s, points.getOrDefault(s.team(), 0)));
 
@@ -475,6 +476,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
                                 lastStanding ? "마지막까지 살아남은 동아리" : describe(top), NamedTextColor.WHITE),
                         Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(6), Duration.ofSeconds(1)));
         for (Player q : Bukkit.getOnlinePlayers()) {
+            showContribution(q);
             q.showTitle(title);
             q.playSound(q.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         }
@@ -614,6 +616,17 @@ public final class FestivalGame implements CommandExecutor, Listener {
         if (match.phase() == FestivalMatch.Phase.WAITING) return;
         for (FestivalMatch.Standing s : match.standings())
             sender.sendMessage(standingLine(s, match.phase() == FestivalMatch.Phase.FINISHED ? points(s) : 0));
+        if (sender instanceof Player player) showContribution(player);
+    }
+
+    private void showContribution(Player player) {
+        UUID id = player.getUniqueId();
+        if (match.team(id) == null) return;
+        FestivalMatch.Contribution stats = match.contribution(id);
+        int rank = match.contributionRank(id);
+        String score = "내 거점 기여도 " + stats.total() + "점" + (rank > 0 ? " · " + rank + "위" : "");
+        String details = " | 피해 " + stats.damage() + " · 수리 " + stats.repaired() + " · 정복 " + stats.conquests() + "곳";
+        player.sendMessage(Component.text(score, NamedTextColor.GOLD).append(Component.text(details, NamedTextColor.WHITE)));
     }
 
     private void end(CommandSender sender) {
