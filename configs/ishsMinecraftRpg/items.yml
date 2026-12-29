@@ -14,6 +14,7 @@
 #    name        아이템 이름
 #    lore        설명문. 한 줄이 목록 하나입니다. 빈 줄은 ""
 #    unbreakable true면 내구도가 닳지 않음
+#    cosmetic    true면 재료의 기본 방어력, 공격력 등 능력치 보너스를 제거합니다.
 #    effects     아이템의 실제 기능 (아래 설명). 없으면 효과 없는 장식용 아이템
 #    handheld    true면 손에 들 때 칼·막대처럼 비스듬히 쥡니다 (아이템 그림이 있을 때만). 없으면 false
 #
@@ -350,9 +351,10 @@ items:
             seconds: 20
             level: 1
 
-  # 영교쌤 강제 퀘스트(신나는 설교시간) 보상용. 효과 없이 이름과 설명만 있는 장식 아이템입니다.
+  # 박영교 선생님의 "신나는 설교시간" 보상
   dirty_labcoat:
     material: LEATHER_CHESTPLATE
+    cosmetic: true
     name: "&7꼬질꼬질한 실험복"
     lore:
       - "&7영교쌤의 설교를 끝까지 버틴 자에게 주어지는 실험복."

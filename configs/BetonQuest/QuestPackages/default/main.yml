@@ -1,6 +1,6 @@
 actions:
   # 새 경기가 시작될 때 참가자마다 한 번 실행됩니다. 대화로 진행하는 의뢰를 만들면 그 의뢰의 초기화를 쉼표로 이어 적으세요.
-  new_round: "folder ramen_reset,bongchang_reset,hose_reset,pond_reset,ahn_reset,photo_reset,general_reset"
+  new_round: "folder ramen_reset,bongchang_reset,hose_reset,pond_reset,ahn_reset,photo_reset,general_reset,labcoat_reset"
   festival_principal: "command 축제의뢰 %player% principal"
   festival_incheon_science_cat: "command 축제의뢰 %player% incheon_science_cat"
   festival_jo_hanbi: "command 축제의뢰 %player% jo_hanbi"
