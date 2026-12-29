@@ -590,7 +590,11 @@ public final class SchoolQuests implements CommandExecutor, Listener {
 
     private List<Offer> activeOffers(Player p) {
         if (!game.playing(p)) return List.of();
-        return QuestRoute.active(offers, accepted(p), game.match.team(p.getUniqueId()), knowsSecret(p));
+        Set<String> active = accepted(p);
+        // 솥에 재료를 내면 수락 목록에서 빠지지만, 팀원이 책상에서 보상을 가져갈 때까지 추적한다.
+        Tracking t = tracking.get(p.getUniqueId());
+        if (t != null && t.step.lure != null && t.quest.equals(t.step.id) && unclaimed(p, t.step)) active.add(t.quest);
+        return QuestRoute.active(offers, active, game.match.team(p.getUniqueId()), knowsSecret(p));
     }
 
     public void track(Player p, String choice) {
@@ -630,13 +634,14 @@ public final class SchoolQuests implements CommandExecutor, Listener {
 
     private void updateTracking(Player p, Offer quest, boolean selected) {
         SchoolSupply.Check limit = check(p, quest);
-        if (!limit.allowed() && limit.waitMillis() == 0) {
+        boolean paid = quest.lure != null && unclaimed(p, quest);
+        if (!paid && !limit.allowed() && limit.waitMillis() == 0) {
             if (!selected) tracking.remove(p.getUniqueId());
             p.sendMessage(reason(limit, quest.limit));
             return;
         }
         String team = game.match.team(p.getUniqueId());
-        Offer step = QuestRoute.next(offers, quest, countIngredients(p), team, knowsSecret(p));
+        Offer step = paid ? quest : QuestRoute.next(offers, quest, countIngredients(p), team, knowsSecret(p));
         QuestDestination target = destination(step, team);
         Tracking next = new Tracking(quest.id, step, target);
         Tracking old = tracking.put(p.getUniqueId(), next);
@@ -677,6 +682,10 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                     .clickEvent(ClickEvent.runCommand("/퀘스트 추적 @" + offer.id));
             p.sendMessage(button.append(name(offer)).append(Component.text(" · ")).append(where(offer)));
             if (selected) showDestination(p, t.step, t.destination);
+            if (offer.lure != null && unclaimed(p, offer)) {
+                if (!selected) showDestination(p, offer, destination(offer, game.match.team(p.getUniqueId())));
+                continue;
+            }
             showCost(p, offer.cost, stock, 1);
             SchoolSupply.Check check = check(p, offer);
             if (offer.lure != null) p.sendMessage(Component.text("  " + potText(offer), NamedTextColor.AQUA));

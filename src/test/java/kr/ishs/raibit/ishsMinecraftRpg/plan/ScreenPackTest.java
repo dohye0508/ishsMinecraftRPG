@@ -131,6 +131,24 @@ class ScreenPackTest {
     }
 
     @Test
+    void destinationAndPlayerHaveDistinctColorsWithoutShiftingTheMap() {
+        for (int row : new int[]{5, 50}) {
+            String player = ScreenPack.mark(LEFT, 20, row, 0);
+            String goal = ScreenPack.destination(LEFT, 70, row, 0);
+            assertEquals(0, width(player + goal));
+            Glyph red = glyphs.get(glyphsIn(player)[0]), blue = glyphs.get(glyphsIn(goal)[0]);
+            assertEquals(red.ascent(), blue.ascent());
+            assertEquals(50, startOf(player + goal, glyphsIn(goal)[0]) - startOf(player + goal, glyphsIn(player)[0]));
+            assertEquals(0xffe02020, center(red));
+            assertEquals(0xff00bbe9, center(blue));
+        }
+    }
+
+    private static int center(Glyph glyph) {
+        return glyph.image().getRGB(glyph.column() * glyph.cell() + glyph.cell() / 2, glyph.cell() / 2);
+    }
+
+    @Test
     void arrowHeadTurnsWithThePlayer() {
         assertArrayEquals(new int[]{0, 1}, tip(FloorMapRenderer.direction(0)), "남쪽을 보면 아래");
         assertArrayEquals(new int[]{-1, 0}, tip(FloorMapRenderer.direction(90)), "서쪽을 보면 왼쪽");
