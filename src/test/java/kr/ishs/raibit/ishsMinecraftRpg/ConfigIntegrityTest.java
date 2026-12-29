@@ -110,6 +110,8 @@ class ConfigIntegrityTest {
         put("ranking-board.write-failed", "error");
         put("tab.header", "online");
         put("tab.footer", "online");
+        put("tab.name-student", "club", "player");
+        put("tab.name-teacher", "player");
         put("auth.list-ok", "player", "info");
         put("auth.list-fail", "player");
         put("auth.list-footer", "count", "total");
@@ -119,9 +121,9 @@ class ConfigIntegrityTest {
         put("auth.info-teacher", "player", "name");
         put("auth.success-student", "name", "id", "generation");
         put("auth.success-teacher", "name");
-        put("auth.join-student", "player");
+        put("auth.join-student", "player", "id", "club");
         put("auth.join-teacher", "player");
-        put("auth.quit-student", "player");
+        put("auth.quit-student", "player", "id", "club");
         put("auth.quit-teacher", "player");
         put("auth.locked-out", "seconds");
         put("auth.failed-retry", "remaining");

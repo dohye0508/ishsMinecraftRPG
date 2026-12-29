@@ -1,6 +1,8 @@
 package kr.ishs.raibit.ishsMinecraftRpg.task;
 
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
+import kr.ishs.raibit.ishsMinecraftRpg.auth.PlayerAuthData;
+import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalSiege;
@@ -23,6 +25,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -44,6 +47,8 @@ public class RpgUpdateTask implements Runnable {
         List<Component> lastLines = List.of();
         int lastTabOnline = -1;
         long lastTabVersion = -1L;
+        String lastTabName;
+        int tabEntity = -1;
     }
 
     private final IshsMinecraftRpg plugin;
@@ -73,6 +78,7 @@ public class RpgUpdateTask implements Runnable {
             updateScoreboard(p, state);
             applyPermanentEffects(p);
             updateTabList(p, state, onlineCount, msgVersion);
+            updateTabName(p, state);
         }
         if (onlineUuids != null) {
             hudStates.keySet().removeIf(id -> !onlineUuids.contains(id));
@@ -146,6 +152,26 @@ public class RpgUpdateTask implements Runnable {
         if (!p.hasPotionEffect(PotionEffectType.GLOWING)) {
             p.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 999999, 0, false, false, false));
         }
+    }
+
+    /**
+     * Tab 목록의 이름 앞에 동아리를 붙인다. 인증 전에는 원래 닉네임 그대로 둔다.
+     * Tab 목록은 인증하지 않은 접속자에게도 보이므로 학번과 실명은 넣지 않는다.
+     */
+    private void updateTabName(Player p, HudState state) {
+        PlayerAuthData auth = plugin.getAuthManager().getAuthData(p);
+        PlayerData pd = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
+        String name = auth == null || pd == null ? null : tabName(p.getName(), auth.isStudent(), pd.getClub());
+        // 다시 접속하면 이름이 처음으로 돌아가 있으므로 접속마다 새로 넣는다
+        if (state.tabEntity == p.getEntityId() && Objects.equals(name, state.lastTabName)) return;
+        p.playerListName(name == null ? null : text(name));
+        state.tabEntity = p.getEntityId();
+        state.lastTabName = name;
+    }
+
+    static String tabName(String player, boolean student, String clubId) {
+        return student ? Messages.get("tab.name-student", "player", player, "club", ClubConfig.label(clubId))
+                : Messages.get("tab.name-teacher", "player", player);
     }
 
     @SuppressWarnings("deprecation")
