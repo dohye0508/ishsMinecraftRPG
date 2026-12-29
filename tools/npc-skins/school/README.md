@@ -16,4 +16,4 @@ python3 -B tools/npc-skins/school/generate.py
 
 앞뒤 모습 비교표도 ZIP에 넣으려면 Node.js를 준비하고 `--sheets` 옵션을 붙입니다. macOS에서는 Apple SD 산돌고딕 Neo를 씁니다. 다른 환경에서는 `NPC_FONT` 환경 변수에 한글 글꼴 파일 경로를 지정합니다.
 
-캐릭터별 픽셀과 색상은 [art](art)에, 공통 교복은 [uniform.py](art/uniform.py)에 있습니다. [갤러리 스크린샷](gallery.png)은 조한비의 피부색을 수정하기 전 모습입니다.
+캐릭터별 픽셀과 색상은 [art](art)에, 공통 교복은 [uniform.py](art/uniform.py)에 있습니다. [갤러리 스크린샷](gallery.png)에서 18명의 기본 복장을 확인할 수 있습니다.
