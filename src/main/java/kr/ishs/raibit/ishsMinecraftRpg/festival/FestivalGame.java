@@ -225,6 +225,11 @@ public final class FestivalGame implements CommandExecutor, Listener {
         return w != null && w.getKey().equals(OVERWORLD_KEY);
     }
 
+    /** quasar-world 플러그인이 만드는 우주. 시간과 화면 안내(액션바)를 그 플러그인이 맡는다. 설치하지 않으면 없는 월드다. */
+    public static boolean isQuasar(World w) {
+        return w != null && w.getKey().getNamespace().equals("quasarworld");
+    }
+
     public boolean isWild(World w) {
         return w != null && w.getKey().equals(settings.wildKey);
     }
@@ -403,6 +408,12 @@ public final class FestivalGame implements CommandExecutor, Listener {
         return settings.bases.get(team).home().center(mainWorld());
     }
 
+    /** 전투 직후이거나 탈것에 타고 있어서 순간이동할 수 없는 상태. */
+    public boolean travelLocked(Player p) {
+        long until = p.getPersistentDataContainer().getOrDefault(lastCombat, PersistentDataType.LONG, 0L);
+        return until > System.currentTimeMillis() || p.isInsideVehicle();
+    }
+
     void travel(Player p, Trip trip) {
         if (!auth(p)) {
             p.sendMessage("인증 후 이동할 수 있습니다.");
@@ -412,10 +423,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
             p.sendMessage(trip == Trip.BASE ? "귀환할 수 있는 자기 동아리 거점이 없습니다." : "진행 중인 경기의 참가자가 이용할 수 있습니다.");
             return;
         }
-        long until =
-                p.getPersistentDataContainer()
-                        .getOrDefault(lastCombat, PersistentDataType.LONG, 0L);
-        if (until > System.currentTimeMillis() || p.isInsideVehicle()) {
+        if (travelLocked(p)) {
             p.sendMessage("전투가 끝나고 탈것에서 내린 뒤 이동하세요.");
             return;
         }

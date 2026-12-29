@@ -291,7 +291,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
     public void applyWorldSettings(World world) {
         if (world == null) return;
 
-        boolean overworld = world.getEnvironment() == World.Environment.NORMAL;
+        boolean overworld = world.getEnvironment() == World.Environment.NORMAL && !FestivalGame.isQuasar(world);
         GameplayConfig.applyWorldRules(world, overworld, getLogger());
 
         // 바닐라 월드보더(정사각형)는 쓰지 않는다. 직사각형 경계는 MapBorderListener가 처리한다.

@@ -120,3 +120,22 @@ achievements:
     title: "전설의 시작"
     description: "레벨 50에 도달했습니다."
     show-in-gui: false
+
+  # QUASAR 스토리(quasar-world 플러그인)를 설치했을 때만 얻을 수 있습니다. 달성한 사람에게만 보입니다.
+  quasar_horizon:
+    material: CRYING_OBSIDIAN
+    title: "중력을 거스른 자"
+    description: "사건의 지평선을 통과했습니다."
+    show-in-gui: false
+
+  quasar_fall:
+    material: WHITE_DYE
+    title: "끝나지 않은 낙하"
+    description: "작년 여름에 떨어진 빗방울의 낙하를 완료했습니다."
+    show-in-gui: false
+
+  quasar_bucket:
+    material: WATER_BUCKET
+    title: "그냥 양동이를 옮기면 되잖아"
+    description: "4차원 공간에서 침수 문제를 해결했습니다."
+    show-in-gui: false

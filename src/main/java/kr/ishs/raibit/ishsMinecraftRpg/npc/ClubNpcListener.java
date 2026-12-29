@@ -22,7 +22,7 @@ public class ClubNpcListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onClick(NPCRightClickEvent event) {
         Object key = event.getNPC().data().get(NpcManager.DATA_KEY);
-        if (key == null) return;
+        if (key == null || quests.handedOver(String.valueOf(key))) return;
         String club = quests.clubOf(String.valueOf(key));
         if (club == null || club.equals(FestivalGame.club(event.getClicker()))) return;
         event.setCancelled(true);
