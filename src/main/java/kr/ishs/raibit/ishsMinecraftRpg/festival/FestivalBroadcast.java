@@ -5,32 +5,25 @@ import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 
 import net.kyori.adventure.text.Component;
 import org.bukkit.*;
-import org.bukkit.attribute.Attribute;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
-/** 에융실 중계 계정의 관전 시점을 1초마다 확인한다. */
+/** 두 관전 계정이 공유하는 중계 진행과 복귀 처리. */
 public final class FestivalBroadcast implements CommandExecutor {
     public static final String PERMISSION = "ishsrpg.festival.broadcast";
     private final FestivalGame game;
     private final NamespacedKey returnToSchool;
-    private Player screen;
-    private GameMode previous;
+    private BroadcastView main;
+    private BroadcastView aux;
     private BroadcastDirector director;
-    private BroadcastCamera camera;
-    private BroadcastTransition transition;
-    private BroadcastDirector.Shot shot;
-    private boolean firstPerson;
-    private boolean obstructed;
-    private UUID approaching;
-    private long movedAt;
+    private boolean dirty;
+    private UUID pair;
+    private boolean paired;
 
     FestivalBroadcast(FestivalGame game) {
         this.game = game;
@@ -38,11 +31,11 @@ public final class FestivalBroadcast implements CommandExecutor {
     }
 
     public boolean active(Player player) {
-        return screen == player;
+        return main != null && (main.screen == player || aux != null && aux.screen == player);
     }
 
     boolean running() {
-        return screen != null;
+        return main != null;
     }
 
     // 탈락한 참가자도 이번 경기의 소속이 남아 있다.
@@ -50,7 +43,7 @@ public final class FestivalBroadcast implements CommandExecutor {
         return club == null && match.team(id) == null;
     }
 
-    private boolean live(Player p) {
+    boolean live(Player p) {
         return p.isOnline() && p.isValid() && !p.isDead() && game.field(p.getWorld()) && game.playing(p);
     }
 
@@ -61,16 +54,23 @@ public final class FestivalBroadcast implements CommandExecutor {
             return true;
         }
         if (args.length == 1 && args[0].equals("종료")) {
-            if (active(p)) stop();
-            else p.sendMessage("중계 중이 아닙니다.");
+            if (!active(p)) p.sendMessage("중계 중이 아닙니다.");
+            else if (main.screen == p) stop();
+            else closeAux(true);
             return true;
         }
         if (!eligible(game.match, p.getUniqueId(), FestivalGame.club(p))) {
             p.sendMessage("경기에 참가하지 않은 무소속 계정으로 중계하세요.");
             return true;
         }
-        if (screen != null && !active(p)) {
-            p.sendMessage("다른 계정에서 중계 중입니다.");
+        boolean secondary = args.length == 1 && args[0].equals("보조");
+        if (secondary && (main == null || main.screen == p)) {
+            p.sendMessage("먼저 다른 중계 계정에서 /중계 자동을 실행하세요.");
+            return true;
+        }
+        BroadcastView view = secondary ? aux : main;
+        if (view != null && view.screen != p) {
+            p.sendMessage("다른 계정에서 사용 중인 중계 화면입니다.");
             return true;
         }
         Player target = null;
@@ -80,254 +80,149 @@ public final class FestivalBroadcast implements CommandExecutor {
                 p.sendMessage("현재 관전할 수 있는 참가자의 닉네임을 입력하세요.");
                 return true;
             }
-        } else if (args.length != 1 || !args[0].equals("자동")) {
-            p.sendMessage("/중계 자동 · /중계 고정 <닉네임> · /중계 종료");
+        } else if (!secondary && (args.length != 1 || !args[0].equals("자동"))) {
+            p.sendMessage("/중계 자동 · /중계 보조 · /중계 고정 <닉네임> · /중계 종료");
             return true;
         }
 
-        if (screen == null) {
+        if (view == null) {
             if (p.isDead() || p.isInsideVehicle()) {
                 p.sendMessage("부활하거나 탈것에서 내린 뒤 중계하세요.");
                 return true;
             }
-            previous = p.getGameMode();
+            GameMode previous = p.getGameMode();
             p.setGameMode(GameMode.SPECTATOR);
             if (p.getGameMode() != GameMode.SPECTATOR) {
                 p.sendMessage("관전 모드로 전환할 수 없습니다.");
                 return true;
             }
-            screen = p;
-            director = new BroadcastDirector();
-            camera = new BroadcastCamera(game.plugin, p);
-            transition = new BroadcastTransition(p);
+            view = new BroadcastView(game, p, previous);
+            if (secondary) aux = view;
+            else {
+                main = view;
+                director = new BroadcastDirector();
+            }
             p.getPersistentDataContainer().set(returnToSchool, PersistentDataType.BOOLEAN, true);
             game.cancelRecall(p);
             p.closeInventory();
         }
-        director.pin(target == null ? null : target.getUniqueId());
+        if (!secondary) director.pin(target == null ? null : target.getUniqueId());
         tick();
         return true;
     }
 
     void fight(UUID attacker, UUID victim) {
-        if (screen != null) director.fight(attacker, victim, System.currentTimeMillis());
+        if (main == null || director.fixed()) return;
+        director.fight(attacker, victim, System.currentTimeMillis());
+        dirty = true;
     }
 
     void strike(UUID attacker, String base) {
-        if (screen == null) return;
+        if (main == null || director.fixed()) return;
         director.strike(attacker, base, game.match.hp(base) == 0, System.currentTimeMillis());
-        // 화면 속 거점의 체력은 다음 1초 주기를 기다리지 않고 타격과 동시에 갱신한다.
-        if (shot != null && base.equals(shot.base())) baseCaption(base, game.match.team(attacker));
+        dirty = true;
     }
 
-    // 고정 관전 중에는 서버가 선수를 따라 중계 계정도 옮기므로 선수 이동 전에 화면을 덮는다.
     void teleporting(Player player, Location from, Location to) {
-        if (screen.getGameMode() != GameMode.SPECTATOR
-                || (player != screen && !player.equals(screen.getSpectatorTarget()))) return;
-        if (from.getWorld() == to.getWorld() && from.distanceSquared(to) <= 32 * 32) return;
-        String scene = "학교 전경";
-        if (shot != null && shot.base() != null) {
-            scene = shot.base() + " 거점";
-            if (game.match.phase() == FestivalMatch.Phase.FINISHED)
-                scene = game.match.winners().size() == 1 ? shot.base() + " 우승" : "공동 우승";
-        } else if (shot != null) {
-            String team = game.match.team(shot.player());
-            if (team != null) scene = team;
-        }
-        transition.begin(to, scene);
+        main.teleporting(player, from, to);
+        if (aux != null) aux.teleporting(player, from, to);
     }
 
-    // 멀리 이동하면 클라이언트가 같은 선수의 엔티티를 새로 만든다. 생성 패킷이 도착한 뒤 시점을 다시 붙인다.
-    void tracked(Player target) {
-        if (!target.equals(screen.getSpectatorTarget()) && !target.getUniqueId().equals(approaching)) return;
-        Bukkit.getScheduler().runTask(game.plugin, () -> {
-            if (screen == null) return;
-            if (target.equals(screen.getSpectatorTarget())) detach();
-            else if (!target.getUniqueId().equals(approaching)) return;
-            tick();
-        });
+    void tracked(Player viewer, Player target) {
+        (main.screen == viewer ? main : aux).tracked(target);
     }
 
     void unavailable(Player p) {
-        if (active(p)) {
-            // 퇴장 중에는 월드를 옮길 수 없다. 다음 인증이 끝난 뒤 학교로 돌려보낸다.
-            clear();
-        } else if (screen != null && game.match.playing(p.getUniqueId())) {
-            if (p.getUniqueId().equals(approaching)) approaching = null;
+        if (main == null) return;
+        if (main.screen == p) {
+            closeAux(true);
+            main.close();
+            main = null;
+            director = null;
+        } else if (aux != null && aux.screen == p) closeAux(false);
+        else if (game.match.playing(p.getUniqueId())) {
             director.unavailable(p.getUniqueId(), System.currentTimeMillis());
+            dirty = true;
         }
     }
 
     public void tick() {
-        if (screen == null) return;
-        if (!screen.isOnline()) {
-            clear();
-            return;
-        }
-        if (screen.isDead()) return;
-        if (!game.auth(screen) || !screen.hasPermission(PERMISSION)
-                || !eligible(game.match, screen.getUniqueId(), FestivalGame.club(screen))
-                || screen.getGameMode() != GameMode.SPECTATOR) {
+        dirty = false;
+        if (main == null) return;
+        if (!main.valid()) {
             stop();
             return;
         }
+        if (aux != null && !aux.valid()) closeAux(true);
         long now = System.currentTimeMillis();
+        BroadcastDirector.Shot first;
+        BroadcastDirector.Shot second = null;
+        boolean pov = false;
         if (game.match.phase() == FestivalMatch.Phase.FINISHED) {
-            select(new BroadcastDirector.Shot(null, null, game.match.winners().getFirst()), false);
-            caption(game.match.winners().size() == 1 ? game.match.winner() + "  우승" : "공동 우승");
-            return;
-        }
-        List<UUID> live = Bukkit.getOnlinePlayers().stream()
-                .filter(this::live).filter(screen::canSee).map(Player::getUniqueId).toList();
-        var next = director.choose(live, now);
-        select(next, director.firstPerson(now));
-        if (shot == null) {
-            caption(game.match.running() ? "참가자 대기" : "곰솔제  경기 준비 중");
-        } else if (shot.player() == null) {
-            baseCaption(shot.base(), null);
+            first = new BroadcastDirector.Shot(null, null, game.match.winners().getFirst());
         } else {
-            Player target = Bukkit.getPlayer(shot.player());
-            if (target == null || (firstPerson && !follow(target, now))) {
-                director.unavailable(shot.player(), now);
-                caption("시점 전환");
-                return;
-            }
-            Player rival = shot.opponent() == null ? null : Bukkit.getPlayer(shot.opponent());
-            if (shot.base() != null) {
-                baseCaption(shot.base(), game.match.team(shot.player()));
-            } else if (rival != null) {
-                boolean swap = !firstPerson && camera.opponentLeft();
-                caption(fighter(swap ? rival : target) + "  VS  " + fighter(swap ? target : rival));
-            } else {
-                String mode = director.fixed() ? "고정 시점" : firstPerson ? "선수 시점" : "추적";
-                caption(mode + "  |  " + fighter(target));
-            }
+            var players = Bukkit.getOnlinePlayers().stream().filter(this::live)
+                    .filter(p -> main.screen.canSee(p) && (aux == null || aux.screen.canSee(p)))
+                    .map(Player::getUniqueId).toList();
+            first = director.choose(players, now, aux != null);
+            second = director.second();
+            pov = director.firstPerson(now);
         }
-    }
+        if (second == null || !main.showing(first) || !aux.showing(second)) pair = null;
+        paired = false;
 
-    private void baseCaption(String base, String attacker) {
-        String captor = game.match.conqueredBy(base);
-        if (captor != null) {
-            caption(captor + "  |  " + base + " 거점 정복");
-            return;
+        String left = main.update(first, pov, director, now);
+        boolean packed = game.plugin.itemPacks().loaded(main.screen);
+        Component caption = BroadcastCaption.render(left, packed);
+        if (aux != null) {
+            String right = aux.update(second == null ? first : second, second == null && pov, director, now);
+            Component other = BroadcastCaption.render(right, game.plugin.itemPacks().loaded(aux.screen));
+            // 두 계정의 시점이 모두 붙은 뒤에만 해당 장면의 프레임을 합성한다.
+            if (second != null && main.ready() && aux.ready()) {
+                if (pair == null) pair = UUID.randomUUID();
+                paired = true;
+                caption = caption.insertion("ishsrpg:left:" + pair + ":" + BroadcastCaption.label(right, packed));
+                other = other.insertion("ishsrpg:right:" + pair);
+            } else pair = null;
+            aux.caption(other);
         }
-        int max = game.match.maxHealth(game.settings().health);
-        String label = attacker == null ? base + " 거점" : attacker + "  공격  " + base;
-        caption(label + "  " + game.match.hp(base) + "/" + max);
+        main.caption(caption);
     }
 
-    private String fighter(Player p) {
-        double max = p.getAttribute(Attribute.MAX_HEALTH).getValue();
-        int percent = (int) Math.ceil(100 * p.getHealth() / max);
-        return game.match.team(p.getUniqueId()) + " " + percent + "%";
-    }
-
-    private void select(BroadcastDirector.Shot next, boolean pov) {
-        if (!Objects.equals(next, shot) || pov) obstructed = false;
-        if (!Objects.equals(next, shot) || firstPerson != (pov || obstructed)) {
-            camera.cut();
-            approaching = null;
-            shot = next;
-            firstPerson = pov || obstructed;
-        }
-    }
-
-    /** 화면 구도만 매 틱 조절한다. 전체 참가자 조회와 장면 선택은 초당 한 번만 한다. */
     public void frame() {
-        if (screen == null || !screen.isOnline() || screen.isDead()
-                || screen.getGameMode() != GameMode.SPECTATOR) return;
-        transition.frame();
-        if (firstPerson) return;
-        long now = System.currentTimeMillis();
-        World world = FestivalGame.mainWorld();
-        if (shot == null) {
-            camera.orbit(MapConfig.firstSpawnLocation(world), true, now);
-            return;
-        }
-        Location base = shot.base() == null ? null : game.settings().bases.get(shot.base()).core().center(world);
-        if (shot.player() == null) {
-            camera.orbit(base, false, now);
-            return;
-        }
-        Player target = Bukkit.getPlayer(shot.player());
-        if (target == null || !live(target) || !screen.canSee(target)) return;
-        Player rival = shot.opponent() == null ? null : Bukkit.getPlayer(shot.opponent());
-        Location other = rival != null && live(rival) && screen.canSee(rival)
-                ? rival.getLocation().add(0, 1.15, 0) : base;
-        if (!camera.follow(target, other, now)) {
-            camera.cut();
-            obstructed = true;
-            firstPerson = true;
-            follow(target, now);
-        }
+        // 같은 틱의 여러 타격을 모아서 한 번만 선택한다.
+        if (dirty) tick();
+        if (main == null) return;
+        boolean split = aux != null && director.second() != null && game.match.running();
+        main.frame(split);
+        if (aux != null) aux.frame(split);
+        if (split && paired != (main.ready() && aux.ready())) dirty = true;
     }
 
-    private void caption(String text) {
-        game.plugin.getStatManager().notice(screen, BroadcastCaption.render(text, game.plugin.itemPacks().loaded(screen)));
+    private void closeAux(boolean sendHome) {
+        if (aux == null) return;
+        BroadcastView old = aux;
+        aux = null;
+        pair = null;
+        paired = false;
+        dirty = true;
+        close(old, sendHome);
     }
 
-    /** 다른 월드나 먼 청크로 옮길 때는 클라이언트가 참가자를 볼 수 있게 된 뒤에 카메라를 붙인다. */
-    private boolean follow(Player target, long now) {
-        if (screen.getWorld() != target.getWorld() || !target.isTrackedBy(screen)) {
-            detach();
-            UUID id = target.getUniqueId();
-            if (id.equals(approaching)) {
-                if (now - movedAt < 3_000) return true;
-                approaching = null;
-                return false;
-            }
-            approaching = id;
-            movedAt = now;
-            if (screen.teleport(approachView(target))) return true;
-            approaching = null;
-            return false;
-        }
-        approaching = null;
-        if (target.equals(screen.getSpectatorTarget())) return true;
-        screen.setSpectatorTarget(target);
-        return target.equals(screen.getSpectatorTarget());
-    }
-
-    // 참가자와 같은 위치에서 청크를 기다리면 화면 전체에 얼굴 안쪽이 보인다.
-    private Location approachView(Player target) {
-        Location eye = target.getEyeLocation();
-        Location view = eye.clone();
-        view.setPitch(0);
-        var behind = view.getDirection().multiply(-1);
-        if (eye.getWorld().rayTraceBlocks(eye, behind, 3, FluidCollisionMode.NEVER, true) == null) {
-            view.add(behind.multiply(2.5));
-        } else {
-            view.add(0, 1, 0);
-            view.setPitch(45);
-        }
-        return view.subtract(0, screen.getEyeHeight(), 0);
-    }
-
-    private void detach() {
-        if (screen.getGameMode() == GameMode.SPECTATOR && screen.getSpectatorTarget() != null)
-            screen.setSpectatorTarget(null);
+    private void close(BroadcastView view, boolean sendHome) {
+        view.close();
+        Player p = view.screen;
+        if (sendHome && p.isOnline() && !p.isDead())
+            restore(p, p.hasPermission(PERMISSION) ? view.previous : MapConfig.authGameModeAfter);
     }
 
     public void stop() {
-        if (screen == null) return;
-        Player p = screen;
-        detach();
-        clear();
-        restore(p, p.hasPermission(PERMISSION) ? previous : MapConfig.authGameModeAfter);
-    }
-
-    private void clear() {
-        camera.cut();
-        camera = null;
-        transition.close();
-        if (screen.isOnline()) screen.sendActionBar(Component.empty());
-        transition = null;
-        shot = null;
-        firstPerson = false;
-        obstructed = false;
-        screen = null;
+        if (main == null) return;
+        closeAux(true);
+        BroadcastView old = main;
+        main = null;
         director = null;
-        approaching = null;
+        close(old, true);
     }
 
     void afterAuth(Player p) {

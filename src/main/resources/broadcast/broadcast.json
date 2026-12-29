@@ -7,7 +7,7 @@
       "type" : "space"
     },
     {
-      "ascent" : -1,
+      "ascent" : -6,
       "chars" : [
         "ABCDEFGH",
         "IJKLMNOP",
@@ -21,7 +21,7 @@
         "\ue001\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
       ],
       "file" : "ishsrpg:font/broadcast.png",
-      "height" : 28,
+      "height" : 21,
       "type" : "bitmap"
     }
   ]

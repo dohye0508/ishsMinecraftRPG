@@ -57,7 +57,7 @@ final class BroadcastCamera {
         return new Vector(Math.sin(angle) * distance, height, -Math.cos(angle) * distance);
     }
 
-    boolean follow(Player player, Location other, long now) {
+    boolean follow(Player player, Location other, long now, boolean splitBase) {
         Location focus = player.getLocation().add(0, 1.15, 0);
         if (aim != null && (aim.getWorld() != focus.getWorld() || aim.distanceSquared(focus) > 12 * 12)) cut();
         double goal = Math.toRadians(focus.getYaw());
@@ -73,6 +73,8 @@ final class BroadcastCamera {
             opponentLeft = lens == null || Math.cos(goal - bearing) >= 0;
             if (!opponentLeft) goal += Math.PI;
             distance = Math.max(4.8, line.length() * 1.1 + 2);
+            // 분할 화면은 중앙 절반만 사용하므로 신호기 위 체력바까지 들어오게 물러난다.
+            if (splitBase) distance = Math.max(9.5, distance * 1.4);
         }
         // 점프와 계단에서는 높이를 더 천천히 따라간다. 새 장면은 이전 좌표에서 이어 붙이지 않는다.
         if (aim == null) aim = focus.clone();

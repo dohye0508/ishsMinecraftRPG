@@ -50,14 +50,15 @@ class BroadcastDirectorTest {
     }
 
     @Test
-    void staysOnTheBeaconBetweenHitsWithoutDelayingTheRotation() {
-        director.strike(a, "WIN", false, 0);
-        var attack = director.choose(live, 0);
-        for (int t = 1; t < 15; t++) {
-            if (t % 4 == 0) director.strike(a, "WIN", false, t * 1000L);
-            assertEquals(attack, director.choose(live, t * 1000L));
+    void damageInterruptsTrackingAndContinuedHitsOutlastTheOrdinaryRotation() {
+        director.choose(live, 0);
+        director.strike(b, "WIN", false, 100);
+        var attack = new BroadcastDirector.Shot(b, null, "WIN");
+        for (int t = 0; t < 18; t++) {
+            if (t % 4 == 0) director.strike(b, "WIN", false, 100 + t * 1000L);
+            assertEquals(attack, director.choose(live, 100 + t * 1000L));
         }
-        assertEquals(BroadcastDirector.Shot.solo(b), director.choose(live, 15_000));
+        assertEquals(BroadcastDirector.Shot.solo(c), director.choose(live, 21_100));
     }
 
     @Test
@@ -68,30 +69,71 @@ class BroadcastDirectorTest {
     }
 
     @Test
-    void holdsEachShotAndPrefersCapturesThenSiegeThenLiveFights() {
+    void singleCameraImmediatelyPrefersCaptureThenSiegeThenFights() {
         director.choose(live, 0);
-        director.fight(b, c, 1_000);
-        assertEquals(a, director.choose(live, 4_999).player());
-        assertEquals(b, director.choose(live, 5_000).player());
-        director.strike(c, "WIN", false, 6_000);
-        director.fight(a, b, 7_000);
-        assertEquals(new BroadcastDirector.Shot(c, null, "WIN"), director.choose(live, 10_000));
-        director.strike(c, "WIN", true, 11_000);
-        director.strike(a, "TNT", false, 12_000);
-        assertEquals(c, director.choose(live, 14_999).player());
-        assertEquals("WIN", director.choose(live, 15_000).base());
-        assertEquals(a, director.choose(live, 20_000).player());
+        director.fight(b, c, 100);
+        assertEquals(new BroadcastDirector.Shot(b, c, null), director.choose(live, 101));
+        director.strike(a, "WIN", false, 200);
+        assertEquals(new BroadcastDirector.Shot(a, null, "WIN"), director.choose(live, 201));
+        director.strike(c, "TNT", true, 300);
+        assertEquals(new BroadcastDirector.Shot(null, null, "TNT"), director.choose(live, 301));
+        assertNull(director.second());
     }
 
     @Test
-    void dropsStaleEventsAndUsesTheOtherSideOfAnOfflineAttack() {
+    void independentFightsStayOnTheirOwnSidesAndReturnToOneCamera() {
+        UUID d = UUID.randomUUID();
+        var four = List.of(a, b, c, d);
+        director.fight(a, b, 100);
+        var first = director.choose(four, 100, true);
+        director.fight(b, a, 200);
+        director.fight(a, c, 210);
+        assertEquals(first, director.choose(four, 220, true));
+        assertNull(director.second());
+        director.fight(c, d, 250);
+        assertEquals(first, director.choose(four, 300, true));
+        assertEquals(new BroadcastDirector.Shot(c, d, null), director.second());
+        director.fight(d, c, 5_000);
+        assertEquals(new BroadcastDirector.Shot(c, d, null), director.choose(four, 5_300, true));
+        assertNull(director.second());
+    }
+
+    @Test
+    void twoBasesCanSplitButRepeatedAttacksOnOneBaseCannot() {
+        director.strike(a, "WIN", false, 0);
+        director.strike(b, "WIN", false, 20);
+        director.choose(live, 20, true);
+        assertNull(director.second());
+        director.strike(c, "LOGIC", false, 30);
+        assertEquals("WIN", director.choose(live, 30, true).base());
+        assertEquals("LOGIC", director.second().base());
+        director.strike(c, "LOGIC", true, 40);
+        assertEquals("LOGIC", director.choose(live, 40, false).base());
+        assertNull(director.second());
+    }
+
+    @Test
+    void siegeAndFightSplitUntilPinOrDisconnect() {
+        director.fight(a, b, 0);
+        var duel = director.choose(live, 0, true);
+        director.strike(c, "WIN", false, 300);
+        assertEquals(duel, director.choose(live, 300, true));
+        assertEquals("WIN", director.second().base());
+        assertEquals("WIN", director.choose(List.of(a, c), 400, true).base());
+        assertNull(director.second());
+        director.pin(a);
+        director.fight(a, b, 500);
+        assertEquals(BroadcastDirector.Shot.solo(a), director.choose(live, 600, true));
+        assertNull(director.second());
+    }
+
+    @Test
+    void staleEventsDropAndOfflineChargesStillShowTheBase() {
         director.choose(live, 0);
         director.fight(b, c, 1_000);
         assertEquals(a, director.choose(live, 10_000).player());
-        director.fight(b, c, 11_000);
-        assertEquals(c, director.choose(List.of(a, c), 11_000).player());
         director.strike(b, "TNT", false, 15_000);
-        assertEquals("TNT", director.choose(List.of(a, c), 16_000).base());
+        assertEquals(new BroadcastDirector.Shot(null, null, "TNT"), director.choose(List.of(a, c), 16_000));
     }
 
     @Test

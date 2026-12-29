@@ -116,8 +116,8 @@ public final class FestivalRules implements Listener {
         return source != null ? source : attackSource(hit.getDamageSource().getCausingEntity());
     }
 
-    // 일반 PvP 제한을 통과한 뒤, 같은 HIGH 순서의 StatListener가 피해를 자체 HP로 처리하며 취소하기 전에 본다.
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    // 능력치와 무적 시간 처리 후 실제로 들어간 피해만 중계한다.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void broadcastPvp(EntityDamageByEntityEvent e) {
         if (!game.broadcast.running() || !(e.getEntity() instanceof Player victim)
                 || !field(victim.getWorld()) || e.getFinalDamage() <= 0) return;
@@ -245,7 +245,7 @@ public final class FestivalRules implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void broadcastTrack(PlayerTrackEntityEvent e) {
         if (game.broadcast.active(e.getPlayer()) && e.getEntity() instanceof Player target)
-            game.broadcast.tracked(target);
+            game.broadcast.tracked(e.getPlayer(), target);
     }
 
     @EventHandler

@@ -53,6 +53,10 @@ final class BroadcastTransition {
         return true;
     }
 
+    boolean covering() {
+        return destination != null;
+    }
+
     void frame() {
         if (destination == null) return;
         // 전송 뒤에도 클라이언트가 주변 청크를 그릴 시간을 준다. 이동 실패 시에도 3초 안에 해제한다.

@@ -18,6 +18,11 @@ final class BroadcastCaption {
             return Component.text("LIVE  ", NamedTextColor.RED, TextDecoration.BOLD)
                     .append(Component.text(text, NamedTextColor.WHITE));
         }
+        return Component.text(label(text, true), NamedTextColor.WHITE).font(FONT).shadowColor(ShadowColor.none());
+    }
+
+    static String label(String text, boolean loaded) {
+        if (!loaded) return "LIVE  " + text;
         // 글자마다 붙는 기본 여백 1칸을 빼서 배경이 이어지게 한다.
         String message = "  " + text + "  ";
         var strip = new StringBuilder().append(LIVE);
@@ -25,6 +30,6 @@ final class BroadcastCaption {
             char c = message.charAt(i);
             strip.append(JOIN).append(c == ' ' ? PAD : c);
         }
-        return Component.text(strip.toString(), NamedTextColor.WHITE).font(FONT).shadowColor(ShadowColor.none());
+        return strip.toString();
     }
 }
