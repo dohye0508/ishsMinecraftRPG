@@ -9,17 +9,10 @@
 
 | 아이템ID | 이름 | 효과 |
 | :--- | :--- | :--- |
-| `unknown_reagent` | 미지의 시약 병 | 공격 적중 시 4초간 독 I + 실명, 8초 쿨타임 |
 | `wanil_staff` | 완일쌤의 지팡이 | 목검과 같은 위력 |
-| `dumbbell` | 체력단련실 2kg 아령 | 돌도끼와 같은 위력 |
-| `demerit_card` | 왕사감의 벌점카드 | 공격 적중 시 5초간 약화 II, 6초 쿨타임 |
 | `jasmine_flower` | 자스민 꽃 | 자스민 티의 재료. 우클릭하면 안내 문구만 나옴 (얻는 곳과 교환은 아직 없음) |
 | `jasmine_tea` | 자스민 티 | 우클릭 시 8초간 재생 II, 소모품 |
-| `schema` | 스키마 | 우클릭 시 30초간 힘 I + 신속 I, 소모품 |
-| `hard_rock` | 짱@돌 | 나무도끼와 같은 위력 |
-| `polished_rock` | 가공된 짱@돌 | 돌도끼와 같은 위력 |
 | `vending_drink` | 자판기 음료수 | 우클릭 시 5초간 재생 I + 15초간 신속 I, 소모품 |
-| `ai_glasses` | ChatGPT | 우클릭 시 60초간 힘 II, 소모품 |
 | `festival_heart` | 헌권쌤의 공감 | 공격 적중 시 8초간 약화 I, 10초 쿨타임 (교장선생님에게 레드스톤 6 + 사과 1) |
 | `comfort_blanket` | 애착담요 | 우클릭 시 30초간 이동속도 소폭 증가(속도 I), 재사용 대기 60초, 소모되지 않음 |
 | `jeonhaeseong` | 전해성 (剪海星) | 우클릭 시 60초간 수중 호흡 + 돌고래의 은총, 재사용 대기 90초 |
@@ -31,13 +24,7 @@
 
 | 아이템 | 얻는 곳 | 한 사람이 받는 개수 |
 | :--- | :--- | :--- |
-| 미지의 시약 병 | 실험동 화학약품실의 시약장·책상을 우클릭 | 1개 |
 | 꼬질꼬질한 실험복 | 실험동 1층 화학세미나실에서 박영교 선생님의 "신나는 설교시간"을 끝까지 들음. 가방이 가득 차면 한 칸 비우고 다시 말을 걸어 수령 | 경기당 1개 |
-| 왕사감의 벌점카드 | 본관 4층 면학실 끝의 책장을 우클릭 | 3개 |
-| ChatGPT | 본관 3층 정보실의 컴퓨터 화면(검은 유리판)을 우클릭 | 1개 |
-| 2kg 아령 | 신관 4층 체육기구실의 상자를 우클릭 (체력단련실 자리가 정해지면 옮김) | 1개 |
-| 스키마 | 본관 1층 북카페의 김경민 선생님이 내는 문제 3개를 모두 맞힘 | 1개 |
-| 짱@돌 → 가공된 짱@돌 | 본관 2층 암석박편실의 현준쌤에게 받음 → 그 자리에서 끝까지 갊 | 1개 |
 | 헌권쌤의 공감 | 교장선생님 의뢰 (헌권쌤 NPC가 생기면 옮길 예정) | 의뢰 창에 표시 |
 
 완일쌤의 지팡이는 교장선생님에게 막대기 4개와 가죽 1개를 주면 받습니다. 자스민 꽃·자스민 티, 자판기 음료수는 아직 얻는 곳이 없습니다. 위 표는 [`quest_general_items.yml`](../configs/BetonQuest/QuestPackages/default/quest_general_items.yml)에서 고칩니다.
@@ -129,7 +116,7 @@ items:
 | `KNOCKBACK` | 맞은 대상을 밀쳐냄 (`HIT` 전용) | `strength`, `lift` |
 | `LAUNCH` | 맞은 대상을 위로 띄움 (`HIT` 전용) | `height` |
 
-한 아이템에 `effects`를 여러 개, 한 효과에 `actions`를 여러 개 넣을 수 있습니다. (예: `schema`는 힘과 신속을 한 번에 부여)
+한 아이템에 `effects`를 여러 개, 한 효과에 `actions`를 여러 개 넣을 수 있습니다. (예: `vending_drink`는 재생과 신속을 한 번에 부여)
 
 위 4가지 동작으로 표현할 수 없는 새로운 종류의 효과(예: 소환, 순간이동)는 코드 추가가 필요합니다.
 동작 실행은 [`CustomItemListener.java`](../src/main/java/kr/ishs/raibit/ishsMinecraftRpg/item/CustomItemListener.java), YAML 해석은 [`ItemEffect.java`](../src/main/java/kr/ishs/raibit/ishsMinecraftRpg/item/ItemEffect.java)에 있습니다.

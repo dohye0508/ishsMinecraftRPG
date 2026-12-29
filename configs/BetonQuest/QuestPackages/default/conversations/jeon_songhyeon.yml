@@ -9,7 +9,7 @@ conversations:
         conditions: met_jeon_songhyeon
         pointers: festival_open
       start:
-        text: "&c[WIN 전송현]&f 나보단 쟤가 더 어둡지"
+        text: "&c[WIN 전송현]&f 나보단 쟤가 더 어두워, 아니 진짜로."
         actions: meet_jeon_songhyeon
     player_options:
       festival_open:

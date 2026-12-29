@@ -9,7 +9,7 @@ conversations:
         conditions: met_baek_jihun
         pointers: festival_open
       start:
-        text: "&5[QUASAR 짱 백지훈]&f 첨벙첨벙... 천관실이 빗물에 잠겼어! 물양동이 하나만 주면 빗물을 퍼낼 수 있어. 퍼낸 물은 네가 써."
+        text: "&5[QUASAR 짱 백지훈]&f 아이...천관실 또 잠겼네이씨"
         actions: meet_baek_jihun
     player_options:
       festival_open:

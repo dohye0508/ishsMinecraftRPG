@@ -53,7 +53,7 @@ merchants:
   - bae_yun
 
 # 의뢰는 한 동아리 것이지만 다른 동아리와도 대화하는 NPC (npcs.yml 의 키). 거래 창은 그대로 그 동아리만 열 수 있습니다.
-#   김경민 선생님은 모두에게 스키마 문제를 냅니다. (BetonQuest 의 conversations/kim_gyeongmin.yml)
+#   김경민 선생님은 다른 동아리에게도 한마디 합니다. (BetonQuest 의 conversations/kim_gyeongmin.yml)
 open-npcs: [kim_gyeongmin]
 
 # lure: NPC에게 바로 재료를 건네는 대신, NPC를 다른 곳으로 유인하고 빈자리에서 보상을 가져오는 의뢰입니다. (지금은 쓰는 의뢰가 없습니다)

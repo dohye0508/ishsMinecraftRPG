@@ -19,9 +19,9 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 | `jeon_songhyeon` | WIN 전송현 | 본관 1층 무한상상실 | `conversations/jeon_songhyeon.yml` | **WIN 전용 상인.** 전송현의 조각 |
 | `an_ukhyeon` | PLU 짱 안욱현 | 본관 1층 공작실 | `conversations/an_ukhyeon.yml` | **PLUTONIUM 전용.** 로켓 |
 | `lee_doyun` | PLU 이도윤 | 본관 1층 공작실 | `conversations/lee_doyun.yml` | **PLUTONIUM 전용.** 공작 |
-| `kim_gyeongmin` | 김경민 선생님 | 본관 1층 북카페 | `conversations/kim_gyeongmin.yml` | 스키마 문제 3개 (모두). 전국특상은 **LOTTOL 전용 상인** |
+| `kim_gyeongmin` | 김경민 선생님 | 본관 1층 북카페 | `conversations/kim_gyeongmin.yml` | **LOTTOL 전용 상인.** 전국특상. 다른 동아리에게는 한마디만 함 |
 | `lee_minhyeong` | LOTTOL 짱 이민형 | 실험동 3층 생물실험실 | `conversations/lee_minhyeong.yml` | **LOTTOL 전용 상인.** 마이크로피펫 |
-| `hyeonjun` | 현준쌤 | 본관 2층 암석박편실 | `conversations/hyeonjun.yml` | 짱@돌을 주고, 갈면 가공된 짱@돌이 됨 |
+| `hyeonjun` | 현준쌤 | 본관 2층 암석박편실 | `conversations/hyeonjun.yml` | 인사만 함 |
 | `baek_jihun` | QUASAR 짱 백지훈 | 본관 2층 지구과학실험실Ⅰ | `conversations/baek_jihun.yml` | **QUASAR 전용 상인.** 빗물 양동이 |
 | `jeong_doyun` | QUASAR 부짱 정도윤 | 본관 2층 지구과학실험실Ⅰ | `conversations/jeong_doyun.yml` | **QUASAR 전용.** 렌즈 |
 | `kim_seungchan` | TNT 김승찬 | 본관 1층 전자현미경실 | `conversations/kim_seungchan.yml` | **TNT 전용 상인.** 녹물 포션 |

@@ -9,7 +9,7 @@ conversations:
         conditions: met_jeong_doyun
         pointers: festival_open
       start:
-        text: "&5[QUASAR 부짱 정도윤]&f 쓱싹쓱싹... 렌즈가 너무 더러워. 유리 세 개랑 물병, 종이 하나씩 가져다줘."
+        text: "&5[QUASAR 부짱 정도윤]&f ...쓱싹쓱싹"
         actions: meet_jeong_doyun
     player_options:
       festival_open:

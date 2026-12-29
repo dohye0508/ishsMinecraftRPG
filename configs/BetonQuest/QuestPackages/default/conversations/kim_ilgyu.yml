@@ -9,7 +9,7 @@ conversations:
         conditions: met_kim_ilgyu
         pointers: festival_open
       start:
-        text: "&b[김일규 선생님]&f 3.1415926535... 파이를 구우려면 설탕 셋, 사과 하나, 그리고 화로가 있어야 하지. 나를 설득해 보게."
+        text: "&b[김일규 선생님]&f 파이? 음...그냥 줄 순 없지 않을까?"
         actions: meet_kim_ilgyu
     player_options:
       festival_open:

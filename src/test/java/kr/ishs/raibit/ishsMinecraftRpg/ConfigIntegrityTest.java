@@ -332,22 +332,16 @@ class ConfigIntegrityTest {
     @Test
     void generalItemsMatchThePlan() {
         ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
-        assertEffects(items, "unknown_reagent", "HIT", "TARGET POISON 1 4", "TARGET BLINDNESS 1 4");
-        assertEffects(items, "demerit_card", "HIT", "TARGET WEAKNESS 2 5");
         assertEffects(items, "festival_heart", "HIT", "TARGET WEAKNESS 1 8");
         assertEffects(items, "jasmine_tea", "RIGHT_CLICK", "SELF REGENERATION 2 8");
-        assertEffects(items, "schema", "RIGHT_CLICK", "SELF STRENGTH 1 30", "SELF SPEED 1 30");
         assertEffects(items, "vending_drink", "RIGHT_CLICK", "SELF REGENERATION 1 5", "SELF SPEED 1 15");
-        assertEffects(items, "ai_glasses", "RIGHT_CLICK", "SELF STRENGTH 2 60");
 
-        java.util.Map.of("wanil_staff", "WOODEN_SWORD", "dumbbell", "STONE_AXE", "hard_rock", "WOODEN_AXE",
-                "polished_rock", "STONE_AXE").forEach((id, weapon) -> {
-            assertEquals(weapon, items.getString(id + ".material"), id);
-            assertTrue(items.getBoolean(id + ".unbreakable"), id);
-        });
+        assertEquals("WOODEN_SWORD", items.getString("wanil_staff.material"));
+        assertTrue(items.getBoolean("wanil_staff.unbreakable"));
         Map<?, ?> flower = items.getMapList("jasmine_flower.effects").get(0);
         assertFalse(flower.containsKey("actions") || Boolean.TRUE.equals(flower.get("consume")), "자스민 꽃은 재료라 안내만 한다");
-        for (String removed : List.of("changbong_spear", "changbong_rod")) assertFalse(items.contains(removed), removed);
+        for (String removed : List.of("changbong_spear", "changbong_rod", "unknown_reagent", "demerit_card", "ai_glasses", "dumbbell",
+                "schema", "hard_rock", "polished_rock")) assertFalse(items.contains(removed), removed);
     }
 
     /** 효과가 하나이고 포션이 "대상 포션 단계 초" 목록과 같은지. 우클릭은 소모품, 적중은 대기시간이 있어야 한다 */

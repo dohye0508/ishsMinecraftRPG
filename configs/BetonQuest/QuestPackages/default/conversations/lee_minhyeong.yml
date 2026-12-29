@@ -9,7 +9,7 @@ conversations:
         conditions: met_lee_minhyeong
         pointers: festival_open
       start:
-        text: "&a[LOTTOL 짱 이민형]&f 마이크로피펫 잘 쓰는지 수행 볼 거예요. 그 전에 배가 고프니까 구운 소고기 둘, 구운 돼지고기 둘만 부탁해요."
+        text: "&a[LOTTOL 짱 이민형]&f 고기 사주면 수행 도와드림"
         actions: meet_lee_minhyeong
     player_options:
       festival_open:

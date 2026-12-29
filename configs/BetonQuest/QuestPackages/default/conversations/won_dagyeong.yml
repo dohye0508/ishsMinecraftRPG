@@ -9,7 +9,7 @@ conversations:
         conditions: met_won_dagyeong
         pointers: festival_open
       start:
-        text: "&e[TNT 원다경]&f 나는 꿈을 꾸었죠. 그에게서 탈출하는 꿈을... 깃털 세 개만 있으면 날 수 있을 것 같아요."
+        text: "&e[TNT 원다경]&f ...박 뭐? 어떤 얘기도 꺼내지 마"
         actions: meet_won_dagyeong
     player_options:
       festival_open:

@@ -486,13 +486,7 @@ class SchoolEconomyTest {
             if (action.startsWith("command 아이템지급 %player% ")) given.add(action.substring(action.lastIndexOf(' ') + 1));
         }
         assertTrue(ITEMS.containsAll(given), given.toString());
-        assertTrue(given.containsAll(Set.of(
-                "unknown_reagent", "demerit_card", "ai_glasses", "dumbbell", "schema", "hard_rock", "polished_rock")), given.toString());
-
-        ConfigurationSection objectives = pack.getConfigurationSection("objectives");
-        Set<String> started = Set.of(actions.getString("search_start_player").split("\\s+")[2].split(","));
-        for (String id : objectives.getKeys(false))
-            if (id.startsWith("find_")) assertTrue(started.contains(id), id + " 를 켜는 곳이 없습니다");
+        assertTrue(given.contains("dirty_labcoat"), given.toString());
 
         assertEquals(Set.of("kim_gyeongmin"), SchoolQuests.openNpcs(quests(), STATIONS));
         YamlConfiguration typo = quests();

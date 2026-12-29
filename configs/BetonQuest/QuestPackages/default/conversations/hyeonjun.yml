@@ -1,53 +1,11 @@
 conversations:
   hyeonjun:
     quester: "현준쌤"
-    # 짱@돌 받기와 갈기. 조건과 보상은 quest_general_items.yml 에 있습니다.
-    first: has_rock,done,no_room,start
+    first: start
     NPC_options:
-      # ---- 돌을 받기 전 ----
       start:
-        text: "&f[현준쌤]&f 오, 마침 잘 왔다. 이 돌 좀 봐. 엄청 단단하지? 하나 줄 테니까 여기서 직접 갈아 볼래?"
-        pointers: take_rock,end_ok
-      no_room:
-        text: "&f[현준쌤]&f 돌을 하나 주고 싶은데 가방이 꽉 찼네. 한 칸 비우고 와."
-        conditions: "!has_room,!rock_taken"
-        pointers: end_ok
-      # ---- 돌을 받은 뒤 ----
-      given:
-        text: "&f[현준쌤]&f 자, 짱@돌이다. 갈면 날이 서는데, 안 갈면 계속 뭉툭한 채로야. 갈고 싶으면 언제든 여기로 가져와."
-        pointers: grind,end_ok
-      has_rock:
-        text: "&f[현준쌤]&f 그 돌, 아직 뭉툭하네. 지금 갈아 볼까? 꾸준히 갈아야 해."
-        conditions: has_hard_rock
-        pointers: grind,end_ok
-      grinding_1:
-        text: "&7(스윽, 스윽... 돌가루가 조금 날린다. 아직은 뭉툭하다)"
-        pointers: grind_more,end_ok
-      grinding_2:
-        text: "&7(쓱싹, 쓱싹... 모서리가 서기 시작한다. 조금만 더!)"
-        pointers: grind_last,end_ok
-      polished:
-        text: "&f[현준쌤]&f 이야, 제대로 갈았네! 그 정도면 어디 내놔도 짱이다. 다치지 않게 조심하고."
-        pointers: end_ok
-      done:
-        text: "&f[현준쌤]&f 돌은 한 사람에 하나씩이야. 잘 갈아 놓은 돌은 평생 간다."
-        conditions: rock_taken
+        text: "&f[현준쌤]&f 어, 왔냐? 잘 즐기고 있고? 그럼 됐지, 이제 가!"
         pointers: end_ok
     player_options:
-      take_rock:
-        text: "[돌을 받는다]"
-        conditions: has_room
-        actions: rock_give
-        pointers: given
-      grind:
-        text: "[돌을 간다]"
-        pointers: grinding_1
-      grind_more:
-        text: "[계속 간다]"
-        pointers: grinding_2
-      grind_last:
-        text: "[끝까지 간다]"
-        actions: rock_grind
-        pointers: polished
       end_ok:
         text: "[대화를 마친다]"

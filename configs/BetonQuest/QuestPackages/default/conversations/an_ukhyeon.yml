@@ -9,7 +9,7 @@ conversations:
         conditions: met_an_ukhyeon
         pointers: festival_open
       start:
-        text: "&7[PLU 짱 안욱현]&f 슈우... 웅... 털썩. 분명 로켓인데 자꾸 떨어져. 화약, 부싯돌, 철 주괴 하나씩만 있으면 이번엔 진짜 날아갈 거야."
+        text: "&7[PLU 짱 안욱현]&f 로켓 쏴야 함. 재료 좀 구해줘"
         actions: meet_an_ukhyeon
     player_options:
       festival_open:

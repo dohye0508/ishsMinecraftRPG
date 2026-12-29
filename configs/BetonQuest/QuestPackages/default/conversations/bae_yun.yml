@@ -9,7 +9,7 @@ conversations:
         conditions: met_bae_yun
         pointers: festival_open
       start:
-        text: "&b[LOGIC 짱 배윤]&f 도박장을 열어버리지! 칩을 찍을 철 조각 열 개만 가져와."
+        text: "&b[LOGIC 짱 배윤]&f 뭐, 칩? 거래할 물건을 가져오셔야지"
         actions: meet_bae_yun
     player_options:
       festival_open:

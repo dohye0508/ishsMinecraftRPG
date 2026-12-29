@@ -9,7 +9,7 @@ conversations:
         conditions: met_kim_seungchan
         pointers: festival_open
       start:
-        text: "&e[TNT 김승찬]&f ...이게 우리 학교의 30년 전통이야. 녹물 성분을 연구하고 있어. 철 주괴 하나와 유리병 하나면 한 병 담아 줄게."
+        text: "&e[TNT 김승찬]&f 아니 여기서 나는 딱 녹물 분석을 해버려"
         actions: meet_kim_seungchan
     player_options:
       festival_open:
