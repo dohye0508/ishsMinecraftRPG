@@ -12,13 +12,8 @@ def make(i):
         '19151c 28232d 403742 5e535b',
         '1b171e 30252a 463637 64504a',
         '171926 272a37 3b3e4a 535560'][i])
-    palette.update(colors('DdsS',[
-        '85513f aa6b50 cb8965 e5a782',
-        'a65d45 c98260 e9a478 f9bd91',
-        'a46249 d68862 efaa7c ffc195'][i]))
-    palette.update(colors('ewmrgu','30202a fff6e8 ae5d55 e69081 937366 c89c7d'))
-    if i == 0:
-        palette.update(colors('mr','874339 c6745c'))
+    palette.update(colors('DdsS','85513f aa6b50 cb8965 e5a782'))
+    palette.update(colors('ewmrgu','30202a fff6e8 874339 c6745c 937366 c89c7d'))
     palette.update(colors('zqjJH',[
         '0e0f15 18191f 24262d 33363f 454853',
         '0c0d11 16171d 222329 303139 45474f',
