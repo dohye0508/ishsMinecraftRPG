@@ -37,9 +37,11 @@ dependencies {
     compileOnly("net.citizensnpcs:citizens-main:2.0.43-SNAPSHOT") {
         transitive = false
     }
+    compileOnly("org.apache.logging.log4j:log4j-core:2.24.1")
 
     // 단위 테스트: 설정 파일(YAML)과 계산식이 의도대로인지 서버 없이 검증한다
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
+    testImplementation("org.apache.logging.log4j:log4j-core:2.24.1")
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

@@ -144,4 +144,22 @@ class ZonesTest {
         assertTrue(warnings.get(0).contains("shop"));
         assertEquals("yard", id(15, 15));
     }
+
+    @Test
+    void gridMatchesPolygonLookupAndVersionIncrements() throws Exception {
+        long before = Zones.version();
+        Zones.load(TestSupport.plugin("zones.yml"), null);
+        assertTrue(Zones.version() > before);
+
+        for (int x = -10; x <= 560; x++) {
+            for (int z = -10; z <= 420; z++) {
+                assertEquals(
+                        Zones.polygonLookup(x + 0.5, z + 0.5).id(),
+                        Zones.at(x + 0.5, z + 0.5).id(),
+                        "mismatch at (" + x + ", " + z + ")");
+            }
+        }
+        assertEquals(Zones.OUTSIDE, Zones.at(-100_000.0, 200_000.0).id());
+        assertEquals(Zones.OUTSIDE, Zones.at(1e12, -1e12).id());
+    }
 }

@@ -120,7 +120,7 @@ border:
 #  4. /퀘스트 에 보여줄 퀘스트 이름
 # ------------------------------------------------------------
 # 형식:  BetonQuest 오브젝티브 ID: "화면에 보여줄 이름"
-# 오브젝티브 ID는 BetonQuest/QuestPackages/default/main.yml 의 objectives 항목에 있는 이름과 같아야 합니다.
+# 오브젝티브 ID는 BetonQuest/QuestPackages/default 의 main.yml, quest_*.yml 의 objectives 항목에 있는 이름과 같아야 합니다.
 # 새 퀘스트를 만들면 여기에 한 줄만 추가하면 /퀘스트 목록에 나타납니다.
 quests:
   logic_quest_obj: "LOGIC 부짱 - 좀비 사냥"
@@ -132,6 +132,12 @@ quests:
   plutonium_quest_obj: "PLUTONIUM 부짱 - 철 광석 채굴"
   dorm1_quest_obj: "1학년 사감쌤 - 빵 제작"
   dorm2_quest_obj: "2학년 사감쌤 - 다이아몬드 채굴"
+  ramen_quest: "라면 유인 대작전! (원숭이의 라면 봉지 → 학생의 라면 → 교감 선생님)"
+  bongchang_quest: "독립운동가 이봉창의 의지를 이어 받아... (학생 1~5의 서명 → 학생회장 김규원)"
+  hose_quest: "아니 아침마다 계속 물을 뿌려... (자갈과 흙 → 축축한 학생 → 왕사감 박영권)"
+  pond_quest: "저 물을 떠오라고요? (유리병과 가죽 신발 → 박세린)"
+  ahn_quest: "알앤이 연구용 사과가 사라졌어 (종이로 반성문 세 장 → 안지혜 선생님)"
+  photo_quest: "이 삼각김밥은 누구시죠? (다이아몬드 → 박윤호의 사진 → 박지혜 선생님)"
 
 
 
@@ -147,10 +153,14 @@ resource-pack:
   enabled: true
   # 리소스팩을 내려받는 포트 (마인크래프트 25565 와 다른 번호)
   port: 8163
-  # 비워 두면 플레이어가 접속할 때 입력한 서버 주소를 그대로 씁니다. 대부분 비워 두면 됩니다.
-  # 포트 포워딩 등으로 주소가 달라질 때만 플레이어가 접속할 수 있는 서버 주소(IP 또는 도메인)를 적으세요.
+  # 운영 서버에서는 SSRF 방지와 안정적인 전달을 위해 서버 주소(IP 또는 도메인)를 직접 적는 것을 권장합니다.
+  # 비워 두면 로컬 주소(localhost/사설 IP) 또는 아래 allowed-hosts 목록에 있는 주소만 자동 허용합니다.
   # playit 같은 터널로 밖에서 쓰는 포트 번호까지 다르면 "주소:포트" 로 적습니다. 예: "example.tun.ply.gg:51234"
   address: ""
+  # address 를 비워 두고 접속 주소로 자동 판별할 때만 쓰이는 허용 호스트 목록입니다.
+  # 비어 있으면 로컬 주소(localhost/사설 IP)만 자동 허용하고, 외부 호스트 자동 탐색(SSRF 방지)은 차단합니다.
+  # 예) ["mc.example.kr", "*.tun.ply.gg"]
+  allowed-hosts: []
   # true: 리소스팩을 거절한 자바 플레이어는 접속할 수 없습니다. (그림 없이 들어오면 아이템이 보라·검정 칸으로 보임)
   required: true
   # 리소스팩을 받을지 묻는 창에 보이는 문구

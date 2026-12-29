@@ -80,6 +80,8 @@ final class ScreenPack {
     private static final int BASELINE = 7, LINE_GAP = 19;
     private static final int MARK = 5, MARK_PIXELS = MARK * 4, DIRECTIONS = 16, MARK_ROWS = 94;
 
+    // 한 줄에 빨간 내 위치 16방향과 하늘색 목적지 16방향을 함께 넣는다.
+    private static final int MARK_COLUMNS = DIRECTIONS * 2;
     private static final int FIRST_SHEET = 0xE000, FIRST_MARK = 0xE100, SPACE_RIGHT = 0xF000, SPACE_LEFT = 0xF010, SPACE_BITS = 10;
 
     /** 버전마다 글꼴 형식이 같아서 1.21.11 부터 앞으로 나올 버전까지 받는다 */
@@ -111,7 +113,7 @@ final class ScreenPack {
         if (next > FIRST_MARK) throw new IllegalArgumentException("지도가 너무 많습니다");
         for (int y = 0; y < MARK_ROWS; y++) {
             StringBuilder row = new StringBuilder();
-            for (int d = 0; d < DIRECTIONS; d++) row.append((char) (FIRST_MARK + y * DIRECTIONS + d));
+            for (int d = 0; d < MARK_COLUMNS; d++) row.append((char) (FIRST_MARK + y * MARK_COLUMNS + d));
             int ascent = LINE_GAP + BASELINE + MARK / 2 - y;
             // ascent 는 그림 높이보다 클 수 없다. 지도 위쪽에서는 아래가 빈 긴 그림을 쓴다
             boolean tall = ascent > MARK;
@@ -179,7 +181,11 @@ final class ScreenPack {
     /** 내 위치 화살표. (x, y) 는 지도 왼쪽 위에서 잰 칸, direction 은 16방향 (0 = 남쪽) */
     static String mark(int left, int x, int y, int direction) {
         int row = Math.max(0, Math.min(MARK_ROWS - 1, y)), start = x - left - MARK / 2;
-        return space(start) + (char) (FIRST_MARK + row * DIRECTIONS + direction) + space(-start - MARK - 1);
+        return space(start) + (char) (FIRST_MARK + row * MARK_COLUMNS + direction) + space(-start - MARK - 1);
+    }
+
+    static String destination(int left, int x, int y, int direction) {
+        return mark(left, x, y, DIRECTIONS + direction);
     }
 
     /** 플레이어의 자리가 지도 왼쪽 위에서 몇 칸인지 {x, y} */
@@ -280,12 +286,12 @@ final class ScreenPack {
 
     /** 16방향 화살표를 가로로 늘어놓는다. height 가 더 크면 아래는 비워 둔다 */
     private static BufferedImage marks(int height) {
-        BufferedImage out = new BufferedImage(MARK_PIXELS * DIRECTIONS, height, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage out = new BufferedImage(MARK_PIXELS * MARK_COLUMNS, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = out.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         double half = MARK_PIXELS / 2.0;
-        for (int d = 0; d < DIRECTIONS; d++) {
+        for (int d = 0; d < MARK_COLUMNS; d++) {
             Path2D arrow = new Path2D.Double();
             arrow.moveTo(0, half - 2);
             arrow.lineTo(6, -half + 3.5);
@@ -293,17 +299,17 @@ final class ScreenPack {
             arrow.lineTo(-6, -half + 3.5);
             arrow.closePath();
             AffineTransform at = AffineTransform.getTranslateInstance(d * MARK_PIXELS + half, half);
-            at.rotate(Math.toRadians(d * 360.0 / DIRECTIONS)); // 0 = 남쪽(아래), 90도 = 서쪽(왼쪽)
+            at.rotate(Math.toRadians((d % DIRECTIONS) * 360.0 / DIRECTIONS)); // 0 = 남쪽(아래), 90도 = 서쪽(왼쪽)
             java.awt.Shape shape = at.createTransformedShape(arrow);
             g.setColor(Color.WHITE);
             g.setStroke(new BasicStroke(3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.draw(shape);
-            g.setColor(new Color(224, 32, 32));
+            g.setColor(d < DIRECTIONS ? new Color(224, 32, 32) : new Color(0, 187, 233));
             g.fill(shape);
         }
         g.dispose();
         // 게임은 그려진 데까지만 글자 폭으로 친다. 거의 투명한 점을 끝에 찍어 방향마다 폭이 달라지지 않게 한다
-        for (int d = 1; d <= DIRECTIONS; d++) if (out.getRGB(d * MARK_PIXELS - 1, 0) >>> 24 == 0) out.setRGB(d * MARK_PIXELS - 1, 0, 0x01FFFFFF);
+        for (int d = 1; d <= MARK_COLUMNS; d++) if (out.getRGB(d * MARK_PIXELS - 1, 0) >>> 24 == 0) out.setRGB(d * MARK_PIXELS - 1, 0, 0x01FFFFFF);
         return out;
     }
 

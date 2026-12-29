@@ -1,16 +1,23 @@
 package kr.ishs.raibit.ishsMinecraftRpg.auth;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import com.google.gson.JsonSyntaxException;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,14 +26,16 @@ import java.util.logging.Logger;
 /**
  * 인천과학고 리로스쿨(iscience.riroschool.kr) 로그인 및 회원 정보 파싱
  *
- * 실제 마이페이지 구조 (파이썬 디버그로 확인):
- *   tr → td.td_title("아이디") + td.input_disabled("25-10116") + ... td.td_title("이름") + td.input_disabled("이도혜")
- *   tr → td.td_title("비밀번호") + td.td_title("학번") + td.input_disabled("20415")
+ * 마이페이지 구조 예시 (더미 데이터):
+ *   tr → td.td_title("아이디") + td.input_disabled("00-00000") + ... td.td_title("이름") + td.input_disabled("홍길동")
+ *   tr → td.td_title("비밀번호") + td.td_title("학번") + td.input_disabled("10101")
  *
- * 이름 = td_title가 "\uc774\ub984"(이름)인 행의 input_disabled 값
- * 학번 = td_title가 "\ud559\ubc88"(학번)인 행의 input_disabled 값
+ * 이름 = td_title가 "이름"인 행의 input_disabled 값
+ * 학번 = td_title가 "학번"인 행의 input_disabled 값
  */
 public class RiroSchoolAuth {
+
+    static final int MAX_BODY_BYTES = 1024 * 1024;
 
     private static final String BASE_URL   = "https://iscience.riroschool.kr";
     private static final String AJAX_URL   = BASE_URL + "/ajax.php";
@@ -35,10 +44,8 @@ public class RiroSchoolAuth {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
-    // \uad50\uc6d0=교원, \uad50\uc0ac=교사, \uad50\uc9c1\uc6d0=교직원, \uc120\uc0dd=선생
-    private static final String[] TEACHER_KEYWORDS      = {"\uad50\uc6d0", "\uad55\ud558", "\uad50\uc9c1\uc6d0", "\uc120\uc0dd"};
-    // \ud559\uc0dd=학생, \ud559\ubd80=학부, \uc9f8\uc5c5=졸업
-    private static final String[] STUDENT_ANTI_KEYWORDS = {"\ud559\uc0dd", "\ud559\ubd80", "\uc1b8\uc5c5"};
+    private static final String[] TEACHER_KEYWORDS      = {"교원", "교사", "교직원", "선생"};
+    private static final String[] STUDENT_ANTI_KEYWORDS = {"학생", "학부", "졸업"};
 
     private final Logger logger;
 
@@ -78,28 +85,35 @@ public class RiroSchoolAuth {
     }
 
     public RiroLoginResult login(String playerName, String userId, String password) {
+        Map<String, String> cookies = new HashMap<>();
+        boolean loggedIn = false;
         try {
-            Map<String, String> cookies = new HashMap<>();
-
             // 1. 로그아웃으로 세션 초기화 (쿠키 수집)
+            HttpURLConnection initLogoutConn = null;
             try {
-                HttpURLConnection logoutConn = openPost(USER_URL + "?action=user_logout", "", null);
-                collectCookies(logoutConn, cookies);
-                logoutConn.disconnect();
-            } catch (Exception ignored) {}
+                initLogoutConn = openPost(USER_URL + "?action=user_logout", "", null);
+                collectCookies(initLogoutConn, cookies);
+            } catch (Exception ignored) {
+            } finally {
+                if (initLogoutConn != null) initLogoutConn.disconnect();
+            }
 
             // 2. ajax.php 로그인 - HttpURLConnection으로 JSON 원문 수신
             String loginBody = "app=user&mode=login&userType=1"
-                    + "&id="       + java.net.URLEncoder.encode(userId,   "UTF-8")
-                    + "&pw="       + java.net.URLEncoder.encode(password, "UTF-8")
+                    + "&id="       + URLEncoder.encode(userId,   StandardCharsets.UTF_8)
+                    + "&pw="       + URLEncoder.encode(password, StandardCharsets.UTF_8)
                     + "&deeplink=&redirect_link=";
 
+            int loginStatus;
+            String jsonText;
             HttpURLConnection loginConn = openPost(AJAX_URL, loginBody, cookies);
-            int loginStatus = loginConn.getResponseCode();
-            collectCookies(loginConn, cookies);
-
-            String jsonText = readBody(loginConn);
-            loginConn.disconnect();
+            try {
+                loginStatus = loginConn.getResponseCode();
+                collectCookies(loginConn, cookies);
+                jsonText = readBody(loginConn);
+            } finally {
+                loginConn.disconnect();
+            }
 
             // 보안: 로그인 응답(토큰, 개인정보 포함)과 아이디/비밀번호는 로그에 출력하지 않는다.
             RiroLoginResult.Status status = classifyLoginResponse(loginStatus, jsonText);
@@ -127,14 +141,19 @@ public class RiroSchoolAuth {
                 return RiroLoginResult.failure(RiroLoginResult.Status.UNEXPECTED_RESPONSE);
             }
             cookies.put("cookie_token", token);
+            loggedIn = true;
 
             // 3. user.php 마이페이지 - HttpURLConnection으로 HTML 수신 후 Jsoup 파싱
-            String mypageBody = "pw=" + java.net.URLEncoder.encode(password, "UTF-8");
+            String mypageBody = "pw=" + URLEncoder.encode(password, StandardCharsets.UTF_8);
+            int userStatus;
+            String htmlBody;
             HttpURLConnection userConn = openPost(USER_URL, mypageBody, cookies);
-            int userStatus = userConn.getResponseCode();
-
-            String htmlBody = readBody(userConn);
-            userConn.disconnect();
+            try {
+                userStatus = userConn.getResponseCode();
+                htmlBody = readBody(userConn);
+            } finally {
+                userConn.disconnect();
+            }
 
             if (isBlockPage(userStatus, htmlBody)) {
                 logger.severe("[RiroAuth] 리로스쿨이 회원 정보 조회를 차단했습니다 (해외 IP/VPN, HTTP "
@@ -167,6 +186,22 @@ public class RiroSchoolAuth {
             // 시간 초과, TLS 오류, DNS 실패 등. 요청 본문(아이디/비밀번호)은 예외 메시지에 들어가지 않는다.
             logger.severe("[RiroAuth] 리로스쿨 연결 실패: " + e.getClass().getSimpleName() + ": " + e.getMessage());
             return RiroLoginResult.failure(RiroLoginResult.Status.CONNECTION_FAILED);
+        } finally {
+            if (loggedIn) logoutSilently(cookies);
+        }
+    }
+
+    private static final int LOGOUT_TIMEOUT_MS = 3_000;
+
+    /** 발급받은 세션을 즉시 파기한다. */
+    private void logoutSilently(Map<String, String> cookies) {
+        HttpURLConnection logoutConn = null;
+        try {
+            logoutConn = openPost(USER_URL + "?action=user_logout", "", cookies, LOGOUT_TIMEOUT_MS, LOGOUT_TIMEOUT_MS);
+            logoutConn.getResponseCode();
+        } catch (Exception ignored) {
+        } finally {
+            if (logoutConn != null) logoutConn.disconnect();
         }
     }
     /** 로그용 결과 코드. 숫자/영문 몇 글자일 때만 남기고, 그 밖의 내용은 남기지 않는다. */
@@ -330,7 +365,8 @@ public class RiroSchoolAuth {
     //  유틸 메서드
     // ─────────────────────────────────────────────
 
-    private boolean isTeacherRole(String text) {
+    static boolean isTeacherRole(String text) {
+        if (text == null || text.isEmpty()) return false;
         boolean hasTeacher = false;
         for (String kw : TEACHER_KEYWORDS) { if (text.contains(kw)) { hasTeacher = true; break; } }
         if (!hasTeacher) return false;
@@ -353,22 +389,42 @@ public class RiroSchoolAuth {
 
     private boolean isDigits(String s) { return s != null && s.matches("^[0-9]+$"); }
 
-    private static String extractJsonField(String json, String key) {
-        // "key":"value" 또는 "key":number 형태 모두 지원, 앞뒤 공백 허용
-        java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("\"" + key + "\"\\s*:\\s*\"([^\"]+)\"|\"" + key + "\"\\s*:\\s*([0-9]+)")
-                .matcher(json);
-        if (m.find()) return m.group(1) != null ? m.group(1) : m.group(2);
-        return null;
+    static String extractJsonField(String json, String key) {
+        if (json == null || key == null) return null;
+        try {
+            JsonElement root = JsonParser.parseString(json);
+            if (!root.isJsonObject()) return null;
+            JsonObject obj = root.getAsJsonObject();
+            JsonElement value = obj.get(key);
+            if (value == null || !value.isJsonPrimitive()) return null;
+            JsonPrimitive primitive = value.getAsJsonPrimitive();
+            if (primitive.isString()) {
+                String s = primitive.getAsString();
+                return s.isEmpty() ? null : s;
+            }
+            if (primitive.isNumber()) {
+                return primitive.getAsString();
+            }
+            return null;
+        } catch (JsonSyntaxException | IllegalStateException e) {
+            return null;
+        }
     }
 
-    /** HttpURLConnection POST 요청 생성 (쿠키 헤더 포함) */
+    /** HttpURLConnection POST 요청 생성 (쿠키 헤더 포함, 리다이렉트 비허용) */
     private HttpURLConnection openPost(String url, String body, Map<String, String> cookies) throws IOException {
+        return openPost(url, body, cookies, 8_000, 12_000);
+    }
+
+    private HttpURLConnection openPost(
+            String url, String body, Map<String, String> cookies, int connectTimeoutMs, int readTimeoutMs)
+            throws IOException {
         HttpURLConnection conn = (HttpURLConnection) URI.create(url).toURL().openConnection();
         conn.setRequestMethod("POST");
+        conn.setInstanceFollowRedirects(false);
         conn.setDoOutput(true);
-        conn.setConnectTimeout(8_000);
-        conn.setReadTimeout(12_000);
+        conn.setConnectTimeout(connectTimeoutMs);
+        conn.setReadTimeout(readTimeoutMs);
         conn.setRequestProperty("User-Agent", USER_AGENT);
         conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
         if (cookies != null && !cookies.isEmpty()) {
@@ -380,23 +436,35 @@ public class RiroSchoolAuth {
             conn.setRequestProperty("Cookie", cookieHdr.toString());
         }
         if (body != null && !body.isEmpty()) {
-            byte[] bytes = body.getBytes("UTF-8");
+            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
             conn.setRequestProperty("Content-Length", String.valueOf(bytes.length));
             try (OutputStream os = conn.getOutputStream()) { os.write(bytes); }
         }
         return conn;
     }
 
-    /** 응답 본문을 UTF-8 문자열로 읽기. 4xx/5xx 응답은 오류 본문(차단 안내 페이지 등)을 읽는다. */
+    /** 응답 본문을 UTF-8 문자열로 읽기. 4xx/5xx 응답은 오류 본문(차단 안내 페이지 등)을 읽으며 최대 크기를 제한한다. */
     private String readBody(HttpURLConnection conn) throws IOException {
-        java.io.InputStream in = conn.getResponseCode() >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        InputStream in = conn.getResponseCode() >= 400 ? conn.getErrorStream() : conn.getInputStream();
         if (in == null) return "";
-        try (BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"))) {
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = br.readLine()) != null) sb.append(line).append("\n");
-            return sb.toString();
+        try (InputStream stream = in) {
+            return readBounded(stream, MAX_BODY_BYTES);
         }
+    }
+
+    static String readBounded(InputStream in, int maxBytes) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        int read;
+        while ((read = in.read(buffer)) != -1) {
+            total += read;
+            if (total > maxBytes) {
+                throw new IOException("Response body exceeds " + maxBytes + " bytes");
+            }
+            out.write(buffer, 0, read);
+        }
+        return out.toString(StandardCharsets.UTF_8);
     }
 
     /** 응답 Set-Cookie 헤더를 name=value로 파싱하여 cookies 맵에 수집 */

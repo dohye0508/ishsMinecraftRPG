@@ -1,30 +1,28 @@
 package kr.ishs.raibit.ishsMinecraftRpg.item;
 
+import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
+import kr.ishs.raibit.ishsMinecraftRpg.auth.AuthManager;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.util.Vector;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
-import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
-import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
 
 /**
  * 커스텀 아이템 효과 실행기. 어떤 아이템이 어떤 효과를 내는지는 items.yml 의 effects 항목에 정의되어 있고,
@@ -32,11 +30,30 @@ import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
  */
 public class CustomItemListener implements Listener {
 
-    /** "플레이어ID:아이템ID:효과번호" → 마지막 발동 시각(ms) */
-    private static final Map<String, Long> LAST_USED = new HashMap<>();
+    /** 플레이어 UUID → 아이템 ID → 효과 번호별 마지막 발동 시각(ms) */
+    private static final Map<UUID, Map<String, long[]>> LAST_USED = new HashMap<>();
 
-    /** CRITICAL 효과가 끝나는 시각(ms) */
-    private static final Map<UUID, Long> CRITICAL_UNTIL = new HashMap<>();
+    private final AuthManager authManager;
+
+    public CustomItemListener() {
+        this(null);
+    }
+
+    public CustomItemListener(IshsMinecraftRpg plugin) {
+        this.authManager = plugin == null ? null : plugin.getAuthManager();
+    }
+
+    private boolean isAuthenticated(Player player) {
+        AuthManager am = authManager != null
+                ? authManager
+                : IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).getAuthManager();
+        return am.isAuthenticated(player);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        LAST_USED.remove(event.getPlayer().getUniqueId());
+    }
 
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
@@ -44,13 +61,11 @@ public class CustomItemListener implements Listener {
         if (!event.getAction().isRightClick()) return;
 
         Player player = event.getPlayer();
-        if (player.getGameMode() == org.bukkit.GameMode.SPECTATOR || !IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).getAuthManager().isAuthenticated(player)) return;
-        ItemStack item = player.getInventory().getItemInMainHand();
+        if (player.getGameMode() == GameMode.SPECTATOR || !isAuthenticated(player)) return;
+        // What was held when they clicked: a quest may put its reward in the empty hand during this same event.
+        ItemStack item = event.getItem();
         String id = CustomItems.getId(item);
         if (id == null) return;
-        // 학교 의뢰 블록(서랍, 자판기 등)을 누르면 손에 든 아이템은 쓰지 않는다
-        if (event.getClickedBlock() != null && FestivalGame.isMain(player.getWorld())
-                && IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).festival().quests.isSceneBlock(event.getClickedBlock())) return;
 
         List<ItemEffect> effects = CustomItems.getEffects(id);
         boolean hasRightClick = false;
@@ -61,7 +76,7 @@ public class CustomItemListener implements Listener {
             if (effect.trigger != ItemEffect.Trigger.RIGHT_CLICK) continue;
             hasRightClick = true;
 
-            if (!offCooldown(player, id, i, effect.cooldownMs)) continue;
+            if (!offCooldown(player, id, i, effects.size(), effect.cooldownMs)) continue;
             run(effect, player, null);
             if (effect.consume) consume = true;
         }
@@ -73,56 +88,33 @@ public class CustomItemListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Player)) return;
-        if (!(event.getEntity() instanceof LivingEntity)) return;
+        if (!(event.getDamager() instanceof Player attacker)) return;
+        if (!(event.getEntity() instanceof LivingEntity target)) return;
 
-        Player attacker = (Player) event.getDamager();
+        if (attacker.getGameMode() == GameMode.SPECTATOR || !isAuthenticated(attacker)) return;
         String id = CustomItems.getId(attacker.getInventory().getItemInMainHand());
         if (id == null) return;
 
-        LivingEntity target = (LivingEntity) event.getEntity();
         List<ItemEffect> effects = CustomItems.getEffects(id);
-
         for (int i = 0; i < effects.size(); i++) {
             ItemEffect effect = effects.get(i);
             if (effect.trigger != ItemEffect.Trigger.HIT) continue;
-            if (!offCooldown(attacker, id, i, effect.cooldownMs)) continue;
+            if (!offCooldown(attacker, id, i, effects.size(), effect.cooldownMs)) continue;
             run(effect, attacker, target);
         }
     }
 
-    /** CRITICAL 효과가 있는 동안, 근접 공격은 뛰지 않아도 치명타(1.5배)가 된다. */
+    /** 꽃처럼 놓을 수 있는 재질의 커스텀 아이템이 블록으로 바뀌어 사라지지 않게 한다 */
     @EventHandler(ignoreCancelled = true)
-    public void onCriticalHit(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Player attacker) || !(event.getEntity() instanceof LivingEntity target)) return;
-        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || event.isCritical()) return;
-        if (CRITICAL_UNTIL.getOrDefault(attacker.getUniqueId(), 0L) <= System.currentTimeMillis()) return;
-        event.setDamage(event.getDamage() * 1.5);
-        Location where = target.getLocation().add(0, target.getHeight() / 2, 0);
-        where.getWorld().spawnParticle(Particle.CRIT, where, 12, 0.3, 0.4, 0.3, 0.2);
-        where.getWorld().playSound(where, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
+    public void onPlace(BlockPlaceEvent event) {
+        if (CustomItems.getId(event.getItemInHand()) != null) event.setCancelled(true);
     }
 
-    @EventHandler
-    public void onDeath(PlayerDeathEvent event) {
-        CRITICAL_UNTIL.remove(event.getEntity().getUniqueId());
-    }
-
-    public static void resetForRound(UUID player) {
-        CRITICAL_UNTIL.remove(player);
-        String prefix = player + ":";
-        LAST_USED.keySet().removeIf(key -> key.startsWith(prefix));
-    }
-
-    private static void startCritical(Player user, int ticks) {
-        UUID id = user.getUniqueId();
-        long until = System.currentTimeMillis() + ticks * 50L;
-        CRITICAL_UNTIL.put(id, until);
-        Bukkit.getScheduler().runTaskLater(IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class), () -> {
-            if (!CRITICAL_UNTIL.remove(id, until)) return; // 죽었거나 새로 썼다
-            Player p = Bukkit.getPlayer(id);
-            if (p != null) p.sendMessage(Messages.color("&7치명타 효과가 끝났습니다."));
-        }, ticks);
+    /** 맞을 때 원래 생기는 밀려남이 끝난 다음에 민다. 바로 밀면 그 밀려남이 덮어쓴다 */
+    private static void afterHit(LivingEntity target, Runnable push) {
+        Bukkit.getScheduler().runTask(IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class), () -> {
+            if (target.isValid() && !target.isDead()) push.run();
+        });
     }
 
     /** 효과 한 건을 실행한다. target 은 HIT 일 때만 있다. */
@@ -131,7 +123,7 @@ public class CustomItemListener implements Listener {
         for (ItemEffect.Action action : effect.actions) {
             switch (action.type) {
                 case HEAL:
-                    user.setHealth(Math.min(user.getHealth() + action.amount, user.getMaxHealth()));
+                    IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).getStatManager().heal(user, action.amount);
                     break;
                 case POTION: {
                     LivingEntity receiver = action.onTarget ? target : user;
@@ -145,19 +137,15 @@ public class CustomItemListener implements Listener {
                     Vector push = target.getLocation().toVector().subtract(user.getLocation().toVector());
                     if (push.lengthSquared() == 0) break; // 같은 위치면 방향을 정할 수 없다
                     push.normalize().setY(action.lift);
-                    target.setVelocity(target.getVelocity().add(push.multiply(action.strength)));
+                    push.multiply(action.strength);
+                    afterHit(target, () -> target.setVelocity(target.getVelocity().add(push)));
                     break;
                 }
                 case LAUNCH: {
                     if (target == null) break;
-                    Vector launch = target.getVelocity();
-                    launch.setY(action.height);
-                    target.setVelocity(launch);
+                    afterHit(target, () -> target.setVelocity(target.getVelocity().setY(action.height)));
                     break;
                 }
-                case CRITICAL:
-                    startCritical(user, action.ticks);
-                    break;
                 default:
                     break;
             }
@@ -179,26 +167,39 @@ public class CustomItemListener implements Listener {
         }
     }
 
-    private boolean offCooldown(Player user, String itemId, int effectIndex, long cooldownMs) {
+    private boolean offCooldown(Player user, String itemId, int effectIndex, int effectCount, long cooldownMs) {
         if (cooldownMs <= 0) return true;
-        String key = user.getUniqueId() + ":" + itemId + ":" + effectIndex;
+        Map<String, long[]> byItem = LAST_USED.computeIfAbsent(user.getUniqueId(), k -> new HashMap<>());
+        long[] times = byItem.get(itemId);
+        if (times == null) {
+            times = new long[Math.max(effectCount, effectIndex + 1)];
+            byItem.put(itemId, times);
+        } else if (effectIndex >= times.length) {
+            times = Arrays.copyOf(times, Math.max(effectCount, effectIndex + 1));
+            byItem.put(itemId, times);
+        }
         long now = System.currentTimeMillis();
-        long last = LAST_USED.getOrDefault(key, 0L);
-        if (now - last < cooldownMs) return false;
-        LAST_USED.put(key, now);
+        long last = times[effectIndex];
+        if (last > 0 && now - last < cooldownMs) return false;
+        times[effectIndex] = now;
         return true;
     }
 
     /** 손에 든 커스텀 아이템의 남은 재사용 대기시간(초). 효과가 여럿이면 가장 긴 것, 대기 중이 아니면 0 */
     public static int remainingCooldownSeconds(Player user) {
+        Map<String, long[]> byItem = LAST_USED.get(user.getUniqueId());
+        if (byItem == null || byItem.isEmpty()) return 0;
         String id = CustomItems.getId(user.getInventory().getItemInMainHand());
         if (id == null) return 0;
+        long[] times = byItem.get(id);
+        if (times == null) return 0;
         long now = System.currentTimeMillis();
         int longest = 0;
         List<ItemEffect> effects = CustomItems.getEffects(id);
-        for (int i = 0; i < effects.size(); i++) {
-            Long last = LAST_USED.get(user.getUniqueId() + ":" + id + ":" + i);
-            if (last != null) longest = Math.max(longest, remainingSeconds(last, now, effects.get(i).cooldownMs));
+        int limit = Math.min(effects.size(), times.length);
+        for (int i = 0; i < limit; i++) {
+            long last = times[i];
+            if (last > 0) longest = Math.max(longest, remainingSeconds(last, now, effects.get(i).cooldownMs));
         }
         return longest;
     }

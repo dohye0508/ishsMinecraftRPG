@@ -78,10 +78,13 @@ public class RpgListener implements Listener {
     @SuppressWarnings("deprecation")
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPreLogin(AsyncPlayerPreLoginEvent event) {
-        if (isEntryOpen) return;
-        if (Bukkit.getOfflinePlayer(event.getUniqueId()).isOp()) return;
-
-        event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, Messages.get("entry.denied"));
+        if (!isEntryOpen && !Bukkit.getOfflinePlayer(event.getUniqueId()).isOp()) {
+            event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, Messages.get("entry.denied"));
+            return;
+        }
+        if (event.getLoginResult() == AsyncPlayerPreLoginEvent.Result.ALLOWED) {
+            PlayerManager.getInstance().preloadPlayer(event.getUniqueId());
+        }
     }
 
     /**
@@ -146,7 +149,6 @@ public class RpgListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        plugin.applyWorldSettings(player.getWorld());
         PlayerManager.getInstance().loadPlayer(player);
         // 데이터를 불러온 직후에 스탯(최대 HP/MP, 걷기 속도)을 적용한다.
         // (StatListener 의 접속 처리는 이 리스너보다 먼저 실행되어 데이터가 없는 상태라 적용이 건너뛰어진다)
@@ -157,6 +159,7 @@ public class RpgListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        plugin.getStatManager().readHealthBar(player);
         PlayerManager.getInstance().unloadPlayer(player);
         // 퇴장 메시지는 AuthListener에서 처리
     }
@@ -191,6 +194,13 @@ public class RpgListener implements Listener {
     /** 도전과제 창에서 아이템을 꺼내지 못하게 한다 */
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
+        if (PluginGui.is(event, PluginGui.Type.ACHIEVEMENTS)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onInventoryDrag(org.bukkit.event.inventory.InventoryDragEvent event) {
         if (PluginGui.is(event, PluginGui.Type.ACHIEVEMENTS)) {
             event.setCancelled(true);
         }

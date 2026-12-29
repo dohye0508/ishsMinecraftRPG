@@ -3,29 +3,56 @@ package kr.ishs.raibit.ishsMinecraftRpg.task;
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalSiege;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Score;
 import org.bukkit.scoreboard.Scoreboard;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
- * 1초마다 플레이어별 사이드바, 발광 효과, Tab 목록을 갱신한다.
+ * 1초마다 플레이어별 사이드바(동아리와 진행 중인 퀘스트), 발광 효과, Tab 목록을 갱신한다.
  * 사이드바/Tab 문구와 줄 구성은 messages.yml 에서 온다.
  * (동아리 랭킹은 사이드바가 아니라 월드 랭킹판. ranking 패키지 참고)
  */
 public class RpgUpdateTask implements Runnable {
 
+    /** 사이드바에 보이는 최대 줄 수 */
+    private static final int MAX_LINES = 15;
+
+    /** 플레이어에게 마지막으로 보낸 화면. 바뀐 부분만 다시 보낸다. */
+    private static final class HudState {
+        Scoreboard board;
+        Objective objective;
+        Component lastTitle;
+        List<Component> lastLines = List.of();
+        int lastTabOnline = -1;
+        long lastTabVersion = -1L;
+    }
+
     private final IshsMinecraftRpg plugin;
+    private final Map<UUID, HudState> hudStates = new HashMap<>();
+
+    private int cachedTabOnline = -1;
+    private long cachedTabVersion = -1L;
+    private String tabHeader = "";
+    private String tabFooter = "";
 
     public RpgUpdateTask(IshsMinecraftRpg plugin) {
         this.plugin = plugin;
@@ -33,68 +60,84 @@ public class RpgUpdateTask implements Runnable {
 
     @Override
     public void run() {
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            updateScoreboard(p);
+        Collection<? extends Player> online = Bukkit.getOnlinePlayers();
+        int onlineCount = online.size();
+        long msgVersion = Messages.version();
+        refreshTemplates(msgVersion, onlineCount);
+
+        Set<UUID> onlineUuids = hudStates.size() > onlineCount ? new HashSet<>(onlineCount * 2) : null;
+        for (Player p : online) {
+            UUID uuid = p.getUniqueId();
+            if (onlineUuids != null) onlineUuids.add(uuid);
+            HudState state = hudStates.computeIfAbsent(uuid, k -> new HudState());
+            updateScoreboard(p, state);
             applyPermanentEffects(p);
-            updateTabList(p);
+            updateTabList(p, state, onlineCount, msgVersion);
+        }
+        if (onlineUuids != null) {
+            hudStates.keySet().removeIf(id -> !onlineUuids.contains(id));
         }
     }
 
-    @SuppressWarnings("deprecation")
-    private void updateScoreboard(Player p) {
+    private void refreshTemplates(long msgVersion, int onlineCount) {
+        if (cachedTabOnline == onlineCount && cachedTabVersion == msgVersion) return;
+        cachedTabOnline = onlineCount;
+        cachedTabVersion = msgVersion;
+        tabHeader = String.join("\n", Messages.list("tab.header", "online", onlineCount));
+        tabFooter = String.join("\n", Messages.list("tab.footer", "online", onlineCount));
+    }
+
+    private void updateScoreboard(Player p, HudState state) {
         PlayerData pd = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
         if (pd == null) return;
 
-        Scoreboard board = Bukkit.getScoreboardManager().getNewScoreboard();
-        Objective obj = board.registerNewObjective("is-rpg", "dummy", Messages.get("scoreboard.title"));
-        obj.setDisplaySlot(DisplaySlot.SIDEBAR);
+        List<Component> lines = plugin.getAuthManager().isAuthenticated(p)
+                ? plugin.festival().quests.sidebar(p, MAX_LINES) : List.of();
+        if (lines.isEmpty()) lines = List.of(text(Messages.get("scoreboard.quest-none")));
+        Component title = title(pd);
 
-        double expRatio = pd.getRequiredExp() > 0 ? pd.getExperience() / pd.getRequiredExp() : 0.0;
+        boolean fresh = state.board == null;
+        if (fresh) {
+            state.board = Bukkit.getScoreboardManager().getNewScoreboard();
+            state.objective = state.board.registerNewObjective("is-rpg", Criteria.DUMMY, title);
+            state.objective.setDisplaySlot(DisplaySlot.SIDEBAR);
+        } else if (!title.equals(state.lastTitle)) state.objective.displayName(title);
+        state.lastTitle = title;
 
-        List<String> templateLines = Messages.list("scoreboard.lines",
-                "level", pd.getLevel(),
-                "player", p.getName(),
-                "exp", String.format("%.1f", pd.getExperience()),
-                "exp-required", (long) pd.getRequiredExp(),
-                "str", pd.getStr(),
-                "dex", pd.getDex(),
-                "int", pd.getIntel(),
-                "hp", pd.getHpStat(),
-                "wis", pd.getWis(),
-                "club", pd.hasClub() ? pd.getClub() : Messages.get("scoreboard.club-none"),
-                "exp-percent", (int) Math.floor(Math.max(0.0, Math.min(1.0, expRatio)) * 100),
-                "exp-bar", bar(expRatio, "scoreboard.bar-exp-color"));
-        List<String> lines = templateLines;
-
-        // 사이드바는 같은 글자의 줄을 하나로 합치므로, 겹치면 보이지 않는 서식 코드를 덧붙여 구분한다
-        Set<String> used = new HashSet<>();
-        int score = lines.size();
-        for (String line : lines) {
-            String entry = line;
-            while (!used.add(entry)) entry += ChatColor.RESET;
-            obj.getScore(entry).setScore(score--);
+        // 줄마다 이름이 다른 점수를 만들고, 화면에는 그 이름 대신 문구를 보여 준다 (같은 문구의 줄도 합쳐지지 않는다)
+        List<Component> before = state.lastLines;
+        for (int i = 0; i < lines.size(); i++) {
+            Score score = state.objective.getScore("line" + i);
+            if (i >= before.size() || lines.size() != before.size()) score.setScore(lines.size() - i);
+            if (i >= before.size() || !lines.get(i).equals(before.get(i))) score.customName(lines.get(i));
         }
+        for (int i = lines.size(); i < before.size(); i++) state.board.resetScores("line" + i);
+        state.lastLines = List.copyOf(lines);
 
-        p.setScoreboard(board);
+        if (fresh || p.getScoreboard() != state.board) p.setScoreboard(state.board);
     }
 
-    /** messages.yml 의 scoreboard.bar-* 설정대로 막대 그래프를 만든다. */
-    private static String bar(double ratio, String filledColorKey) {
-        int length;
-        try {
-            length = Integer.parseInt(Messages.get("scoreboard.bar-length").trim());
-        } catch (NumberFormatException e) {
-            length = 10;
-        }
-        return ProgressBar.render(ratio, length,
-                Messages.get(filledColorKey), Messages.get("scoreboard.bar-char-filled"),
-                Messages.get("scoreboard.bar-empty-color"), Messages.get("scoreboard.bar-char-empty"));
+    private static Component text(String line) {
+        return LegacyComponentSerializer.legacySection().deserialize(line);
     }
+
+    /** 사이드바 맨 위 가운데: 동아리 색으로 쓴 동아리 이름 */
+    private static Component title(PlayerData pd) {
+        if (!pd.hasClub()) return text(Messages.get("scoreboard.title-none"));
+        return Component.text().color(FestivalSiege.color(pd.getClub()))
+                .append(text(Messages.get("scoreboard.title", "club", pd.getClub()))).build();
+    }
+
+    /** REVEAL 의 seconds 는 최대 3600 */
+    private static final int LONGEST_REVEAL_TICKS = 3600 * 20;
 
     private void applyPermanentEffects(Player p) {
         // 리로스쿨 인증(로그인)이 끝나기 전에는, 또는 규칙에서 꺼져 있으면 발광 효과를 켜지 않는다.
-        if (!GameplayConfig.glowingPlayers || !plugin.getAuthManager().isAuthenticated(p)) {
-            if (p.hasPotionEffect(PotionEffectType.GLOWING)) {
+        boolean authenticated = plugin.getAuthManager().isAuthenticated(p);
+        if (!GameplayConfig.glowingPlayers || !authenticated) {
+            PotionEffect glow = p.getPotionEffect(PotionEffectType.GLOWING);
+            // 거점 공격 아이템(REVEAL)이 건 짧은 발광은 남겨 두고, 아래에서 걸었던 상시 발광만 지운다.
+            if (glow != null && (!authenticated || glow.getDuration() > LONGEST_REVEAL_TICKS)) {
                 p.removePotionEffect(PotionEffectType.GLOWING);
             }
             return;
@@ -106,10 +149,10 @@ public class RpgUpdateTask implements Runnable {
     }
 
     @SuppressWarnings("deprecation")
-    private void updateTabList(Player p) {
-        int online = Bukkit.getOnlinePlayers().size();
-        String header = String.join("\n", Messages.list("tab.header", "online", online));
-        String footer = String.join("\n", Messages.list("tab.footer", "online", online));
-        p.setPlayerListHeaderFooter(header, footer);
+    private void updateTabList(Player p, HudState state, int onlineCount, long msgVersion) {
+        if (state.lastTabOnline == onlineCount && state.lastTabVersion == msgVersion) return;
+        p.setPlayerListHeaderFooter(tabHeader, tabFooter);
+        state.lastTabOnline = onlineCount;
+        state.lastTabVersion = msgVersion;
     }
 }

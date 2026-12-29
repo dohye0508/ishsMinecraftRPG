@@ -145,17 +145,33 @@ public final class FestivalArena {
         var a = s.school;
         Location l = p.getLocation();
         int x = l.getBlockX(), y = l.getBlockY(), z = l.getBlockZ();
-        for (int wall : new int[] {a.minX(), a.maxX() + 1}) {
-            if (Math.abs(wall - x) > 9) continue;
-            for (int v = Math.max(z - 7, a.minZ()); v <= Math.min(z + 7, a.maxZ() + 1); v += 2)
-                p.spawnParticle(Particle.END_ROD, wall, y + .4, v, 1, 0, 0, 0, 0);
+        double py = y + .4;
+        int minX = a.minX(), maxX1 = a.maxX() + 1;
+        int minZ = a.minZ(), maxZ1 = a.maxZ() + 1;
+        if (Math.abs(minX - x) <= 9) {
+            int start = Math.max(z - 7, minZ), end = Math.min(z + 7, maxZ1);
+            for (int v = start; v <= end; v += 2)
+                p.spawnParticle(Particle.END_ROD, minX, py, v, 1, 0, 0, 0, 0);
         }
-        for (int wall : new int[] {a.minZ(), a.maxZ() + 1}) {
-            if (Math.abs(wall - z) > 9) continue;
-            for (int v = Math.max(x - 7, a.minX()); v <= Math.min(x + 7, a.maxX() + 1); v += 2)
-                p.spawnParticle(Particle.END_ROD, v, y + .4, wall, 1, 0, 0, 0, 0);
+        if (Math.abs(maxX1 - x) <= 9) {
+            int start = Math.max(z - 7, minZ), end = Math.min(z + 7, maxZ1);
+            for (int v = start; v <= end; v += 2)
+                p.spawnParticle(Particle.END_ROD, maxX1, py, v, 1, 0, 0, 0, 0);
         }
-        if (s.portal.center(p.getWorld()).distanceSquared(l) < 256)
+        if (Math.abs(minZ - z) <= 9) {
+            int start = Math.max(x - 7, minX), end = Math.min(x + 7, maxX1);
+            for (int v = start; v <= end; v += 2)
+                p.spawnParticle(Particle.END_ROD, v, py, minZ, 1, 0, 0, 0, 0);
+        }
+        if (Math.abs(maxZ1 - z) <= 9) {
+            int start = Math.max(x - 7, minX), end = Math.min(x + 7, maxX1);
+            for (int v = start; v <= end; v += 2)
+                p.spawnParticle(Particle.END_ROD, v, py, maxZ1, 1, 0, 0, 0, 0);
+        }
+        double dx = (s.portal.x() + .5) - l.getX();
+        double dy = (s.portal.y() + .5) - l.getY();
+        double dz = (s.portal.z() + .5) - l.getZ();
+        if (dx * dx + dy * dy + dz * dz < 256)
             p.spawnParticle(
                     Particle.PORTAL,
                     s.portal.x() + .5,

@@ -78,7 +78,7 @@ public class AuthCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleListCmd(Player player) {
-        if (!player.isOp()) {
+        if (!player.hasPermission("ishsrpg.auth.admin")) {
             Messages.send(player, "auth.op-required");
             return;
         }

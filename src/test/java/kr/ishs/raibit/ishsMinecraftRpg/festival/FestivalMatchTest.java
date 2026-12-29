@@ -2,6 +2,8 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import kr.ishs.raibit.ishsMinecraftRpg.TestSupport;
+
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -40,6 +42,43 @@ class FestivalMatchTest {
         assertTrue(m.eliminated(tnt));
         assertFalse(m.death(tnt));
         assertFalse(m.attack(win, "TNT", 20));
+    }
+
+    @Test
+    void contributionsCountOnlyEffectiveDamageAndRestorationAcrossRestarts() throws Exception {
+        Path file = dir.resolve("contributions.yml");
+        UUID striker = UUID.randomUUID(), defender = UUID.randomUUID(), ally = UUID.randomUUID();
+        FestivalMatch match = new FestivalMatch(file);
+        match.start(100, Map.of(striker, "WIN", defender, "TNT", ally, "WIN"));
+        assertTrue(match.attack(striker, "TNT", 30));
+        assertTrue(match.repair(defender, 50, 100));
+        assertFalse(match.repair(defender, 50, 100));
+        assertEquals(1, match.contributionRank(striker));
+        assertEquals(1, match.contributionRank(defender));
+        assertEquals(0, match.contributionRank(ally));
+
+        FestivalMatch resumed = new FestivalMatch(file);
+        resumed.load();
+        assertTrue(resumed.attack(defender, "WIN", 8));
+        assertTrue(resumed.attack(ally, "TNT", 10, 20, 100));
+        assertTrue(resumed.attack(striker, "TNT", Integer.MAX_VALUE));
+        assertFalse(resumed.attack(ally, "TNT", 5, 20, 100));
+        assertTrue(resumed.death(defender));
+        assertTrue(resumed.finish());
+
+        FestivalMatch finished = new FestivalMatch(file);
+        finished.load();
+        assertEquals(new FestivalMatch.Contribution(120, 0, 1), finished.contribution(striker));
+        assertEquals(new FestivalMatch.Contribution(8, 30, 0), finished.contribution(defender));
+        assertEquals(new FestivalMatch.Contribution(10, 8, 0), finished.contribution(ally));
+        assertEquals(2, finished.contributionRank(defender));
+        assertEquals(3, finished.contributionRank(ally));
+        finished.reset();
+        assertEquals(0, finished.contribution(striker).total());
+        assertTrue(finished.start(100, Map.of(striker, "WIN")));
+        FestivalMatch nextRound = new FestivalMatch(file);
+        nextRound.load();
+        assertEquals(FestivalMatch.Contribution.NONE, nextRound.contribution(striker));
     }
 
     @Test
@@ -318,11 +357,28 @@ class FestivalMatchTest {
         assertEquals(
                 2,
                 settings.weapons.values().stream().filter("PLUTONIUM"::equals).count());
-        assertEquals(12, settings.siege.size());
+        assertEquals(15, settings.siege.size(), "특수 아이템 12개와 전설 아이템 3개");
+        assertEquals(new SiegeAbility(SiegeAbility.Type.REVEAL, 600, 10000, 180, 8, 0, 0, 0, 0, List.of()),
+                settings.siege.get("legend_changbong"));
+        assertEquals(new SiegeAbility(SiegeAbility.Type.RALLY, 600, 10, 300, 8, 0, 0, 0, 0, List.of()),
+                settings.siege.get("legend_park"));
+        assertEquals(new SiegeAbility(SiegeAbility.Type.PULL, 600, 10, 0, 8, 0, 0, 0, 0, List.of()),
+                settings.siege.get("legend_wisdom"));
+        for (String legend : settings.legendary)
+            assertTrue(TestSupport.plugin("items.yml").getStringList("items." + legend + ".lore").toString().contains("거점 피해 " + settings.siege.get(legend).damage()), legend + " 설명의 숫자가 실제 피해와 같다");
         assertEquals(SiegeAbility.Type.CORRODE, settings.siege.get("tnt_rust").type());
         assertTrue(settings.repairAmount > 0);
         assertFalse(settings.repairCost.isEmpty());
         assertTrue(settings.hitCooldownSeconds > 0);
+    }
+
+    @Test
+    void legendaryItemsWithoutASiegeEntryStillDestroyTheBase() {
+        var config = YamlConfiguration.loadConfiguration(Path.of("configs", "ishsMinecraftRpg", "festival.yml").toFile());
+        config.set("siege.legend_park", null);
+        var settings = new FestivalSettings(config);
+        assertEquals(SiegeAbility.Type.DAMAGE, settings.siege.get("legend_park").type());
+        assertTrue(settings.siege.get("legend_park").damage() >= settings.health);
     }
 
     @Test

@@ -28,12 +28,11 @@ library: [257, -34, 135]
 # 책 한 쪽에는 14줄(한글 약 12자 × 14줄)까지만 보이니 한 쪽을 짧게 유지하세요. 넘치는 부분은 잘려서 안 보입니다.
 # 1쪽의 수리 재료와 수치는 아래 repair 값을 적은 것이고, 동아리 쪽들은 아래 siege 효과를 이야기로 풀어 쓴 것입니다.
 # repair 나 siege 를 바꾸면 이 문구도 같이 고쳐 주세요.
-# "전설의 시간" 쪽의 20분은 festival-quests.yml 의 opens-at-minute 을 옮겨 적은 것입니다.
 # "사라진 사과" 쪽은 아래 library-secret 의 단서입니다. 숨겨진 전설 아이템과 두 선생님의 이름은 책에 적지 마세요.
 library-pages:
   - "지혜의 샘\n\n동아리 특수 아이템을 들고 적 신호기를 우클릭! 거점 체력은 1000.\n\n철 주괴 4개를 갖고 우리 신호기를 우클릭하면 수리(+50, 30초마다). 공격받으면 화면에 경고가 뜹니다."
-  - "동아리 퀘스트\n\n우리 동아리 전용 퀘스트는 경기가 시작되면 저절로 받는다.\n\n야생에서 재료를 모아 동아리 NPC에게 건네면 끝. 다른 동아리 NPC는 말도 안 섞어 준다.\n\n재료는 /퀘스트"
-  - "전설의 시간\n\n전설 조각은 누구나 모을 수 있다. 조각 둘을 사서에게 가져오면 경기 20분부터 엮어 준다.\n\n전설 하나는 거점 하나를 파괴한다. 단, 한 경기에 하나씩. 먼저 얻는 사람이 임자."
+  - "동아리 퀘스트\n\n우리 동아리 전용 퀘스트는 저절로 받는다.\n\n야생에서 재료를 모아 동아리 NPC에게 건네면 끝. 다른 동아리 NPC는 말도 안 섞어 준다.\n\n재료는 /퀘스트"
+  - "전설의 조각\n\n전설 조각은 누구나 모을 수 있다. 조각 둘을 사서에게 가져오면 바로 엮어 준다.\n\n전설 하나는 거점 체력을 600이나 깎는다. 단, 종류마다 하나뿐. 먼저 얻는 사람이 임자."
   - "WIN 물리\n\n깡통은 신호기를 바라보고 던지기만 해도 멀리서 맞는다. 인곽 냥이는 생선을 좋아한다.\n\n세 명의 검정이 모이면 블랙홀이 열려 신호기 곁의 적을 빨아들인다."
   - "QUASAR 천문\n\n천관실에 고인 빗물을 적 신호기에 쏟으면 한동안 수리도 방어 태세도 못 한다.\n\n깨끗이 닦은 렌즈로 비추면 거점 근처에 숨은 수비수가 빛난다."
   - "TNT 화학\n\n30년 전통의 녹물 포션은 신호기를 한동안 조금씩 녹슬게 한다.\n\n오리도 꿈을 꾸면 난다. 신호기를 바라보고 날려 보내자."
@@ -41,11 +40,9 @@ library-pages:
   - "LOGIC 수학\n\n로지노 칩에는 철 조각이 많이 든다. 하우스는 언제나 이긴다.\n\n3.1415926535... 김일규 선생님은 맛있는 파이 재료에 약하다."
   - "LOTTOL 생명과학\n\n전국특상을 내밀면 곁의 부원들이 힘을 얻는다. 김경민 선생님은 은퇴할 핑계가 필요하다.\n\n마이크로피펫으로 적 거점의 체력을 쭉 빨아 우리 거점에 똑."
   - "이창봉창봉\n\n라면이 먹고 싶은 학생이 4층 면학실에 있다. 교감 선생님은 라면 냄새를 못 참는다.\n\n학생회장 김규원은 삼주체 회의에 낼 서명 다섯 개를 기다린다."
-  - "박영참도\n\n용감한 청년의 검이\n산산조각 났다.\n조각에 혼이 깃들었다.\n\n연못물은 병과 신발이\n필요한 박세린,\n호스는 기숙사 앞\n축축한 학생을\n찾아가라.\n\n두 조각을 사서에게."
+  - "박영참도\n\n기숙사 앞 축축한 학생은 왕사감의 호스가 지긋지긋하다.\n\n박세린은 연못물을 뜨러 갈 신발과 병이 없다. 조각 둘은 사서에게."
   - "사라진 사과\n\n연구실에서 사라진 사과는 끝내 돌아오지 않았다.\n\n누군가 사과를 들고 이 독서대를 찾아온다면, 숨겨진 이야기를 들려줄 텐데."
-  - "일반 아이템\n\n스트라이크\n안욱현의 눈물\n현지T 반성문\n전해성의 보리차\n두 도훈 이야기\n청춘 과고생\n헌권쌤의 하트버튼\n헌권쌤의 공감\n희진쌤의 디맥기\n병수의 트윅수\n완일쌤의 지팡이\n재료는 교장선생님께."
-  - "학교 뒤지기\n\n시약 병: 화학약품실\n아령: 체육기구실\n벌점카드: 면학실 책장\nAI 안경: 정보실\n\n가까이 가면 반짝인다. 반짝이는 곳을 우클릭하자."
-  - "선생님 찾아가기\n\n자스민 티: 자스민쌤, 1학년교무실\n스키마: 김경민 선생님\n짱@돌: 현준쌤, 지구과학실험실Ⅱ\n자판기 동전: 김일규 선생님\n자판기: 식당 입구"
+  - "일반 아이템\n\n스트라이크, 자스민 차, 안욱현의 눈물, 현지T 반성문, 전해성의 보리차, 두 도훈 이야기, 청춘 과고생, 헌권쌤의 공감, 희진쌤의 디맥기, 병수의 트윅수. 재료는 교장선생님께."
 # 지혜의 샘 비밀: 경기 중에 item 을 손에 들고 지혜의 샘 독서대(위 library 좌표)를 우클릭하면 독서대가 숨겨진 이야기를 들려주고,
 # 그때부터 그 사람에게만 festival-quests.yml 에서 secret: true 인 의뢰가 보입니다. 비밀을 알아냈는지는 사람마다 따로 기록됩니다.
 # 기록은 그 경기 동안만 남습니다. /축제 초기화 로 새 경기를 준비하면 모두 다시 알아내야 합니다. (리허설 때 알아낸 것이 본 경기로 이어지지 않습니다)
@@ -70,12 +67,12 @@ library-secret:
   locked: "&6[{npc}&6]&f 음… 그 이야기는 아직 할 수 없어요. 지혜의 샘에 먼저 다녀오세요."
 # 거점 최대 체력. 경기 중에 바꾸면 진행 중인 경기에는 적용되지 않고 다음 경기부터 적용됩니다.
 core-health: 1000
-# 경기 시간(분). 시간이 다 되면 아래 순서로 순위를 매겨 끝냅니다. 0이면 시간 제한 없이 한 동아리만 남을 때까지 합니다.
+# 시간 제한(분). 0 = 시간 제한 없음. 한 동아리만 남을 때까지 계속됩니다. 숫자를 적으면 그 시간이 지났을 때 아래 순서로 순위를 매겨 끝냅니다.
 #   순위: 1) 아직 탈락하지 않은 동아리  2) 거점 체력이 많은 동아리  3) 정복한 거점이 많은 동아리
 #         4) 거점이 함락된 동아리끼리는 더 늦게 함락된 동아리.  모두 같으면 공동 순위(공동 우승)입니다.
 #   참가자가 한 명도 없는 동아리는 거점이 멀쩡해도 맨 아래이고 점수를 받지 않습니다.
 #   경기 중에 바꾸면 다음 경기부터 적용됩니다. 진행 중인 경기는 /축제 시간 <분> 으로 남은 시간을 바꿉니다.
-time-limit-minutes: 30
+time-limit-minutes: 0
 # 경기가 끝나면 순위대로 동아리 점수(랭킹판)에 더하는 점수. [1위, 2위, 3위, 4위, 5위, 6위]
 # 공동 순위는 같은 점수를 받습니다. 예) 공동 1위 둘이면 둘 다 1위 점수, 다음 동아리는 3위 점수. 점수를 주지 않으려면 []
 rank-points: [100, 70, 50, 30, 20, 10]
@@ -98,7 +95,7 @@ repair:
   amount: 50            # 한 번에 회복하는 체력. core-health 를 넘지 않습니다. 0이면 수리 기능을 끕니다
   cooldown-seconds: 30  # 수리한 뒤 다시 수리하기까지 기다리는 시간(초). 같은 팀 전체가 함께 기다립니다
   cost: {IRON_INGOT: 4} # 수리 재료 {재료 영어 이름: 개수}. 여러 개를 넣으면 모두 필요합니다. 예) {IRON_INGOT: 4, COBBLESTONE: 8}
-resource-drops: [COAL, CHARCOAL, RAW_IRON, IRON_INGOT, RAW_GOLD, GOLD_INGOT, RAW_COPPER, COPPER_INGOT, DIAMOND, EMERALD, LAPIS_LAZULI, REDSTONE, QUARTZ, COBBLESTONE, OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG]
+resource-drops: [COAL, COAL_BLOCK, CHARCOAL, RAW_IRON, RAW_IRON_BLOCK, IRON_INGOT, IRON_BLOCK, IRON_NUGGET, RAW_GOLD, RAW_GOLD_BLOCK, GOLD_INGOT, GOLD_BLOCK, GOLD_NUGGET, RAW_COPPER, RAW_COPPER_BLOCK, COPPER_INGOT, COPPER_BLOCK, DIAMOND, DIAMOND_BLOCK, EMERALD, EMERALD_BLOCK, LAPIS_LAZULI, LAPIS_BLOCK, REDSTONE, REDSTONE_BLOCK, QUARTZ, QUARTZ_BLOCK, COBBLESTONE, OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG]
 bridge-blocks: [OAK_PLANKS, SPRUCE_PLANKS, BIRCH_PLANKS, JUNGLE_PLANKS, ACACIA_PLANKS, DARK_OAK_PLANKS, MANGROVE_PLANKS, CHERRY_PLANKS, PALE_OAK_PLANKS, WHITE_WOOL, COBBLESTONE]
 legendary: [legend_changbong, legend_park, legend_wisdom]
 # 여섯 거점은 본섬 중심에서 좌우·위아래로 대칭이고, 모두 해안에서 62칸 떨어진 바다 위에 있습니다.
@@ -141,8 +138,8 @@ bases:
 #  동아리 특수 아이템의 효과 (siege)
 # ============================================================
 #  아이템 ID 아래에 type(효과 종류)과 그 종류가 쓰는 수치를 적습니다.
-#  - 아이템 ID는 위 bases 의 weapons 에 있는 ID와 같아야 합니다. 다른 ID를 쓰면 설정 전체가 적용되지 않습니다.
-#  - 여기에 없는 특수 아이템은 위 special-damage 만큼 피해만 주는 기본 아이템이 됩니다.
+#  - 아이템 ID는 위 bases 의 weapons 나 legendary 에 있는 ID와 같아야 합니다. 다른 ID를 쓰면 설정 전체가 적용되지 않습니다.
+#  - 여기에 없는 특수 아이템은 위 special-damage 만큼 피해만 주는 기본 아이템이 되고, 여기에 없는 전설 아이템은 거점을 파괴하기만 합니다.
 #  - 아이템을 들고 적 신호기를 우클릭하면 발동하고, 아이템 1개가 사라집니다. 학교 안에서는 쓸 수 없습니다.
 #    THROW 는 떨어진 곳에서 적 신호기를 바라보고 우클릭해도 되고, CART 는 수평으로 10칸 이상 떨어져서 적 거점을 바라보고 우클릭합니다.
 #  - 아이템 이름과 설명(lore)은 items.yml 에 있습니다. 수치를 바꾸면 items.yml 설명의 숫자와 위 library-pages 도 맞춰 주세요.
@@ -196,6 +193,11 @@ siege:
   # LOTTOL: 전국특상 150, 마이크로피펫 50
   lottol_award: {type: RALLY, damage: 150, radius: 10, seconds: 8}
   lottol_pipette: {type: DRAIN, damage: 50, heal: 50}
+  # 전설 아이템 (모든 동아리). 피해는 600 이고, 효과가 하나씩 더 붙습니다.
+  # 이창봉창봉: 그 팀 전원의 위치 표시 / 박영참도: 우리 팀 힘·신속 / 지혜지혜이야~: 신호기로 끌어당김
+  legend_changbong: {type: REVEAL, damage: 600, radius: 10000, seconds: 180}
+  legend_park: {type: RALLY, damage: 600, radius: 10, seconds: 300}
+  legend_wisdom: {type: PULL, damage: 600, radius: 10}
 
 # ============================================================
 #  보물상자

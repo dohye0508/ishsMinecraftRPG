@@ -29,6 +29,7 @@ public final class NpcConfig {
     public static final class Npc {
         public final String key;
         public final String name;
+        public final String place;
         public final EntityType type;      // NPC 형태 (기본 PLAYER, 예: CAT)
         public final String skin;          // 비어 있으면 스킨 지정 없음 (PLAYER 형태에만 적용)
         public final String skinTexture;   // 직접 만든 스킨의 Mojang 서명 텍스처 값(base64). 비어 있으면 skin 닉네임을 쓴다
@@ -43,11 +44,12 @@ public final class NpcConfig {
         public final boolean lookAtPlayer;
         public final String conversation;  // BetonQuest 대화 이름 (conversations/<이름>.yml)
 
-        Npc(String key, String name, EntityType type, String skin, String skinTexture, String skinSignature,
+        Npc(String key, String name, String place, EntityType type, String skin, String skinTexture, String skinSignature,
             String variant, boolean sitting, boolean sneaking, boolean viceModel, String world,
             double x, double y, double z, float yaw, float pitch, boolean lookAtPlayer, String conversation) {
             this.key = key;
             this.name = name;
+            this.place = place;
             this.type = type;
             this.skin = skin;
             this.skinTexture = skinTexture;
@@ -112,6 +114,7 @@ public final class NpcConfig {
             out.put(key, new Npc(
                     key,
                     s.getString("name", key),
+                    java.util.Objects.requireNonNullElse(s.getString("place"), ""),
                     type,
                     s.getString("skin", ""),
                     custom[0],

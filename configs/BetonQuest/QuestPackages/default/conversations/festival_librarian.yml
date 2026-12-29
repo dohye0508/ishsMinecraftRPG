@@ -1,20 +1,53 @@
 conversations:
   festival_librarian:
     quester: "지혜의 샘 사서"
-    first: greeting
+    # 전설 아이템을 엮어 줍니다. 조건과 재료는 quest_legend.yml 에 있습니다.
+    # 조각을 건네거나 물어보면 대화가 끝나고, 결과는 채팅에 나옵니다.
+    first: ready,greeting
     NPC_options:
       greeting:
-        text: "옆 독서대에 지혜의 샘 기록이 있어요. 두 조각을 찾아오셨나요?"
-        pointers: combine,bye
-      exchange:
-        text: "어떤 기록을 엮어 볼까요? 전설은 하나씩뿐이라, 이미 누군가 가져갔다면 다시 엮을 수 없어요."
-        pointers: exchange_open
+        text: "&3[지혜의 샘 사서]&f 옆 독서대에 지혜의 샘 기록이 있어요. 조각 둘을 찾아오면 전설로 엮어 드려요. 전설은 하나씩뿐이라, 먼저 엮는 사람이 임자랍니다."
+        pointers: ask_changbong,ask_park,ask_wisdom,bye
+      tell_changbong:
+        text: "&3[지혜의 샘 사서]&f ‘이창봉도 봉이다’와 ‘이봉창도 창이다’가 필요해요. 본관 4층 면학실의 라면이 먹고 싶은 학생, 그리고 본관 1층 운영위원회실의 학생회장 김규원을 찾아가 보세요."
+        pointers: bye
+      tell_park:
+        text: "&3[지혜의 샘 사서]&f ‘박영권의 호스’와 ‘박영교의 연못’이 필요해요. 기숙사 앞 정원의 축축한 학생, 그리고 TNT 짱 박세린을 찾아가 보세요."
+        pointers: bye
+      tell_wisdom:
+        text: "&3[지혜의 샘 사서]&f ‘안지혜이야’와 ‘박지혜이야’가 필요해요. 신관 3층 과제연구A의 어떤 알앤이의 학생, 그리고 신관 2층 3-1 교실의 박윤호를 찾아가 보세요."
+        pointers: bye
+      ready:
+        text: "&3[지혜의 샘 사서]&f 어머, 조각 둘이 다 모였네요! 어떤 전설을 엮어 볼까요?"
+        conditions: legend_has_any
+        pointers: give_changbong,give_park,give_wisdom,ask_changbong,ask_park,ask_wisdom,bye
     player_options:
-      exchange_open:
-        text: "[조합 창 열기]"
-        actions: festival_festival_librarian
-      combine:
-        text: "[전설 아이템 조합]"
-        pointers: exchange
+      give_changbong:
+        text: "[이창봉도 봉이다와 이봉창도 창이다를 건넨다]"
+        conditions: legend_has_changbong
+        actions: legend_make_changbong
+      give_park:
+        text: "[박영권의 호스와 박영교의 연못을 건넨다]"
+        conditions: legend_has_park
+        actions: legend_make_park
+      give_wisdom:
+        text: "[안지혜이야와 박지혜이야를 건넨다]"
+        conditions: legend_has_wisdom
+        actions: legend_make_wisdom
+      ask_changbong:
+        text: "[이창봉창봉에 필요한 조각을 묻는다]"
+        conditions: "!legend_has_changbong"
+        actions: legend_make_changbong
+        pointers: tell_changbong
+      ask_park:
+        text: "[박영참도에 필요한 조각을 묻는다]"
+        conditions: "!legend_has_park"
+        actions: legend_make_park
+        pointers: tell_park
+      ask_wisdom:
+        text: "[지혜지혜이야~에 필요한 조각을 묻는다]"
+        conditions: "!legend_has_wisdom,knows_secret"
+        actions: legend_make_wisdom
+        pointers: tell_wisdom
       bye:
         text: "[책을 먼저 읽는다]"

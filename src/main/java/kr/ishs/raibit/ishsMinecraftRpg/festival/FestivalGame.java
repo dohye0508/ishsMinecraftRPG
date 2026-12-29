@@ -3,7 +3,6 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
-import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItemListener;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
 import kr.ishs.raibit.ishsMinecraftRpg.player.ClubGUI;
 import kr.ishs.raibit.ishsMinecraftRpg.player.ClubScoreManager;
@@ -15,7 +14,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
 
 import org.bukkit.*;
-import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.command.*;
 import org.bukkit.entity.*;
@@ -55,6 +53,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
     /** Per-round limits of school quests: special resources, cooldowns and gates. */
     public final SchoolSupply supply;
     public final FestivalSiege siege;
+    public final FestivalTutorial tutorial;
     private FestivalSettings settings;
     private World wild;
     private Location wildSpawn;
@@ -106,6 +105,16 @@ public final class FestivalGame implements CommandExecutor, Listener {
         match.rememberMaxHealth(settings.health);
         match.rememberStart(System.currentTimeMillis());
         siege = new FestivalSiege(this);
+        tutorial = new FestivalTutorial(this);
+        match.enableAsyncSaves(plugin.getLogger());
+        supply.enableAsyncSaves(plugin.getLogger());
+    }
+
+    public void shutdown() {
+        quests.clearScenes();
+        siege.shutdown();
+        match.flushAndClose();
+        supply.flushAndClose();
     }
 
     public void reload() {
@@ -149,7 +158,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
 
     /**
      * Estimates the round's pace with the loaded costs and limits, off the main thread, and warns in
-     * the console when a pacing target breaks. Planners see the full table with /축제 속도.
+     * the console about items nobody can make. Planners see the full table with /축제 속도.
      */
     private void checkPacing(org.bukkit.configuration.ConfigurationSection config) {
         int generation = ++pacingGeneration;
@@ -198,20 +207,22 @@ public final class FestivalGame implements CommandExecutor, Listener {
         r.legendCoordinated().forEach((id, t) -> sender.sendMessage(
                 "전설 " + id + "  최초 " + PacingModel.clock(t)));
         List<String> problems = PacingModel.problems(r);
-        if (problems.isEmpty()) sender.sendMessage(Component.text("모든 목표를 지킵니다.", NamedTextColor.GREEN));
-        else problems.forEach(line -> sender.sendMessage(Component.text("목표 벗어남: " + line, NamedTextColor.RED)));
+        if (problems.isEmpty()) sender.sendMessage(Component.text("모든 아이템을 만들 수 있습니다.", NamedTextColor.GREEN));
+        else problems.forEach(line -> sender.sendMessage(Component.text("확인 필요: " + line, NamedTextColor.RED)));
     }
 
     public FestivalSettings settings() {
         return settings;
     }
 
+    private static final NamespacedKey OVERWORLD_KEY = NamespacedKey.minecraft("overworld");
+
     public static World mainWorld() {
-        return Bukkit.getWorld(NamespacedKey.minecraft("overworld"));
+        return Bukkit.getWorld(OVERWORLD_KEY);
     }
 
     public static boolean isMain(World w) {
-        return w != null && w.getKey().equals(NamespacedKey.minecraft("overworld"));
+        return w != null && w.getKey().equals(OVERWORLD_KEY);
     }
 
     public boolean isWild(World w) {
@@ -301,6 +312,8 @@ public final class FestivalGame implements CommandExecutor, Listener {
                             && feet.getRelative(0, 1, 0).isPassable()) {
                         wildSpawn = feet.getLocation().add(.5, 0, .5);
                         plugin.getLogger().info("축제 야생 준비 완료 " + wild.getKey());
+                        // Nobody has to start the game by hand: it is open whenever the server is.
+                        if (match.phase() == FestivalMatch.Phase.WAITING) begin(Bukkit.getConsoleSender());
                         return;
                     }
                 }
@@ -367,6 +380,10 @@ public final class FestivalGame implements CommandExecutor, Listener {
         if (until > data.getOrDefault(lastCombat, PersistentDataType.LONG, 0L))
             data.set(lastCombat, PersistentDataType.LONG, until);
         cancelRecall(p);
+    }
+
+    boolean hasActiveRecall(Player player) {
+        return !recalls.isEmpty() && recalls.containsKey(player.getUniqueId());
     }
 
     public void cancelRecall(Player player) {
@@ -452,15 +469,16 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 plugin.getLogger().warning("clubs.yml 에 " + s.team() + " 동아리가 없어 축제 점수를 더하지 못했습니다.");
         }
         siege.refresh();
-        Bukkit.getScheduler().runTaskLater(plugin, () -> celebrate(table, points), 40L);
+        int round = match.round();
+        Bukkit.getScheduler().runTaskLater(plugin, () -> celebrate(round, table, points), 40L);
     }
 
     private int points(FestivalMatch.Standing s) {
         return s.members() > 0 && s.rank() <= settings.rankPoints.size() ? settings.rankPoints.get(s.rank() - 1) : 0;
     }
 
-    private void celebrate(List<FestivalMatch.Standing> table, Map<String, Integer> points) {
-        if (match.phase() != FestivalMatch.Phase.FINISHED) return;
+    private void celebrate(int round, List<FestivalMatch.Standing> table, Map<String, Integer> points) {
+        if (match.round() != round || match.phase() != FestivalMatch.Phase.FINISHED) return;
         Bukkit.broadcast(Component.text("━━━━━━ 곰솔제 최종 순위 ━━━━━━", NamedTextColor.GOLD));
         for (FestivalMatch.Standing s : table) Bukkit.broadcast(standingLine(s, points.getOrDefault(s.team(), 0)));
 
@@ -476,6 +494,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
                                 lastStanding ? "마지막까지 살아남은 동아리" : describe(top), NamedTextColor.WHITE),
                         Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(6), Duration.ofSeconds(1)));
         for (Player q : Bukkit.getOnlinePlayers()) {
+            showContribution(q);
             q.showTitle(title);
             q.playSound(q.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         }
@@ -615,6 +634,17 @@ public final class FestivalGame implements CommandExecutor, Listener {
         if (match.phase() == FestivalMatch.Phase.WAITING) return;
         for (FestivalMatch.Standing s : match.standings())
             sender.sendMessage(standingLine(s, match.phase() == FestivalMatch.Phase.FINISHED ? points(s) : 0));
+        if (sender instanceof Player player) showContribution(player);
+    }
+
+    private void showContribution(Player player) {
+        UUID id = player.getUniqueId();
+        if (match.team(id) == null) return;
+        FestivalMatch.Contribution stats = match.contribution(id);
+        int rank = match.contributionRank(id);
+        String score = "내 거점 기여도 " + stats.total() + "점" + (rank > 0 ? " · " + rank + "위" : "");
+        String details = " | 피해 " + stats.damage() + " · 수리 " + stats.repaired() + " · 정복 " + stats.conquests() + "곳";
+        player.sendMessage(Component.text(score, NamedTextColor.GOLD).append(Component.text(details, NamedTextColor.WHITE)));
     }
 
     private void end(CommandSender sender) {
@@ -701,11 +731,12 @@ public final class FestivalGame implements CommandExecutor, Listener {
         data.remove(lastCombat);
         data.remove(new NamespacedKey(plugin, FestivalRules.KEPT_ITEMS));
         quests.forgetAccepted(p);
-        CustomItemListener.resetForRound(p.getUniqueId());
+        // Quests that run in conversations keep their progress in BetonQuest; main.yml lists what to reset.
+        if (Bukkit.getPluginManager().isPluginEnabled("BetonQuest"))
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "bq action " + p.getName() + " default>new_round");
         for (PotionEffect effect : p.getActivePotionEffects()) p.removePotionEffect(effect.getType());
         p.setFireTicks(0);
-        var maxHealth = p.getAttribute(Attribute.MAX_HEALTH);
-        if (maxHealth != null && !p.isDead()) p.setHealth(maxHealth.getValue());
+        if (!p.isDead()) plugin.getStatManager().heal(p, 20);
         p.setFoodLevel(20);
         if (p.getGameMode() == GameMode.SPECTATOR) p.setGameMode(MapConfig.authGameModeAfter);
         if (auth(p) && !p.isDead()) p.teleport(MapConfig.firstSpawnLocation(mainWorld()));
@@ -827,6 +858,48 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 }.runTaskTimer(plugin, 1L, 1L);
     }
 
+    /** Opens the game for everyone with a club; those who log in later join on their own. */
+    private void begin(CommandSender sender) {
+        if (wildSpawn == null || !FestivalArena.ready(mainWorld(), settings)) {
+            sender.sendMessage("야생, 학교 포털, 여섯 코어 및 귀환 발판을 확인하세요.");
+            return;
+        }
+        // Imported school maps can have all six bases but no library lectern.
+        var library = settings.library;
+        var stand = library.block(mainWorld());
+        if (settings.librarySecret != null && stand.getType().isAir())
+            stand.setType(Material.LECTERN, false);
+        if (!FestivalArena.refreshLibrary(mainWorld(), settings, hintBook)) {
+            sender.sendMessage("지혜의 샘 " + library.x() + " " + library.y() + " " + library.z()
+                    + " 위치에 빈 독서대를 놓아 주세요. 기존 블록과 책은 그대로 두었습니다.");
+            if (settings.librarySecret != null) return;
+        }
+        Map<UUID, String> present = new HashMap<>();
+        for (Player p : Bukkit.getOnlinePlayers())
+            if (auth(p) && club(p) != null) present.put(p.getUniqueId(), club(p));
+        expandSavedBorder();
+        long endsAt =
+                settings.timeLimitMinutes > 0
+                        ? System.currentTimeMillis() + settings.timeLimitMinutes * 60_000L
+                        : 0;
+        if (match.start(settings.health, present, settings.layout, endsAt)) {
+            try {
+                supply.begin(match.round(), System.currentTimeMillis());
+            } catch (IllegalStateException e) {
+                // The round has already started; the new counts are in memory.
+                plugin.getLogger().warning("학교 의뢰 기록을 저장하지 못했습니다. 경기는 그대로 시작합니다: " + e.getMessage());
+            }
+            lastSecondsLeft = -1;
+            List<String> missing = quests.missingSceneBlocks(mainWorld());
+            if (!missing.isEmpty())
+                sender.sendMessage("전설 장면에 쓸 블록이 없어 그 조각을 얻을 수 없습니다. 이 자리에 블록을 놓으세요: " + String.join(" / ", missing));
+            Bukkit.broadcastMessage(
+                    "곰솔제 동아리 거점전이 시작되었습니다!"
+                            + (endsAt > 0 ? " 경기 시간은 " + settings.timeLimitMinutes + "분입니다." : ""));
+            siege.refresh();
+        }
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (cmd.getName().equals("축제")) {
@@ -889,44 +962,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
                     sender.sendMessage(e.getMessage());
                 }
             } else if (op.equals("시작")) {
-                if (wildSpawn == null || !FestivalArena.ready(mainWorld(), settings)) {
-                    sender.sendMessage("야생, 학교 포털, 여섯 코어 및 귀환 발판을 확인하세요.");
-                    return true;
-                }
-                // Imported school maps can have all six bases but no library lectern.
-                var library = settings.library;
-                var stand = library.block(mainWorld());
-                if (settings.librarySecret != null && stand.getType().isAir())
-                    stand.setType(Material.LECTERN, false);
-                if (!FestivalArena.refreshLibrary(mainWorld(), settings, hintBook)) {
-                    sender.sendMessage("지혜의 샘 " + library.x() + " " + library.y() + " " + library.z()
-                            + " 위치에 빈 독서대를 놓아 주세요. 기존 블록과 책은 그대로 두었습니다.");
-                    if (settings.librarySecret != null) return true;
-                }
-                Map<UUID, String> present = new HashMap<>();
-                for (Player p : Bukkit.getOnlinePlayers())
-                    if (auth(p) && club(p) != null) present.put(p.getUniqueId(), club(p));
-                expandSavedBorder();
-                long endsAt =
-                        settings.timeLimitMinutes > 0
-                                ? System.currentTimeMillis() + settings.timeLimitMinutes * 60_000L
-                                : 0;
-                if (match.start(settings.health, present, settings.layout, endsAt)) {
-                    try {
-                        supply.begin(match.round(), System.currentTimeMillis());
-                    } catch (IllegalStateException e) {
-                        // The round has already started; the new counts are in memory.
-                        plugin.getLogger().warning("학교 의뢰 기록을 저장하지 못했습니다. 경기는 그대로 시작합니다: " + e.getMessage());
-                    }
-                    lastSecondsLeft = -1;
-                    List<String> missing = quests.missingSceneBlocks(mainWorld());
-                    if (!missing.isEmpty())
-                        sender.sendMessage("학교 의뢰에 쓸 블록이 없어 그 자리에서 아이템을 얻을 수 없습니다. 이 자리에 블록을 놓으세요: " + String.join(" / ", missing));
-                    Bukkit.broadcastMessage(
-                            "곰솔제 동아리 거점전이 시작되었습니다!"
-                                    + (endsAt > 0 ? " 경기 시간은 " + settings.timeLimitMinutes + "분입니다." : ""));
-                    siege.refresh();
-                }
+                begin(sender);
             } else
                 sender.sendMessage(
                         "/축제 상태 · 설치 · 철거 · 바다 · 시작 · 시간 <분> · 종료 · 초기화 · 속도 · 비밀초기화 <플레이어>");

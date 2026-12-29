@@ -14,9 +14,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 
 public class StatListener implements Listener {
@@ -35,6 +35,11 @@ public class StatListener implements Listener {
         // 플레이어 데이터가 로드된 후 스탯 적용
         statManager.applyStats(player);
         statManager.updateActionBar(player);
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        statManager.onQuit(event.getPlayer().getUniqueId());
     }
 
     /**
@@ -59,53 +64,44 @@ public class StatListener implements Listener {
         }, 1L);
     }
 
-    // 다른 리스너가 취소한 피해(예: 인증 전 무적 처리)는 건드리지 않는다.
-    // 예전에는 취소된 피해도 커스텀 HP 에서 깎여서, 인증 대기 중인 플레이어가 죽을 수 있었다.
+    /**
+     * 피해 6 이 HP 6 이 되도록 하트 비율로 줄여서 마인크래프트에 맡긴다. 피해를 취소하지 않으므로 밀려남, 붉은 번쩍임,
+     * 맞은 뒤 잠깐의 무적, 추가 하트, 불사의 토템이 그대로 동작한다. 다른 리스너가 취소한 피해(예: 인증 전 무적 처리)는
+     * 건드리지 않는다. 세상 밖으로 떨어지거나 /kill 로 죽는 피해는 줄이지 않는다.
+     */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @SuppressWarnings("removal")
     public void onEntityDamage(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player) {
-            Player player = (Player) event.getEntity();
-            PlayerData data = playerManager.getPlayerData(player.getUniqueId());
-            if (data == null) return;
+        if (!(event.getEntity() instanceof Player player)) return;
+        PlayerData data = playerManager.getPlayerData(player.getUniqueId());
+        if (data == null) return;
+        if (event.getCause() == EntityDamageEvent.DamageCause.VOID
+                || event.getCause() == EntityDamageEvent.DamageCause.KILL) return;
 
-            // 최대 HP 가 아직 계산되지 않았으면(저장 파일의 0 그대로) 먼저 계산한다.
-            // 그대로 두면 아주 작은 피해에도 현재 HP 가 0 이 되어 즉사한다.
-            if (data.getMaxHp() <= 0) statManager.applyStats(player);
+        // 최대 HP 가 아직 계산되지 않았으면(저장 파일의 0 그대로) 먼저 계산한다.
+        if (data.getMaxHp() <= 0) statManager.applyStats(player);
 
-            // 기본 데미지 시스템을 무시하고 커스텀 HP를 직접 제어
-            event.setCancelled(true);
-
-            double damage = event.getFinalDamage();
-            data.setCurrentHp(data.getCurrentHp() - damage);
-
-            if (data.getCurrentHp() <= 0) {
-                // 플레이어 사망 처리
-                player.setHealth(0);
-            } else {
-                // 체력바 및 액션바 즉시 업데이트
-                statManager.updateHealthBar(player);
-                statManager.updateActionBar(player);
+        // 무적 시간에는 직전보다 센 피해의 차이만 들어온다. 서버는 직전 피해를 줄인 값(하트)으로 기억하므로 HP 로 되돌려 비교한다.
+        EntityDamageEvent.DamageModifier recent = EntityDamageEvent.DamageModifier.INVULNERABILITY_REDUCTION;
+        if (event.isApplicable(recent) && event.getDamage(recent) < 0) {
+            double last = StatManager.toHp(-event.getDamage(recent), data.getMaxHp());
+            if (event.getDamage() <= last + 0.01) {
+                event.setCancelled(true);
+                return;
             }
+            event.setDamage(recent, -last);
         }
-    }
 
-    @EventHandler
-    public void onEntityRegainHealth(EntityRegainHealthEvent event) {
-        if (event.getEntity() instanceof Player) {
-            Player player = (Player) event.getEntity();
-            PlayerData data = playerManager.getPlayerData(player.getUniqueId());
-            if (data == null) return;
-
-            // 기본 회복 시스템을 무시하고 커스텀 HP를 직접 제어
-            event.setCancelled(true);
-
-            double regainAmount = event.getAmount();
-            data.setCurrentHp(data.getCurrentHp() + regainAmount);
-
-            // 체력바 및 액션바 즉시 업데이트
-            statManager.updateHealthBar(player);
-            statManager.updateActionBar(player);
+        double hearts = 0;
+        for (EntityDamageEvent.DamageModifier part : EntityDamageEvent.DamageModifier.values()) {
+            if (part == EntityDamageEvent.DamageModifier.ABSORPTION || !event.isApplicable(part)) continue;
+            double scaled = StatManager.toHearts(event.getDamage(part), data.getMaxHp());
+            event.setDamage(part, scaled);
+            hearts += scaled;
         }
+        if (event.isApplicable(EntityDamageEvent.DamageModifier.ABSORPTION))
+            event.setDamage(EntityDamageEvent.DamageModifier.ABSORPTION,
+                    -Math.min(player.getAbsorptionAmount(), Math.max(0, hearts)));
     }
 
     /** /stat GUI 클릭: 클릭한 칸의 스탯을 올린다. (스탯 위치와 올라가는 양은 gameplay.yml) */
@@ -134,5 +130,12 @@ public class StatListener implements Listener {
         data.setStatPoints(data.getStatPoints() - amount);
         statManager.applyStats(player); // 스탯 재적용
         StatGUI.open(player); // GUI 갱신
+    }
+
+    @EventHandler
+    public void onInventoryDrag(org.bukkit.event.inventory.InventoryDragEvent event) {
+        if (PluginGui.is(event, PluginGui.Type.STATS)) {
+            event.setCancelled(true);
+        }
     }
 }

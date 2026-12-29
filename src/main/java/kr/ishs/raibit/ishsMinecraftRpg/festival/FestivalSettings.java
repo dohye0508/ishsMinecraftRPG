@@ -15,13 +15,6 @@ public final class FestivalSettings {
             return new Point(v.get(0), v.get(1), v.get(2));
         }
 
-        /** Reads one {@code [X, Y, Z]} from a list. */
-        static Point of(Object value, String at) {
-            if (!(value instanceof List<?> v) || v.size() != 3 || !v.stream().allMatch(Integer.class::isInstance))
-                throw new IllegalArgumentException(at + " 좌표는 [X, Y, Z] 처럼 정수 세 개로 적습니다");
-            return new Point((Integer) v.get(0), (Integer) v.get(1), (Integer) v.get(2));
-        }
-
         public Location center(World world) {
             return new Location(world, x + .5, y, z + .5);
         }
@@ -104,7 +97,10 @@ public final class FestivalSettings {
     public final Set<Material> drops, bridges;
     private final TreasureLoot islandTreasure, seaTreasure;
     public final int health, damage, combatSeconds, warmupSeconds;
-    /** Siege effect of each club special item. Items without a {@code siege} entry deal {@link #damage}. */
+    /**
+     * Siege effect of each club special and legendary item. Without a {@code siege} entry a special item
+     * deals {@link #damage} and a legendary one destroys the base.
+     */
     public final Map<String, SiegeAbility> siege = new HashMap<>();
     public final int hitCooldownSeconds, repairAmount, repairCooldownSeconds;
     public final Map<Material, Integer> repairCost;
@@ -173,13 +169,14 @@ public final class FestivalSettings {
         ConfigurationSection abilities = cfg.getConfigurationSection("siege");
         if (abilities != null)
             for (String id : abilities.getKeys(false)) {
-                if (!weapons.containsKey(id))
-                    throw new IllegalArgumentException("siege." + id + " 는 어느 동아리의 weapons 에도 없습니다");
+                if (!weapons.containsKey(id) && !legendary.contains(id))
+                    throw new IllegalArgumentException("siege." + id + " 는 어느 동아리의 weapons 에도, legendary 에도 없습니다");
                 ConfigurationSection s = abilities.getConfigurationSection(id);
                 if (s == null) throw new IllegalArgumentException("siege." + id + " 항목을 확인하세요");
                 siege.put(id, SiegeAbility.read(id, s));
             }
         for (String id : weapons.keySet()) siege.putIfAbsent(id, SiegeAbility.basic(damage));
+        for (String id : legendary) siege.putIfAbsent(id, SiegeAbility.basic(SiegeAbility.LIMIT));
         hitCooldownSeconds = SiegeAbility.whole(cfg, "hit-cooldown-seconds", 0, 3600, "");
         repairAmount = SiegeAbility.whole(cfg, "repair.amount", 0, SiegeAbility.LIMIT, "");
         repairCooldownSeconds = SiegeAbility.whole(cfg, "repair.cooldown-seconds", 0, 3600, "");

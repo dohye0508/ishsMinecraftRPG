@@ -81,4 +81,13 @@ class RiroLoginClassifyTest {
         assertFalse(RiroLoginResult.failure(Status.UNEXPECTED_RESPONSE).countsAsFailedAttempt());
         assertFalse(RiroLoginResult.failure(Status.CONNECTION_FAILED).countsAsFailedAttempt());
     }
+
+    @Test
+    void gsonJsonFieldExtractionHandlesStringsNumbersAndRejectsInvalidJson() {
+        assertEquals("abc\"def", RiroSchoolAuth.extractJsonField("{\"token\":\"abc\\\"def\"}", "token"));
+        assertEquals("902", RiroSchoolAuth.extractJsonField("{\"code\":902}", "code"));
+        assertEquals(null, RiroSchoolAuth.extractJsonField("{\"code\":\"\"}", "code"));
+        assertEquals(null, RiroSchoolAuth.extractJsonField("[{\"code\":\"000\"}]", "code"));
+        assertEquals(null, RiroSchoolAuth.extractJsonField("{invalid json", "code"));
+    }
 }

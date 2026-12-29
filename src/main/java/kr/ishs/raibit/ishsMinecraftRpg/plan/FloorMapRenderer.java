@@ -1,5 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.plan;
 
+import kr.ishs.raibit.ishsMinecraftRpg.festival.SchoolQuests;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.map.MapCanvas;
@@ -14,9 +16,16 @@ import org.bukkit.map.MapView;
  */
 final class FloorMapRenderer extends MapRenderer {
 
+    private final SchoolQuests quests;
+    private MapCanvas lastCanvas;
     private FloorPlans.Plan plan;
     private FloorPlans.Frame frame;
     private final byte[] pixels = new byte[FloorPlans.SIZE * FloorPlans.SIZE];
+
+    FloorMapRenderer(SchoolQuests quests) {
+        super(true);
+        this.quests = quests;
+    }
 
     @Override
     @SuppressWarnings("deprecation") // 색 번호로 바로 그려야 빠르다
@@ -25,15 +34,25 @@ final class FloorMapRenderer extends MapRenderer {
         FloorPlans.Plan now = FloorPlans.at(at);
         if (now == null) return; // 곧 FloorMap 이 지도를 거둔다
         FloorPlans.Frame next = FloorPlans.frame(now, player.isSneaking(), at.getX(), at.getZ());
-        if (now != plan || frame == null || next.picture() != frame.picture() || next.left() != frame.left() || next.top() != frame.top()) {
+        if (canvas != lastCanvas || now != plan || frame == null || next.picture() != frame.picture() || next.left() != frame.left() || next.top() != frame.top()) {
             FloorPlans.draw(now, next, pixels);
             for (int i = 0; i < pixels.length; i++) canvas.setPixel(i % FloorPlans.SIZE, i / FloorPlans.SIZE, pixels[i]);
         }
+        lastCanvas = canvas;
         plan = now;
         frame = next;
 
         MapCursorCollection cursors = new MapCursorCollection();
-        cursors.addCursor(new MapCursor(coordinate(next.markX()), coordinate(next.markY()), direction(now.turn(at.getYaw())),
+        QuestDestination target = quests.destination(player);
+        if (target != null) {
+            double x = next.markX(now, target.x()), y = next.markY(now, target.z());
+            boolean clipped = x < 0 || x >= FloorPlans.SIZE || y < FloorPlans.TITLE || y >= FloorPlans.SIZE;
+            cursors.addCursor(new MapCursor(coordinate(x), coordinate(Math.max(FloorPlans.TITLE, y)),
+                    clipped ? target.bearing(now, at) : target.direction(now, at),
+                    MapCursor.Type.BLUE_MARKER, true, Component.text(target.label())));
+        }
+        cursors.addCursor(new MapCursor(coordinate(next.markX(now, at.getX())), coordinate(next.markY(now, at.getZ())),
+                direction(now.turn(at.getYaw())),
                 MapCursor.Type.RED_MARKER, true));
         canvas.setCursors(cursors);
     }

@@ -1,25 +1,38 @@
 conversations:
   monkey:
     quester: "원숭이"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # 의뢰 "라면 유인 대작전!" 의 사과 -> 의문의 라면 봉지. 조건과 보상은 quest_ramen.yml 에 있습니다.
+    first: no_room,wants_apple,gave_bag,hungry,start
     NPC_options:
-      trade:
-        text: "&f[원숭이]&f 우끼? (사과 냄새를 맡는다)"
-        conditions: met_monkey
-        pointers: festival_open
+      # ---- 의뢰를 받기 전 ----
       start:
-        text: "&f[원숭이]&f 우끼끼! (사과를 바라본다. 등 뒤에 라면 봉지를 숨기고 있다)"
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        text: "&f[원숭이]&f 우끼끼! (등 뒤에 라면 봉지를 숨기고 경계한다. 라면이 먹고 싶은 사람이 본관 4층 면학실에 있다고 들은 것 같다)"
+        pointers: end_ok
+      # ---- 의뢰를 받은 뒤 ----
+      hungry:
+        text: "&f[원숭이]&f 우끼... (라면 봉지를 꼭 쥔 채 배를 문지른다. 야생에서 딴 사과를 가져다주면 바꿔 줄 것 같다)"
+        conditions: ramen_on
+        pointers: end_ok
+      gave_bag:
+        text: "&f[원숭이]&f 우끼끼! (배가 불러 보인다. 라면 봉지는 이미 받았으니 학생에게 가져가자)"
+        conditions: ramen_on,ramen_has_bag
+        pointers: end_ok
+      wants_apple:
+        text: "&f[원숭이]&f 우끼?! (사과에서 눈을 떼지 못한다. 등 뒤의 라면 봉지를 슬쩍 내민다)"
+        conditions: ramen_on,ramen_has_apple
+        pointers: give_apple,end_ok
+      no_room:
+        text: "&f[원숭이]&f 우끼... (라면 봉지를 내밀다가 꽉 찬 가방을 보고 도로 숨긴다. 가방을 한 칸 비우고 오자)"
+        conditions: ramen_on,ramen_has_apple,!has_room
+        pointers: end_ok
+      traded:
+        text: "&f[원숭이]&f 우끼끼끼! (사과를 낚아채고 라면 봉지를 던져 준다. 유통기한은 묻지 말자)"
+        pointers: end_ok
     player_options:
-      festival_open:
-        text: "[의뢰 보기]"
-        actions: festival_monkey
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_monkey,festival_monkey
+      give_apple:
+        text: "[사과를 건넨다]"
+        conditions: ramen_has_apple,has_room
+        actions: ramen_give_apple
+        pointers: traded
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

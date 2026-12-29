@@ -1,0 +1,60 @@
+# ============================================================
+#  의뢰 "이 삼각김밥은 누구시죠?"  보상: 박지혜이야 (park_wisdom)
+#  적용: 게임에서 /bq reload
+#
+#  대사 파일
+#    conversations/park_yunho.yml   박윤호
+#    conversations/park_jihye.yml   박지혜 선생님
+#
+#  순서 (의뢰 창 없이 대화로만 진행합니다)
+#    1. 박윤호와 대화해 의뢰를 받는다
+#    2. 박윤호에게 다이아몬드를 건넨다 -> 금단의 사진
+#    3. 박지혜 선생님에게 금단의 사진을 건넨다 -> 박지혜이야
+#
+#  지혜의 샘 비밀(festival.yml 의 library-secret)을 알아낸 사람만 의뢰를 받을 수 있습니다. (knows_secret)
+#
+#  만드는 방식은 quest_ramen.yml 과 같습니다. 필요한 재료와 개수는 festival-quests.yml 에도 적혀 있으니 같이 바꾸세요.
+# ============================================================
+
+objectives:
+  # /퀘스트 에 남은 단계 수로 나옵니다. (이름은 config.yml 의 quests)
+  photo_quest: "point photo_progress 2 actions:photo_done"
+
+items:
+  photo_diamond: "simple DIAMOND name:none"
+  photo_old: 'simple PAPER "name:&e<!b><!i><!u><!st><!obf>금단의 사진"'
+
+conditions:
+  photo_on: "objective photo_quest"
+  photo_helped: "tag photo_helped"
+  photo_has_diamond: "item photo_diamond:1"
+  photo_has_photo: "item photo_old:1"
+
+actions:
+  # 의뢰 수락
+  photo_accept: "folder photo_progress_0,photo_start,photo_accept_msg conditions:!photo_on,knows_secret"
+  photo_start: "objective start photo_quest"
+  photo_accept_msg: "notify &a의뢰 수락 · &e“이 삼각김밥은 누구시죠?”&f 진행 상황은 /퀘스트에서 볼 수 있습니다. io:chat"
+
+  # 다이아몬드 -> 금단의 사진
+  photo_buy: "folder photo_take_diamond,photo_get_photo,photo_progress_1 conditions:photo_on,photo_has_diamond,has_room"
+  photo_take_diamond: "take photo_diamond:1"
+  photo_get_photo: "command 아이템지급 %player% forbidden_photo"
+  photo_progress_1: "point photo_progress 1 action:set"
+
+  # 금단의 사진 -> 박지혜이야
+  photo_give: "folder photo_take,photo_get_piece,photo_progress_2 conditions:photo_on,photo_has_photo,has_room"
+  photo_take: "take photo_old:1"
+  photo_get_piece: "command 아이템지급 %player% park_wisdom"
+
+  # 2단계가 되면 의뢰가 끝나고 실행됩니다.
+  photo_done: "folder photo_help,photo_done_msg"
+  photo_help: "tag add photo_helped"
+  photo_done_msg: "notify &a의뢰 완료 · &e“이 삼각김밥은 누구시죠?” io:chat"
+  photo_progress_0: "point photo_progress 0 action:set"
+  photo_progress_2: "point photo_progress 2 action:set"
+
+  # 새 경기가 시작되면 지난 경기의 진행을 지웁니다. (main.yml 의 new_round)
+  photo_reset: "folder photo_stop,photo_progress_0,photo_forget"
+  photo_stop: "objective delete photo_quest"
+  photo_forget: "tag delete photo_helped"

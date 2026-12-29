@@ -14,7 +14,7 @@ public class CustomItemCommand implements CommandExecutor {
     @SuppressWarnings("deprecation")
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (sender instanceof Player && !sender.isOp()) {
+        if (!sender.hasPermission("ishsrpg.item.admin")) {
             Messages.send(sender, "common.no-permission");
             return true;
         }
