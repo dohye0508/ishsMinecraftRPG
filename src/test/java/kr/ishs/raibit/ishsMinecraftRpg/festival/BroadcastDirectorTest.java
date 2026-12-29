@@ -28,6 +28,34 @@ class BroadcastDirectorTest {
     }
 
     @Test
+    void aSoloShotMovesToFirstPersonThenStartsAnotherTrackingShot() {
+        director.choose(List.of(a), 0);
+        assertFalse(director.firstPerson(7_999));
+        assertTrue(director.firstPerson(8_000));
+        director.choose(List.of(a), 15_000);
+        assertFalse(director.firstPerson(15_000));
+        director.pin(a);
+        assertTrue(director.firstPerson(15_001));
+    }
+
+    @Test
+    void aCounterattackKeepsBothPlayersOnTheSameSidesUntilOneLeaves() {
+        director.fight(a, b, 0);
+        var duel = director.choose(live, 0);
+        assertEquals(a, duel.player());
+        assertEquals(b, duel.opponent());
+        director.fight(b, a, 4_900);
+        assertEquals(duel, director.choose(live, 5_000));
+        assertEquals(BroadcastDirector.Shot.solo(a), director.choose(List.of(a, c), 5_001));
+    }
+
+    @Test
+    void chaseTurnsAcrossNorthWithoutTakingTheLongWayAround() {
+        assertEquals(179.36, Math.toDegrees(BroadcastCamera.turn(Math.toRadians(179), Math.toRadians(-179))), .001);
+        assertTrue(Math.abs(BroadcastCamera.turn(0, Math.PI)) < Math.toRadians(9));
+    }
+
+    @Test
     void holdsEachShotAndPrefersCapturesThenSiegeThenLiveFights() {
         director.choose(live, 0);
         director.fight(b, c, 1_000);
@@ -35,7 +63,7 @@ class BroadcastDirectorTest {
         assertEquals(b, director.choose(live, 5_000).player());
         director.strike(c, "WIN", false, 6_000);
         director.fight(a, b, 7_000);
-        assertEquals(c, director.choose(live, 10_000).player());
+        assertEquals(new BroadcastDirector.Shot(c, null, "WIN"), director.choose(live, 10_000));
         director.strike(c, "WIN", true, 11_000);
         director.strike(a, "TNT", false, 12_000);
         assertEquals(c, director.choose(live, 14_999).player());

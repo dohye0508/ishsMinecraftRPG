@@ -4,6 +4,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 
 import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -11,6 +12,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /** 에융실 중계 계정의 관전 시점을 1초마다 확인한다. */
@@ -21,6 +23,10 @@ public final class FestivalBroadcast implements CommandExecutor {
     private Player screen;
     private GameMode previous;
     private BroadcastDirector director;
+    private BroadcastCamera camera;
+    private BroadcastDirector.Shot shot;
+    private boolean firstPerson;
+    private boolean obstructed;
     private UUID approaching;
     private long movedAt;
 
@@ -90,6 +96,7 @@ public final class FestivalBroadcast implements CommandExecutor {
             }
             screen = p;
             director = new BroadcastDirector();
+            camera = new BroadcastCamera(game.plugin, p);
             p.getPersistentDataContainer().set(returnToSchool, PersistentDataType.BOOLEAN, true);
             game.cancelRecall(p);
             p.closeInventory();
@@ -141,30 +148,77 @@ public final class FestivalBroadcast implements CommandExecutor {
             stop();
             return;
         }
+        long now = System.currentTimeMillis();
         if (game.match.phase() == FestivalMatch.Phase.FINISHED) {
-            overlook(game.match.winners().getFirst());
+            select(new BroadcastDirector.Shot(null, null, game.match.winners().getFirst()), false);
             caption("우승  " + game.match.winner());
             return;
         }
         List<UUID> live = Bukkit.getOnlinePlayers().stream()
                 .filter(this::live).filter(screen::canSee).map(Player::getUniqueId).toList();
-        long now = System.currentTimeMillis();
-        var shot = director.choose(live, now);
+        var next = director.choose(live, now);
+        select(next, director.firstPerson(now));
         if (shot == null) {
-            overlook(null);
             caption(game.match.running() ? "참가자를 기다리고 있습니다" : "경기 시작을 기다리고 있습니다");
-        } else if (shot.base() != null) {
-            overlook(shot.base());
+        } else if (shot.player() == null) {
             String captor = game.match.conqueredBy(shot.base());
             caption(captor == null ? shot.base() + " 거점 공격" : captor + "의 " + shot.base() + " 거점 정복");
         } else {
             Player target = Bukkit.getPlayer(shot.player());
-            if (target == null || !follow(target, now)) {
+            if (target == null || (firstPerson && !follow(target, now))) {
                 director.unavailable(shot.player(), now);
                 caption("다음 참가자로 전환합니다");
                 return;
             }
-            caption((director.fixed() ? "고정" : "자동") + "  ·  " + game.match.team(shot.player()) + "  ·  " + target.getName());
+            String name = game.match.team(shot.player()) + "  ·  " + target.getName();
+            Player rival = shot.opponent() == null ? null : Bukkit.getPlayer(shot.opponent());
+            if (shot.base() != null) caption(name + "  §c공격  §f" + shot.base() + "  " + game.match.hp(shot.base()));
+            else if (rival != null) caption(fighter(target) + "  §cVS  §f" + fighter(rival));
+            else caption((director.fixed() ? "고정" : firstPerson ? "선수 시점" : "추적") + "  ·  " + name);
+        }
+    }
+
+    private String fighter(Player p) {
+        double max = p.getAttribute(Attribute.MAX_HEALTH).getValue();
+        int percent = (int) Math.ceil(100 * p.getHealth() / max);
+        return p.getName() + (percent <= 25 ? " §c" : " §a") + percent + "%";
+    }
+
+    private void select(BroadcastDirector.Shot next, boolean pov) {
+        if (!Objects.equals(next, shot) || pov) obstructed = false;
+        if (!Objects.equals(next, shot) || firstPerson != (pov || obstructed)) {
+            camera.cut();
+            approaching = null;
+            shot = next;
+            firstPerson = pov || obstructed;
+        }
+    }
+
+    /** 화면 구도만 두 틱마다 조절한다. 전체 참가자 조회와 장면 선택은 초당 한 번만 한다. */
+    public void frame() {
+        if (screen == null || firstPerson || !screen.isOnline() || screen.isDead()
+                || screen.getGameMode() != GameMode.SPECTATOR) return;
+        long now = System.currentTimeMillis();
+        World world = FestivalGame.mainWorld();
+        if (shot == null) {
+            camera.orbit(MapConfig.firstSpawnLocation(world), true, now);
+            return;
+        }
+        Location base = shot.base() == null ? null : game.settings().bases.get(shot.base()).core().center(world);
+        if (shot.player() == null) {
+            camera.orbit(base, false, now);
+            return;
+        }
+        Player target = Bukkit.getPlayer(shot.player());
+        if (target == null || !live(target) || !screen.canSee(target)) return;
+        Player rival = shot.opponent() == null ? null : Bukkit.getPlayer(shot.opponent());
+        Location other = rival != null && live(rival) && screen.canSee(rival)
+                ? rival.getLocation().add(0, 1.15, 0) : base;
+        if (!camera.follow(target, other, now)) {
+            camera.cut();
+            obstructed = true;
+            firstPerson = true;
+            follow(target, now);
         }
     }
 
@@ -209,18 +263,6 @@ public final class FestivalBroadcast implements CommandExecutor {
         return view.subtract(0, screen.getEyeHeight(), 0);
     }
 
-    private void overlook(String base) {
-        detach();
-        approaching = null;
-        World world = FestivalGame.mainWorld();
-        Location center = base == null ? MapConfig.firstSpawnLocation(world)
-                : game.settings().bases.get(base).core().center(world);
-        Location at = base == null ? center.clone().add(36, 40, 36) : center.clone().add(14, 12, 14);
-        if (screen.getWorld() == world && screen.getLocation().distanceSquared(at) < 1) return;
-        at.setDirection(center.toVector().subtract(at.toVector()));
-        screen.teleport(at);
-    }
-
     private void detach() {
         if (screen.getGameMode() == GameMode.SPECTATOR && screen.getSpectatorTarget() != null)
             screen.setSpectatorTarget(null);
@@ -235,6 +277,11 @@ public final class FestivalBroadcast implements CommandExecutor {
     }
 
     private void clear() {
+        camera.cut();
+        camera = null;
+        shot = null;
+        firstPerson = false;
+        obstructed = false;
         screen = null;
         director = null;
         approaching = null;
