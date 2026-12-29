@@ -28,7 +28,7 @@ commands:
     aliases: ["스탯", "상태"]
   퀘스트:
     description: 현재 진행중인 퀘스트 정보를 확인합니다.
-    usage: /퀘스트
+    usage: /퀘스트 [추적 <번호> | 해제]
     aliases: ["quest", "q"]
   지도:
     description: 학교 안에서 뜨는 지도(실 안내도)를 켜거나 끄고 크기를 바꿉니다.

@@ -69,8 +69,11 @@ public final class FloorPlans {
         }
     }
 
-    /** 지금 보이는 부분: 그림의 (left, top) 픽셀이 화면 왼쪽 위에 오고, 한 픽셀을 zoom 배로 그린다. markX/markY 는 내 위치 (지도 픽셀) */
-    record Frame(Picture picture, int skipRows, int left, int top, int zoom, double markX, double markY) {}
+    /** 지금 보이는 부분: 그림의 (left, top) 픽셀이 화면 왼쪽 위에 오고, 한 픽셀을 zoom 배로 그린다. perBlock 은 한 블록당 픽셀 수 */
+    record Frame(Picture picture, int skipRows, int left, int top, int zoom, double perBlock) {
+        double markX(Plan plan, double x) { return plan.across(x) * perBlock - left; }
+        double markY(Plan plan, double z) { return plan.down(z) * perBlock - top + TITLE; }
+    }
 
     private static volatile List<Plan> plans = List.of();
     private static volatile boolean enabled;
@@ -176,13 +179,13 @@ public final class FloorPlans {
         if (!whole) {
             double mx = p.across(x) * p.scale(), my = p.down(z) * p.scale();
             int left = scroll(mx, SIZE, p.near().width()), top = scroll(my, VIEW, p.near().height() - TITLE);
-            return new Frame(p.near(), TITLE, left, top, 1, mx - left, my - top + TITLE);
+            return new Frame(p.near(), TITLE, left, top, 1, p.scale());
         }
         Picture small = p.whole();
         int zoom = Math.max(1, Math.min(SIZE / small.width(), VIEW / small.height()));
         int left = -(SIZE - small.width() * zoom) / 2, top = -(VIEW - small.height() * zoom) / 2;
         double perBlock = (double) small.width() * zoom / p.blocksWide();
-        return new Frame(small, 0, left, top, zoom, p.across(x) * perBlock - left, p.down(z) * perBlock - top + TITLE);
+        return new Frame(small, 0, left, top, zoom, perBlock);
     }
 
     private static int scroll(double mark, int view, int size) {
