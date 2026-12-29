@@ -1,0 +1,39 @@
+conversations:
+  jasmine_teacher:
+    quester: "자스민쌤"
+    first: waiting,full,again,start
+    NPC_options:
+      waiting:
+        text: "&6[자스민쌤]&f 경기에 참가하면 자스민 티를 만드는 법을 알려 줄게요."
+        conditions: "!playing"
+        pointers: end_ok
+      full:
+        text: "&6[자스민쌤]&f 가방을 한 칸 비우고 오세요."
+        conditions: "!has_room"
+        pointers: end_ok
+      again:
+        text: "&6[자스민쌤]&f 꽃 한 송이를 주면 자스민 티 한 잔을 우려 줄게요."
+        conditions: jasmine_taken
+        pointers: brew,end_ok
+      start:
+        text: "&6[자스민쌤]&f 어서 와요. 향 좋죠? 자스민 꽃이에요. 차로 우려내면 상처도 금방 아물어요."
+        pointers: ask,end_ok
+      lesson:
+        text: "&6[자스민쌤]&f 어렵지 않아요. 꽃 세 송이를 줄게요. 한 송이씩 가져오면 차를 우려 줄게요."
+        pointers: take
+      q_end:
+        text: "&7[시스템]&f 대화가 종료되었습니다."
+    player_options:
+      ask:
+        text: "[자스민 티 만드는 법을 묻는다]"
+        pointers: lesson
+      take:
+        text: "[꽃 세 송이를 받는다]"
+        actions: jasmine_lesson
+      brew:
+        text: "[꽃 한 송이로 자스민 티를 만든다]"
+        conditions: has_flower
+        actions: jasmine_brew
+      end_ok:
+        text: "[대화를 마친다]"
+        pointers: q_end

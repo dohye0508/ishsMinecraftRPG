@@ -487,14 +487,15 @@ class SchoolEconomyTest {
         }
         assertTrue(ITEMS.containsAll(given), given.toString());
         assertTrue(given.containsAll(Set.of(
-                "unknown_reagent", "demerit_card", "ai_glasses", "dumbbell", "schema", "hard_rock", "polished_rock")), given.toString());
+                "unknown_reagent", "demerit_card", "ai_glasses", "dumbbell", "schema", "hard_rock", "polished_rock",
+                "jasmine_flower", "jasmine_tea", "vending_coin", "vending_drink")), given.toString());
 
         ConfigurationSection objectives = pack.getConfigurationSection("objectives");
         Set<String> started = Set.of(actions.getString("search_start_player").split("\\s+")[2].split(","));
         for (String id : objectives.getKeys(false))
             if (id.startsWith("find_")) assertTrue(started.contains(id), id + " 를 켜는 곳이 없습니다");
 
-        assertEquals(Set.of("kim_gyeongmin"), SchoolQuests.openNpcs(quests(), STATIONS));
+        assertEquals(Set.of("kim_gyeongmin", "kim_ilgyu"), SchoolQuests.openNpcs(quests(), STATIONS));
         YamlConfiguration typo = quests();
         typo.set("open-npcs", List.of("nobody"));
         assertThrows(IllegalArgumentException.class, () -> SchoolQuests.openNpcs(typo, STATIONS));

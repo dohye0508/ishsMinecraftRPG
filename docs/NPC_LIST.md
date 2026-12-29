@@ -27,7 +27,8 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 | `kim_seungchan` | TNT 김승찬 | 본관 1층 전자현미경실 | `conversations/kim_seungchan.yml` | **TNT 전용 상인.** 녹물 포션 |
 | `won_dagyeong` | TNT 원다경 | 본관 1층 전자현미경실 | `conversations/won_dagyeong.yml` | **TNT 전용 상인.** 오리 날다 |
 | `bae_yun` | LOGIC 짱 배윤 | 본관 1층 수학실 (필즈실) | `conversations/bae_yun.yml` | **LOGIC 전용 상인.** 로지노 칩 |
-| `kim_ilgyu` | 김일규 선생님 | 본관 1층 수학실 (아벨실) | `conversations/kim_ilgyu.yml` | **LOGIC 전용.** 파이 |
+| `jasmine_teacher` | 자스민쌤 | 본관 2층 1학년교무실 | `conversations/jasmine_teacher.yml` | 자스민 꽃과 자스민 티 |
+| `kim_ilgyu` | 김일규 선생님 | 본관 1층 수학실 (아벨실) | `conversations/kim_ilgyu.yml` | 파이는 LOGIC 전용. 숫자 내기는 누구나 참여 |
 | `ramen_student` | 라면이 먹고 싶은 학생 | 본관 4층 면학실 | `conversations/ramen_student.yml` | 의뢰 안내: 이창봉도 봉이다, 맛있는 라면 |
 | `monkey` | 원숭이 | 본관 2층 1-4 교실 | `conversations/monkey.yml` | 의문의 라면 봉지 |
 | `student_1` | 학생 1 | 본관 2층 1-1 교실 | `conversations/student_1.yml` | 학생 1의 서명 |

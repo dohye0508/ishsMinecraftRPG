@@ -121,7 +121,7 @@ items:
             seconds: 5
             level: 2
 
-  # 자스민 티의 재료. 자스민쌤 NPC와 꽃을 얻는 곳이 정해지면 festival-quests.yml 에 교환을 넣습니다.
+  # 본관 2층 자스민쌤에게 꽃 한 송이를 주면 차를 받습니다.
   jasmine_flower:
     material: AZURE_BLUET
     name: "&d자스민 꽃"
@@ -202,6 +202,11 @@ items:
       - "&6가공 전보다 높은 공격력"
     unbreakable: true
     handheld: true
+
+  vending_coin:
+    material: GOLD_NUGGET
+    name: "&e자판기 동전"
+    lore: ["김일규 선생님과의 내기에서 딴 동전. 식당 입구 자판기에 들어갑니다."]
 
   vending_drink:
     material: HONEY_BOTTLE

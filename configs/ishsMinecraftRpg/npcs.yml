@@ -197,6 +197,13 @@ npcs:
     look-at-player: true
     conversation: bae_yun
 
+  jasmine_teacher:
+    name: "&6자스민쌤"
+    place: "본관 2층 1학년교무실"
+    location: {x: 284.5, y: -29, z: 142.5, yaw: 180}
+    look-at-player: true
+    conversation: jasmine_teacher
+
   kim_ilgyu:
     name: "&b김일규 선생님"
     place: "본관 1층 수학실 (아벨실)"

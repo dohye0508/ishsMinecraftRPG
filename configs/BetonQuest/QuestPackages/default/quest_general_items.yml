@@ -7,7 +7,10 @@
 #    벌점카드        본관 4층 면학실 끝의 사감쌤 책장     3개
 #    ChatGPT         본관 3층 정보실의 컴퓨터 화면        1개
 #    2kg 아령        신관 4층 체육기구실의 상자           1개   (지도에 체력단련실이 없어 임시로 둔 자리)
+#    자판기 음료수     식당 입구 자판기에 동전 1개 넣기
 #  대화해서 얻는 것
+#    자스민 꽃        본관 2층 1학년교무실의 자스민쌤     3송이  한 송이에 자스민 티 한 잔
+#    자판기 동전      본관 1층 아벨실의 김일규 선생님     3개   숫자 내기에서 한 번 이기면 1개
 #    스키마          김경민 선생님의 문제 3개를 모두 맞히기  1개   conversations/kim_gyeongmin.yml
 #    꼬질꼬질한 실험복  박영교 선생님의 설교를 끝까지 듣기   1개   conversations/park_yeonggyo.yml
 #    짱@돌           본관 2층 암석박편실의 현준쌤          1개   conversations/hyeonjun.yml
@@ -32,12 +35,15 @@ objectives:
   find_card_2: "action right .*:(bookshelf|chiseled_bookshelf) loc:334;-18;144;world range:5 hand:HAND cancel persistent actions:card_try"
   find_chatgpt: "action right BLACK_STAINED_GLASS_PANE loc:267;-23;111;world range:6 hand:HAND cancel persistent actions:chatgpt_try"
   find_dumbbell: "action right CHEST loc:176;-29;107;world range:1 hand:HAND cancel persistent actions:dumbbell_try"
+  find_vending: "action right .*:(dropper|dispenser|blue_concrete|red_concrete) loc:405;-24;138;world range:2 hand:HAND cancel persistent actions:vending_try"
 
 items:
+  jasmine_flower: 'simple AZURE_BLUET "name:&d<!b><!i><!u><!st><!obf>자스민 꽃"'
+  vending_coin: 'simple GOLD_NUGGET "name:&e<!b><!i><!u><!st><!obf>자판기 동전"'
   hard_rock: 'simple WOODEN_AXE "name:&7<!b><!i><!u><!st><!obf>짱@돌"'
 
 conditions:
-  search_on: "and on_reagent,on_card_1,on_card_2,on_chatgpt,on_dumbbell"
+  search_on: "and on_reagent,on_card_1,on_card_2,on_chatgpt,on_dumbbell,on_vending"
   on_reagent: "objective find_reagent"
   on_card_1: "objective find_card_1"
   on_card_2: "objective find_card_2"
@@ -54,11 +60,19 @@ conditions:
   rock_taken: "tag rock_taken"
   has_hard_rock: "item hard_rock:1"
   # 김경민 선생님의 은퇴 의뢰는 LOTTOL 부원에게만 보입니다.
+  on_vending: "objective find_vending"
+  jasmine_taken: "tag jasmine_taken"
+  has_flower: "item jasmine_flower:1"
+  playing: "variable %ph.ishsrpg_playing% yes"
+  is_logic: "variable %ph.ishsrpg_club% LOGIC"
+  bet_luck: "random 1-3"
+  coin_max: "point coin_count 3"
+  has_coin: "item vending_coin:1"
   is_lottol: "variable %ph.ishsrpg_club% LOTTOL"
 
 actions:
   search_start_all: "runforall where:!search_on actions:search_start_player"
-  search_start_player: "objective start find_reagent,find_card_1,find_card_2,find_chatgpt,find_dumbbell"
+  search_start_player: "objective start find_reagent,find_card_1,find_card_2,find_chatgpt,find_dumbbell,find_vending"
 
   # ..._try 는 왼쪽부터 보고 조건이 맞는 첫 번째 하나만 실행합니다.
   bag_full: "notify &e가방이 꽉 찼습니다. 한 칸 비우고 다시 오세요. io:chat"
@@ -111,7 +125,24 @@ actions:
   rock_take: "take hard_rock:1"
   rock_polished: "command 아이템지급 %player% polished_rock"
 
+  jasmine_lesson: "folder jasmine_mark,jasmine_item,jasmine_item,jasmine_item conditions:playing,!jasmine_taken,has_room"
+  jasmine_mark: "tag add jasmine_taken"
+  jasmine_item: "command 아이템지급 %player% jasmine_flower"
+  jasmine_brew: "folder flower_take,tea_give conditions:playing,has_flower,has_room"
+  flower_take: "take jasmine_flower:1"
+  tea_give: "command 아이템지급 %player% jasmine_tea"
+
+  coin_give: "folder coin_mark,coin_item conditions:playing,!coin_max,has_room"
+  coin_mark: "point coin_count 1 action:add"
+  coin_item: "command 아이템지급 %player% vending_coin"
+  vending_try: "first vending_buy,vending_hint,bag_full conditions:playing"
+  vending_buy: "folder coin_take,drink_give conditions:playing,has_coin,has_room"
+  coin_take: "take vending_coin:1"
+  drink_give: "command 아이템지급 %player% vending_drink"
+  vending_hint: "notify &7아벨실의 김일규 선생님과 숫자 내기에서 이기면 자판기 동전을 받습니다. io:chat conditions:!has_coin"
+
   # 새 경기가 시작되면 받은 기록을 지웁니다. (main.yml 의 new_round)
-  general_reset: "folder general_forget,card_forget"
-  general_forget: "tag delete reagent_taken,chatgpt_taken,dumbbell_taken,schema_taken,rock_taken"
+  general_reset: "folder general_forget,card_forget,coin_forget"
+  coin_forget: "point coin_count 0 action:set"
+  general_forget: "tag delete reagent_taken,chatgpt_taken,dumbbell_taken,schema_taken,rock_taken,jasmine_taken"
   card_forget: "point demerit_count 0 action:set"
