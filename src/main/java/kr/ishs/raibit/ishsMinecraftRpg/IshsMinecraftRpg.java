@@ -117,6 +117,8 @@ public final class IshsMinecraftRpg extends JavaPlugin {
             }
         }, 20L, 20L);
 
+        new QuestTrail(festival).start(); // 받은 의뢰의 NPC 쪽으로 이어지는 빛 점선
+
         // 동아리 점수는 서버를 껐다 켜도 남는다
         ClubScoreManager.getInstance().load(new File(getDataFolder(), "club-scores.yml"));
 

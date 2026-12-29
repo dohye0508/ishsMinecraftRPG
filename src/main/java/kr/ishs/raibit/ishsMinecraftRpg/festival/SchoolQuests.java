@@ -99,6 +99,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
 
     private final FestivalGame game;
     private final NamespacedKey acceptedQuests;
+    private final NamespacedKey receivedOrder;
     private final NamespacedKey librarySecret;
     private final Map<UUID, Menu> open = new HashMap<>();
     private List<Offer> offers = List.of();
@@ -124,6 +125,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         this.game = game;
         scene = new LureScene(game);
         acceptedQuests = new NamespacedKey(game.plugin, "school_quest_offers");
+        receivedOrder = new NamespacedKey(game.plugin, "school_quest_order");
         librarySecret = new NamespacedKey(game.plugin, "library_secret");
     }
 
@@ -443,7 +445,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         var data = p.getPersistentDataContainer();
         boolean knew = learnedIn(data, librarySecret, game.match.round());
         data.remove(librarySecret);
-        if (knew) refreshTracking(p);
+        if (knew) follow(p);
         return knew;
     }
 
@@ -525,7 +527,10 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     /** A new round starts without the quests accepted in the last one. */
     void forgetAccepted(Player p) {
         tracking.remove(p.getUniqueId());
+        order.remove(p.getUniqueId());
+        told.remove(p.getUniqueId());
         p.getPersistentDataContainer().remove(acceptedQuests);
+        p.getPersistentDataContainer().remove(receivedOrder);
     }
 
     private void saveAccepted(Player p, Set<String> ids) {
@@ -652,25 +657,43 @@ public final class SchoolQuests implements CommandExecutor, Listener {
 
     private record Tracking(Offer quest, Offer step, QuestDestination destination) {}
 
+    /** 받은 의뢰는 고르지 않아도 늘 하나를 추적한다. */
     private final Map<UUID, Tracking> tracking = new HashMap<>();
+    /** 받은 순서대로 적은 의뢰 ID. 마지막 것을 추적한다. 다시 접속해도 이어지도록 플레이어에게도 저장한다. */
+    private final Map<UUID, List<String>> order = new HashMap<>();
+    /** 채팅으로 이미 알려 준 목적지. 같은 곳을 되풀이해 알리지 않는다. */
+    private final Map<UUID, Set<String>> told = new HashMap<>();
 
     private List<Offer> activeOffers(Player p) {
-        if (!game.playing(p)) return List.of();
-        Set<String> active = accepted(p);
+        return QuestRoute.active(offers, activeIds(p), game.match.team(p.getUniqueId()), knowsSecret(p));
+    }
+
+    /** 수락한 의뢰는 받은 순서대로, 대화로 진행 중인 의뢰는 그 뒤에 */
+    private Set<String> activeIds(Player p) {
+        Set<String> active = game.playing(p) ? accepted(p) : new LinkedHashSet<>();
         // 솥에 재료를 내면 수락 목록에서 빠지지만, 팀원이 책상에서 보상을 가져갈 때까지 추적한다.
         Tracking t = tracking.get(p.getUniqueId());
         if (t != null && t.quest.lure != null && unclaimed(p, t.quest)) active.add(t.quest.id);
         for (Offer o : offers)
             if (!o.objective.isEmpty() && QuestCommand.objectiveLeft(p, o.objective) != null) active.add(o.id);
-        return QuestRoute.active(offers, active, game.match.team(p.getUniqueId()), knowsSecret(p));
+        return active;
     }
 
+    /** 추적할 의뢰를 직접 바꾼다. 그다음에 새 의뢰를 받으면 다시 새 의뢰를 추적한다. */
     public void track(Player p, String choice) {
-        List<Offer> active = activeOffers(p);
+        List<Offer> active = game.playing(p) ? activeOffers(p) : List.of();
         for (int i = 0; i < active.size(); i++) {
             Offer o = active.get(i);
             // 채팅을 다시 눌렀을 때 목록 순서가 바뀌어도 같은 의뢰를 고른다.
             if (choice.equals(String.valueOf(i + 1)) || choice.equals("@" + o.id)) {
+                if (closed(p, o)) {
+                    p.sendMessage(reason(check(p, o), o.limit));
+                    return;
+                }
+                List<String> ids = new ArrayList<>(order(p));
+                ids.remove(o.id);
+                ids.add(o.id);
+                saveOrder(p, ids);
                 updateTracking(p, active, o, true);
                 return;
             }
@@ -678,47 +701,58 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         p.sendMessage("/퀘스트에서 진행 중인 의뢰 번호를 확인하세요.");
     }
 
-    public void stopTracking(Player p) {
-        p.sendMessage(tracking.remove(p.getUniqueId()) == null ? "추적 중인 의뢰가 없습니다." : "의뢰 추적을 해제했습니다.");
+    private List<String> order(Player p) {
+        return order.computeIfAbsent(p.getUniqueId(), id -> p.getPersistentDataContainer()
+                .getOrDefault(receivedOrder, PersistentDataType.LIST.strings(), List.of()));
+    }
+
+    private void saveOrder(Player p, List<String> ids) {
+        if (ids.equals(order.put(p.getUniqueId(), List.copyOf(ids)))) return;
+        if (ids.isEmpty()) p.getPersistentDataContainer().remove(receivedOrder);
+        else p.getPersistentDataContainer().set(receivedOrder, PersistentDataType.LIST.strings(), List.copyOf(ids));
     }
 
     /** 지도 렌더링 중에는 인벤토리를 다시 읽지 않는다. */
     public QuestDestination destination(Player p) {
         Tracking t = tracking.get(p.getUniqueId());
-        return t == null || !game.playing(p) ? null : t.destination;
+        return t == null ? null : t.destination;
     }
 
-    private void refreshTracking(Player p) {
-        Tracking t = tracking.get(p.getUniqueId());
-        if (t == null) return;
-        List<Offer> active = activeOffers(p);
-        for (Offer o : active) {
-            if (t.quest.id.equals(o.id)) {
-                updateTracking(p, active, o, false);
-                return;
-            }
+    /** 가장 최근에 받은 의뢰를 추적한다. 끝났거나 이번 경기에 더 할 수 없으면 그 전에 받은 의뢰로 넘어간다. */
+    private void follow(Player p) {
+        if (!game.auth(p) || p.getGameMode() == GameMode.SPECTATOR) {
+            tracking.remove(p.getUniqueId());
+            return;
         }
-        tracking.remove(p.getUniqueId());
+        String team = game.match.team(p.getUniqueId());
+        Set<String> ids = activeIds(p);
+        List<Offer> active = QuestRoute.active(offers, ids, team, knowsSecret(p));
+        List<String> received = QuestRoute.received(order(p), ids, active, team);
+        saveOrder(p, received);
+        Offer quest = QuestRoute.current(received, active, o -> !closed(p, o));
+        if (quest == null) tracking.remove(p.getUniqueId());
+        else updateTracking(p, active, quest, false);
+    }
+
+    /** 이번 경기에는 더 기다려도 끝낼 수 없는 의뢰 */
+    private boolean closed(Player p, Offer o) {
+        if (!game.playing(p) || (o.lure != null && unclaimed(p, o))) return false;
+        SchoolSupply.Check limit = check(p, o);
+        return !limit.allowed() && limit.waitMillis() == 0;
     }
 
     private void updateTracking(Player p, List<Offer> active, Offer quest, boolean selected) {
-        SchoolSupply.Check limit = check(p, quest);
         boolean paid = quest.lure != null && unclaimed(p, quest);
-        if (!paid && !limit.allowed() && limit.waitMillis() == 0) {
-            if (!selected) tracking.remove(p.getUniqueId());
-            p.sendMessage(reason(limit, quest.limit));
-            return;
-        }
         String team = game.match.team(p.getUniqueId());
         QuestRoute.Step step = paid ? new QuestRoute.Step(quest, quest.station)
                 : QuestRoute.next(offers, active, quest, countIngredients(p), team, knowsSecret(p));
         QuestDestination target = destination(step.offer(), step.station(), team);
         Tracking next = new Tracking(quest, step.offer(), target);
-        Tracking old = tracking.put(p.getUniqueId(), next);
-        if (selected || !next.equals(old)) {
-            p.sendMessage(Component.text("추적 중 · ", NamedTextColor.AQUA).append(name(quest)));
-            showDestination(p, step.offer(), target);
-        }
+        tracking.put(p.getUniqueId(), next);
+        boolean news = told.computeIfAbsent(p.getUniqueId(), id -> new HashSet<>())
+                .add(quest.id + "/" + step.offer().id + "/" + (target == null ? "" : target.label()));
+        if (selected) p.sendMessage(Component.text("추적 중 · ", NamedTextColor.AQUA).append(name(quest)));
+        if (selected || news) showDestination(p, step.offer(), target);
     }
 
     private QuestDestination destination(Offer step, String station, String team) {
@@ -736,15 +770,16 @@ public final class SchoolQuests implements CommandExecutor, Listener {
     private void showDestination(Player p, Offer step, QuestDestination target) {
         String guide = target != null ? target.guide(p.getLocation())
                 : step.craft ? "조합대에서 재료를 합치세요." : "학교 지도에 표시할 위치가 없습니다.";
-        p.sendMessage(Component.text("  ").append(display(step.result)).append(Component.text(" · " + guide, NamedTextColor.AQUA)));
+        p.sendMessage(Component.text("다음 목적지 · ", NamedTextColor.GRAY).append(display(step.result)).append(Component.text(" · " + guide, NamedTextColor.AQUA)));
     }
 
     public boolean showProgress(Player p, Set<String> displayedObjectives) {
+        if (!game.playing(p)) return false;
         List<Offer> active = activeOffers(p);
         if (active.isEmpty()) return false;
         Map<String, Integer> stock = countIngredients(p);
         Tracking t = tracking.get(p.getUniqueId());
-        p.sendMessage(Component.text("의뢰 번호를 누르거나 /퀘스트 추적 <번호>를 입력하세요. 해제는 /퀘스트 해제", NamedTextColor.AQUA));
+        p.sendMessage(Component.text("빛 점선은 가장 최근에 받은 의뢰를 따라갑니다. 다른 의뢰로 바꾸려면 번호를 누르거나 /퀘스트 추적 <번호>를 입력하세요.", NamedTextColor.AQUA));
         int number = 0;
         for (Offer offer : active) {
             boolean selected = t != null && t.quest.id.equals(offer.id);
@@ -816,7 +851,8 @@ public final class SchoolQuests implements CommandExecutor, Listener {
 
     /**
      * The quests {@code p} has now, two lines each (its name and what to do next), in at most {@code
-     * room} lines. Quests taken from an NPC come before the club's own. Empty when there are none.
+     * room} lines. The quest the trail of light and the map lead to comes first, then the others taken
+     * from an NPC, then the club's own. Empty when there are none.
      */
     public List<Component> sidebar(Player p, int room) {
         boolean playing = game.playing(p);
@@ -833,6 +869,8 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         }
         mine.addAll(club);
         if (mine.isEmpty()) return List.of();
+        Tracking t = tracking.get(p.getUniqueId());
+        if (t != null && mine.remove(t.quest)) mine.addFirst(t.quest);
         List<Component> out = new ArrayList<>();
         int fits = Math.max(0, room) / 2;
         if (fits < mine.size()) fits = Math.max(0, room - 1) / 2;
@@ -930,11 +968,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 if (game.playing(p) && !Objects.equals(handedOut.put(p.getUniqueId(), game.match.round()), game.match.round()))
                     handOut(p);
         long elapsed = game.match.running() ? game.supply.elapsedSeconds(now) : -1;
-        for (UUID id : List.copyOf(tracking.keySet())) {
-            Player player = Bukkit.getPlayer(id);
-            if (player == null) tracking.remove(id);
-            else refreshTracking(player);
-        }
+        for (Player p : Bukkit.getOnlinePlayers()) follow(p);
         long before = lastElapsed;
         lastElapsed = elapsed;
         if (before < 0 || elapsed < 0) return;
@@ -1532,11 +1566,14 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         if (!active.add(offer.id)) return false;
         saveAccepted(p, active);
         p.sendMessage(Component.text("의뢰 수락 · ").append(name(offer)));
-        p.sendMessage("필요한 것을 모아 돌아오세요. /퀘스트에서 진행 상황을 볼 수 있습니다.");
+        p.sendMessage("필요한 것을 모아 돌아오세요. 학교에서는 빛 점선이 갈 곳을 가리키고, /퀘스트에서 진행 상황을 볼 수 있습니다.");
+        follow(p);
         return true;
     }
 
     private void clearTracking(Player p, Offer offer) {
+        List<String> ids = new ArrayList<>(order(p));
+        if (ids.remove(offer.id)) saveOrder(p, ids);
         Tracking t = tracking.get(p.getUniqueId());
         if (t != null && t.quest.id.equals(offer.id)) tracking.remove(p.getUniqueId());
     }
@@ -1687,5 +1724,8 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         trading.remove(uuid);
         handedOut.remove(uuid);
         craftNotice.remove(uuid);
+        tracking.remove(uuid);
+        order.remove(uuid);
+        told.remove(uuid);
     }
 }
