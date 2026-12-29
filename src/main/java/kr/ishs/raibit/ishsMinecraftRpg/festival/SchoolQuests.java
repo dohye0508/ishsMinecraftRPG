@@ -437,6 +437,10 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 .deserialize(npc == null ? station : Messages.color(npc.name));
     }
 
+    private static Component where(Offer o) {
+        return stationName(o.station);
+    }
+
     private static String plainName(String station) {
         return PlainTextComponentSerializer.plainText().serialize(stationName(station));
     }
@@ -503,7 +507,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                                         have >= needed ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
         Offer source = sources(id).findFirst().orElse(null);
         if (source == null) return line;
-        return line.append(Component.text(" · ", NamedTextColor.GRAY)).append(stationName(source.station));
+        return line.append(Component.text(" · ", NamedTextColor.GRAY)).append(where(source));
     }
 
     /** The offers that give {@code id}. */
@@ -587,7 +591,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             if (!(active.contains(offer.id) || offer.assignedTo(team))
                     || (offer.secret && !knowsSecret)
                     || !(offer.team.isEmpty() || offer.team.equals(team))) continue;
-            p.sendMessage(name(offer).append(Component.text(" · ")).append(stationName(offer.station)));
+            p.sendMessage(name(offer).append(Component.text(" · ")).append(where(offer)));
             showCost(p, offer.cost, stock, 1);
             SchoolSupply.Check check = check(p, offer);
             if (offer.lure != null) p.sendMessage(Component.text("  " + potText(offer), NamedTextColor.AQUA));
