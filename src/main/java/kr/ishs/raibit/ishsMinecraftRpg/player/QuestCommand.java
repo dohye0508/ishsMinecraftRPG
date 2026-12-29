@@ -10,6 +10,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -54,12 +55,14 @@ public class QuestCommand implements CommandExecutor {
         }
 
         Messages.send(p, "quest.header");
-        boolean any = schoolQuests.showProgress(p);
+        var displayed = new HashSet<String>();
+        boolean any = schoolQuests.showProgress(p, displayed);
         any |= schoolQuests.showSupplyGuide(p);
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") == null) {
             Messages.send(p, "quest.placeholderapi-missing");
         } else {
             for (Map.Entry<String, String> entry : QUEST_NAMES.entrySet()) {
+                if (displayed.contains(entry.getKey())) continue;
                 Integer left = objectiveLeft(p, entry.getKey());
                 if (left == null || left <= 0) continue;
                 any = true;

@@ -21,8 +21,11 @@ final class QuestRoute {
                 .toList();
     }
 
+    record Step(Offer offer, String station) {}
+
     /** 재료 순서대로 아직 없는 조각의 교환처를 찾는다. 야생 재료는 고정 위치가 없어 교환처를 안내한다. */
-    static Offer next(List<Offer> offers, Offer quest, Map<String, Integer> stock, String team, boolean knowsSecret) {
+    static Step next(List<Offer> offers, List<Offer> active, Offer quest, Map<String, Integer> stock,
+            String team, boolean knowsSecret) {
         Set<String> visited = new HashSet<>();
         Offer step = quest;
         while (visited.add(step.id())) {
@@ -34,9 +37,12 @@ final class QuestRoute {
                         .findFirst().orElse(null);
                 if (source != null) break;
             }
-            if (source == null) return step;
+            if (source == null) return new Step(step, step.station());
+            // 대화로 먼저 받아야 하는 조각 의뢰는 재료 교환처보다 의뢰를 주는 NPC부터 안내한다.
+            if (!source.objective().isEmpty() && !active.contains(source))
+                return new Step(source, source.starter());
             step = source;
         }
-        return quest;
+        return new Step(quest, quest.station());
     }
 }

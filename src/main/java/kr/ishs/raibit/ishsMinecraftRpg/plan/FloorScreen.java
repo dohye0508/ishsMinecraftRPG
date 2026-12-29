@@ -260,7 +260,7 @@ final class FloorScreen {
         String goal = "";
         if (target != null) {
             int[] pos = ScreenPack.position(plan, sheet, size, target.x(), target.z());
-            goal = ScreenPack.mark(left, pos[0], pos[1], target.direction(plan, at));
+            goal = ScreenPack.destination(left, pos[0], pos[1], target.direction(plan, at));
         }
         Shown s = shown.get(p.getUniqueId());
         boolean fresh = s == null;
@@ -270,9 +270,7 @@ final class FloorScreen {
             s.markText = mark;
             s.targetText = goal;
             // 두 화살표 모두 글자 폭의 합이 0이므로 같은 줄에 겹쳐도 지도 기준점이 바뀌지 않는다.
-            Component markers = Component.text(mark, GLYPHS);
-            if (!goal.isEmpty()) markers = markers.append(Component.text(goal, GLYPHS).color(NamedTextColor.AQUA));
-            s.mark.name(markers);
+            s.mark.name(Component.text(mark + goal, GLYPHS));
         }
         if (fresh) {
             p.showBossBar(s.map);
