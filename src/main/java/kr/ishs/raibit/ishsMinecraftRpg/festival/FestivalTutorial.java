@@ -22,13 +22,14 @@ import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.*;
-import java.util.function.Predicate;
+import java.util.function.Function;
 
 /** Completion and opt-out persist. An unfinished guide resumes from the player's actual inventory. */
 public final class FestivalTutorial implements Listener, CommandExecutor {
     enum Step { GATHER, EXCHANGE, ATTACK }
 
-    record Hint(Step step, Offer offer) {}
+    // Only changes in availability matter. A countdown would repeat the same hint every second.
+    record Hint(Step step, Offer offer, SchoolSupply.Block block) {}
 
     private final FestivalGame game;
     private final NamespacedKey finished;
@@ -45,19 +46,20 @@ public final class FestivalTutorial implements Listener, CommandExecutor {
 
     /** Prefer a ready recipe, then an NPC trade with few ingredient types. Never reveal hidden quests. */
     static Hint next(String team, List<Offer> offers, FestivalSettings settings, Map<String, Integer> stock,
-            Predicate<Offer> available) {
+            Function<Offer, SchoolSupply.Block> blockedBy) {
         for (String item : stock.keySet())
             if (team.equals(settings.weapons.get(item)) || settings.legendary.contains(item))
-                return new Hint(Step.ATTACK, null);
+                return new Hint(Step.ATTACK, null, null);
 
         Offer choice = offers.stream()
                 .filter(o -> o.assignedTo(team) && !o.secret() && team.equals(settings.weapons.get(o.result())))
                 .min(Comparator.comparing((Offer o) -> !affords(o, stock))
-                        .thenComparing(o -> !available.test(o))
+                        .thenComparing(o -> blockedBy.apply(o) != null)
                         .thenComparing(Offer::craft)
                         .thenComparingInt(o -> o.cost().size()))
                 .orElse(null);
-        return new Hint(choice != null && affords(choice, stock) ? Step.EXCHANGE : Step.GATHER, choice);
+        if (choice == null || !affords(choice, stock)) return new Hint(Step.GATHER, choice, null);
+        return new Hint(Step.EXCHANGE, choice, blockedBy.apply(choice));
     }
 
     @EventHandler
@@ -98,7 +100,7 @@ public final class FestivalTutorial implements Listener, CommandExecutor {
         }
         UUID id = p.getUniqueId();
         Hint hint = next(game.match.team(id), game.quests.offers(), game.settings(), SchoolQuests.countIngredients(p),
-                o -> game.quests.check(p, o).allowed());
+                o -> game.quests.check(p, o).block());
         Hint last = shown.put(id, hint);
         if (!requested && hint.equals(last)) return;
         Offer offer = hint.offer();
@@ -118,15 +120,18 @@ public final class FestivalTutorial implements Listener, CommandExecutor {
             }
             case EXCHANGE -> {
                 Component line = Component.text("[2/3 교환] ", NamedTextColor.AQUA);
+                SchoolSupply.Check check = game.quests.check(p, offer);
+                if (!check.allowed()) {
+                    p.sendMessage(line.append(display(offer.result())).append(Component.text(
+                            " · " + SchoolQuests.reason(check, offer.limit()), NamedTextColor.YELLOW)));
+                    break;
+                }
                 if (offer.craft())
                     line = line.append(Component.text("조합대에 재료를 넣고 "));
                 else
                     line = line.append(Component.text("/학교로 돌아가 ")).append(stationName(offer.station()))
                             .append(Component.text(" NPC를 우클릭해 거래하기를 누르고 "));
                 p.sendMessage(line.append(display(offer.result())).append(Component.text(" 아이템을 받으세요.")));
-                SchoolSupply.Check check = game.quests.check(p, offer);
-                if (!check.allowed())
-                    p.sendMessage(Component.text(SchoolQuests.reason(check, offer.limit()), NamedTextColor.YELLOW));
             }
             case ATTACK -> p.sendMessage(Component.text(
                     "[3/3 거점 공격] 적 섬으로 다리를 놓고 특수 아이템을 든 채 적 신호기를 우클릭하세요. 체력 확인은 /축제 상태",

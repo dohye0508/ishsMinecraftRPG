@@ -15,7 +15,7 @@ class FestivalTutorialTest {
     private final FestivalSettings settings = new FestivalSettings(TestSupport.plugin("festival.yml"));
 
     private FestivalTutorial.Hint next(String team, Map<String, Integer> stock) {
-        return FestivalTutorial.next(team, offers, settings, stock, o -> true);
+        return FestivalTutorial.next(team, offers, settings, stock, o -> null);
     }
 
     @Test
@@ -38,9 +38,20 @@ class FestivalTutorialTest {
     @Test
     void availableExchangeWinsWhenBothRecipesAreReady() {
         Map<String, Integer> stock = Map.of("IRON_NUGGET", 10, "SUGAR", 3, "APPLE", 1, "FURNACE", 1);
-        var hint = FestivalTutorial.next("LOGIC", offers, settings, stock, o -> !o.id().equals("logic_chip"));
+        var hint = FestivalTutorial.next("LOGIC", offers, settings, stock,
+                o -> o.id().equals("logic_chip") ? SchoolSupply.Block.TEAM_COOLDOWN : null);
         assertEquals(EXCHANGE, hint.step());
         assertEquals("logic_pi", hint.offer().id());
+    }
+
+    @Test
+    void cooldownChangesTheHintEvenWhenOnlyOneRecipeIsReady() {
+        var stock = Map.of("IRON_NUGGET", 10);
+        var ready = next("LOGIC", stock);
+        var waiting = FestivalTutorial.next("LOGIC", offers, settings, stock, o -> SchoolSupply.Block.TEAM_COOLDOWN);
+        assertEquals(ready.offer(), waiting.offer());
+        assertNotEquals(ready, waiting);
+        assertEquals(SchoolSupply.Block.TEAM_COOLDOWN, waiting.block());
     }
 
     @Test
