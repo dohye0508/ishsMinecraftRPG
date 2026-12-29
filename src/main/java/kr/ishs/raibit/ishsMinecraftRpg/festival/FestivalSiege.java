@@ -298,7 +298,7 @@ public final class FestivalSiege implements Listener {
         int dealt = before - match.hp(target);
         int healed = match.hp(own) - ownBefore;
         Player online = Bukkit.getPlayer(attacker);
-        if (online != null && dealt > 0) game.tutorial.hit(online);
+        if (dealt > 0) game.tutorial.hit(attacker, online);
         refresh();
         if (match.hp(target) == 0) {
             Bukkit.broadcastMessage(

@@ -14,6 +14,7 @@ import org.bukkit.command.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -29,6 +30,8 @@ public final class FestivalTutorial implements Listener, CommandExecutor {
     private final NamespacedKey finished;
     private final Map<UUID, Step> shown = new HashMap<>();
     private final Set<UUID> changed = new HashSet<>();
+    // A timed explosive or a cart may land its first hit after the player disconnects.
+    private final Set<UUID> pendingHits = new HashSet<>();
     private int round = -1;
 
     FestivalTutorial(FestivalGame game) {
@@ -119,7 +122,17 @@ public final class FestivalTutorial implements Listener, CommandExecutor {
             p.sendMessage(Component.text("다시 보기 /튜토리얼 · 안내 끄기 /튜토리얼 건너뛰기", NamedTextColor.GRAY));
     }
 
-    void hit(Player p) {
+    @EventHandler
+    public void join(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        if (pendingHits.remove(player.getUniqueId())) hit(player.getUniqueId(), player);
+    }
+
+    void hit(UUID attacker, Player p) {
+        if (p == null) {
+            pendingHits.add(attacker);
+            return;
+        }
         if (p.getPersistentDataContainer().has(finished)) return;
         stop(p);
         p.sendMessage(Component.text("적 거점에 피해를 줬습니다! 튜토리얼을 마쳤습니다.", NamedTextColor.GREEN));
