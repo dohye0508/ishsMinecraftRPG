@@ -300,6 +300,8 @@ public final class FestivalSiege implements Listener {
         if (!match.attack(attacker, target, damage, heal, max())) return false;
         int dealt = before - match.hp(target);
         int healed = match.hp(own) - ownBefore;
+        Player online = Bukkit.getPlayer(attacker);
+        if (dealt > 0) game.tutorial.hit(attacker, online);
         refresh();
         if (match.hp(target) == 0) {
             Bukkit.broadcastMessage(
@@ -313,7 +315,6 @@ public final class FestivalSiege implements Listener {
             game.announceWinner();
             return true;
         }
-        Player online = Bukkit.getPlayer(attacker);
         if (online != null)
             online.sendMessage(
                     target + " 거점 -" + dealt + " (남은 체력 " + match.hp(target) + ")"

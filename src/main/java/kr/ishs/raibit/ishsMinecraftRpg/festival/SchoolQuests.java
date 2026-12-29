@@ -79,6 +79,10 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         boolean assignedTo(String club) {
             return !team.isEmpty() && team.equals(club) && !title.isEmpty();
         }
+
+        boolean hasIngredients(Map<String, Integer> stock) {
+            return cost.entrySet().stream().allMatch(c -> stock.getOrDefault(c.getKey(), 0) >= c.getValue());
+        }
     }
 
     /** Ingredients that one material name cannot tell apart, by the name quests use for them. */
@@ -478,7 +482,11 @@ public final class SchoolQuests implements CommandExecutor, Listener {
                 : "아직 경기가 시작되지 않았습니다. 지금은 내용만 볼 수 있고, 재료는 경기 중에 건넬 수 있습니다.";
     }
 
-    private static Component display(String id) {
+    List<Offer> offers() {
+        return offers;
+    }
+
+    static Component display(String id) {
         if (WILD_NAMES.containsKey(id)) return Component.text(WILD_NAMES.get(id));
         Material material = Material.getMaterial(id);
         if (material != null) return Component.translatable(material.translationKey());
@@ -487,7 +495,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return name == null ? Component.text(id) : name;
     }
 
-    private static Component stationName(String station) {
+    static Component stationName(String station) {
         if (station.isEmpty()) return Component.text("조합대");
         var npc = NpcConfig.all().get(station);
         return LegacyComponentSerializer.legacySection()
@@ -539,7 +547,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return fresh.hasItemMeta() ? null : type;
     }
 
-    private static Map<String, Integer> countIngredients(Player p) {
+    static Map<String, Integer> countIngredients(Player p) {
         Map<String, Integer> stock = new HashMap<>();
         for (ItemStack item : p.getInventory().getStorageContents()) {
             String id = ingredientId(item);
@@ -627,7 +635,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return String.join(" · ", parts);
     }
 
-    private SchoolSupply.Check check(Player p, Offer offer) {
+    SchoolSupply.Check check(Player p, Offer offer) {
         return game.supply.check(
                 offer.id, offer.limit, game.match.team(p.getUniqueId()), p.getUniqueId(), System.currentTimeMillis());
     }
@@ -1209,9 +1217,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             SchoolSupply.Check check = check(p, o);
             String limit = limitLine(o.limit, check);
             if (limit != null) lore.add(Component.text(limit, NamedTextColor.GRAY));
-            boolean ready =
-                    o.cost.entrySet().stream()
-                            .allMatch(c -> stock.getOrDefault(c.getKey(), 0) >= c.getValue());
+            boolean ready = o.hasIngredients(stock);
             String action;
             NamedTextColor color;
             if (handsOutOnly && check.allowed()) {

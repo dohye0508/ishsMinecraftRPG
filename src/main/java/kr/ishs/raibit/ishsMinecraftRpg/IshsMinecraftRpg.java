@@ -96,6 +96,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getServer().getPluginManager().registerEvents(festivalRules, this);
         getServer().getPluginManager().registerEvents(festival.siege, this);
         getServer().getPluginManager().registerEvents(festival.quests, this);
+        getServer().getPluginManager().registerEvents(festival.tutorial, this);
         getServer().getPluginManager().registerEvents(new TreasureChests(festival), this);
         TravelStar travelStar = new TravelStar(festival);
         getServer().getPluginManager().registerEvents(travelStar, this);
@@ -107,6 +108,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
                 if (!festival.auth(p)) continue;
                 travelStar.keep(p);
                 festivalRules.returnKeptItems(p);
+                festival.tutorial.tick(p);
                 if (FestivalGame.isMain(p.getWorld())) FestivalArena.showBoundary(p, festival.settings());
             }
         }, 20L, 20L);
@@ -155,6 +157,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getCommand("거점").setExecutor(festival);
         getCommand("축제").setExecutor(festival);
         getCommand("축제의뢰").setExecutor(festival.quests);
+        getCommand("튜토리얼").setExecutor(festival.tutorial);
         getCommand("도움말").setExecutor(new HelpCommand());
         getCommand("퀘스트").setExecutor(new QuestCommand(festival.quests));
         getCommand("아이템지급").setExecutor(new CustomItemCommand());
