@@ -107,11 +107,23 @@ public final class FestivalBroadcast implements CommandExecutor {
         if (screen != null) director.strike(attacker, base, game.match.hp(base) == 0, System.currentTimeMillis());
     }
 
+    // 멀리 이동하면 클라이언트가 같은 선수의 엔티티를 새로 만든다. 생성 패킷이 도착한 뒤 시점을 다시 붙인다.
+    void tracked(Player target) {
+        if (!target.equals(screen.getSpectatorTarget()) && !target.getUniqueId().equals(approaching)) return;
+        Bukkit.getScheduler().runTask(game.plugin, () -> {
+            if (screen == null) return;
+            if (target.equals(screen.getSpectatorTarget())) detach();
+            else if (!target.getUniqueId().equals(approaching)) return;
+            tick();
+        });
+    }
+
     void unavailable(Player p) {
         if (active(p)) {
             // 퇴장 중에는 월드를 옮길 수 없다. 다음 인증이 끝난 뒤 학교로 돌려보낸다.
             clear();
         } else if (screen != null && game.match.playing(p.getUniqueId())) {
+            if (p.getUniqueId().equals(approaching)) approaching = null;
             director.unavailable(p.getUniqueId(), System.currentTimeMillis());
         }
     }
@@ -164,15 +176,37 @@ public final class FestivalBroadcast implements CommandExecutor {
     private boolean follow(Player target, long now) {
         if (screen.getWorld() != target.getWorld() || !target.isTrackedBy(screen)) {
             detach();
-            if (target.getUniqueId().equals(approaching)) return now - movedAt < 3_000;
-            approaching = target.getUniqueId();
+            UUID id = target.getUniqueId();
+            if (id.equals(approaching)) {
+                if (now - movedAt < 3_000) return true;
+                approaching = null;
+                return false;
+            }
+            approaching = id;
             movedAt = now;
-            return screen.teleport(target.getLocation());
+            if (screen.teleport(approachView(target))) return true;
+            approaching = null;
+            return false;
         }
         approaching = null;
         if (target.equals(screen.getSpectatorTarget())) return true;
         screen.setSpectatorTarget(target);
         return target.equals(screen.getSpectatorTarget());
+    }
+
+    // 참가자와 같은 위치에서 청크를 기다리면 화면 전체에 얼굴 안쪽이 보인다.
+    private Location approachView(Player target) {
+        Location eye = target.getEyeLocation();
+        Location view = eye.clone();
+        view.setPitch(0);
+        var behind = view.getDirection().multiply(-1);
+        if (eye.getWorld().rayTraceBlocks(eye, behind, 3, FluidCollisionMode.NEVER, true) == null) {
+            view.add(behind.multiply(2.5));
+        } else {
+            view.add(0, 1, 0);
+            view.setPitch(45);
+        }
+        return view.subtract(0, screen.getEyeHeight(), 0);
     }
 
     private void overlook(String base) {

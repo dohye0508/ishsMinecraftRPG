@@ -1,6 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
 import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
+import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
 
@@ -234,6 +235,12 @@ public final class FestivalRules implements Listener {
             return;
         }
         game.cancelRecall(player);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void broadcastTrack(PlayerTrackEntityEvent e) {
+        if (game.broadcast.active(e.getPlayer()) && e.getEntity() instanceof Player target)
+            game.broadcast.tracked(target);
     }
 
     @EventHandler
