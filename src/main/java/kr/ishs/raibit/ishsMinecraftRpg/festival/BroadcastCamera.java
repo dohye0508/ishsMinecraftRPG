@@ -8,12 +8,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 
-/** 중계 계정에만 보이는 빈 디스플레이를 따라가며 클라이언트가 두 틱 사이의 움직임을 보간한다. */
+/** 중계 계정에만 보이는 빈 디스플레이를 따라가며 클라이언트가 틱 사이의 움직임을 보간한다. */
 final class BroadcastCamera {
     private final Plugin plugin;
     private final Player viewer;
     private ItemDisplay lens;
+    private Location aim;
     private double bearing;
+    private double reach;
     private long start;
 
     BroadcastCamera(Plugin plugin, Player viewer) {
@@ -22,6 +24,7 @@ final class BroadcastCamera {
     }
 
     void cut() {
+        aim = null;
         if (lens == null) return;
         if (viewer.isOnline() && viewer.getGameMode() == GameMode.SPECTATOR
                 && lens.equals(viewer.getSpectatorTarget())) viewer.setSpectatorTarget(null);
@@ -38,10 +41,10 @@ final class BroadcastCamera {
         move(center, offset(angle, distance, height), now);
     }
 
-    // 선수의 시선이 급히 돌아가도 카메라는 한 번에 최대 8도만 회전한다.
+    // 선수의 시선이 급히 돌아가도 카메라는 한 틱에 최대 3도만 회전한다.
     static double turn(double angle, double goal) {
         double delta = Math.IEEEremainder(goal - angle, 2 * Math.PI);
-        return angle + Math.clamp(delta * .18, -.14, .14);
+        return angle + Math.clamp(delta * .09, -.052, .052);
     }
 
     private static Vector offset(double angle, double distance, double height) {
@@ -50,10 +53,10 @@ final class BroadcastCamera {
 
     boolean follow(Player player, Location other, long now) {
         Location focus = player.getLocation().add(0, 1.15, 0);
+        if (aim != null && (aim.getWorld() != focus.getWorld() || aim.distanceSquared(focus) > 12 * 12)) cut();
         double goal = Math.toRadians(focus.getYaw());
         double t = lens == null ? 0 : (now - start) / 1000.0;
-        double distance = 5.8 - 1.6 * Math.min(1, t / 8);
-        double height = 2.3;
+        double distance = 5 + .8 * Math.cos(Math.PI * Math.min(1, t / 8));
         if (other != null) {
             if (other.getWorld() != focus.getWorld() || other.distanceSquared(focus) > 24 * 24) return false;
             Vector line = other.toVector().subtract(focus.toVector());
@@ -62,18 +65,27 @@ final class BroadcastCamera {
             goal = Math.atan2(line.getZ(), line.getX());
             if (lens != null && Math.cos(goal - bearing) < 0) goal += Math.PI;
             distance = Math.max(4.8, line.length() * 1.1 + 2);
-            height = distance * .55;
         }
+        // 점프와 계단에서는 높이를 더 천천히 따라간다. 새 장면은 이전 좌표에서 이어 붙이지 않는다.
+        if (aim == null) aim = focus.clone();
+        else aim.add((focus.getX() - aim.getX()) * .28, (focus.getY() - aim.getY()) * .14,
+                (focus.getZ() - aim.getZ()) * .28);
         bearing = lens == null ? goal : turn(bearing, goal);
         double arc = other == null ? .52 * Math.cos(t * .36) : .30 * Math.sin(t * .65);
-        Vector arm = offset(bearing + arc, distance, height);
-        var hit = focus.getWorld().rayTraceBlocks(focus, arm, arm.length(), FluidCollisionMode.NEVER, true);
+        // 벽이 다가오면 즉시 당기고, 벽을 지나면 천천히 원래 거리로 돌아간다.
+        reach = lens == null ? distance : reach + (distance - reach) * .16;
+        Vector arm = offset(bearing + arc, reach, other == null ? 2.3 : reach * .55);
+        Vector path = aim.toVector().add(arm).subtract(focus.toVector());
+        if (path.lengthSquared() < 4) return false;
+        var hit = focus.getWorld().rayTraceBlocks(focus, path, path.length(), FluidCollisionMode.NEVER, true);
         if (hit != null) {
             double clear = hit.getHitPosition().distance(focus.toVector()) - .45;
             if (clear < 2 || other != null) return false;
-            arm.normalize().multiply(clear);
+            arm = path.normalize().multiply(clear);
+            reach = Math.hypot(arm.getX(), arm.getZ());
+            return move(focus, arm, now);
         }
-        return move(focus, arm, now);
+        return move(aim, arm, now);
     }
 
     private boolean move(Location focus, Vector arm, long now) {
@@ -90,7 +102,8 @@ final class BroadcastCamera {
                 d.setVisibleByDefault(false);
                 d.setPersistent(false);
                 d.setGravity(false);
-                d.setTeleportDuration(3);
+                // 파노라마는 느린 회전을 길게 보간하고 선수 추적은 이동 지연을 줄인다.
+                d.setTeleportDuration(aim == null ? 6 : 3);
             });
             viewer.showEntity(plugin, lens);
         } else if (!lens.teleport(at)) return false;

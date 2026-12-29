@@ -24,6 +24,7 @@ public final class FestivalBroadcast implements CommandExecutor {
     private GameMode previous;
     private BroadcastDirector director;
     private BroadcastCamera camera;
+    private BroadcastTransition transition;
     private BroadcastDirector.Shot shot;
     private boolean firstPerson;
     private boolean obstructed;
@@ -97,6 +98,7 @@ public final class FestivalBroadcast implements CommandExecutor {
             screen = p;
             director = new BroadcastDirector();
             camera = new BroadcastCamera(game.plugin, p);
+            transition = new BroadcastTransition(p);
             p.getPersistentDataContainer().set(returnToSchool, PersistentDataType.BOOLEAN, true);
             game.cancelRecall(p);
             p.closeInventory();
@@ -112,6 +114,23 @@ public final class FestivalBroadcast implements CommandExecutor {
 
     void strike(UUID attacker, String base) {
         if (screen != null) director.strike(attacker, base, game.match.hp(base) == 0, System.currentTimeMillis());
+    }
+
+    // 고정 관전 중에는 서버가 선수를 따라 중계 계정도 옮기므로 선수 이동 전에 화면을 덮는다.
+    void teleporting(Player player, Location from, Location to) {
+        if (screen.getGameMode() != GameMode.SPECTATOR
+                || (player != screen && !player.equals(screen.getSpectatorTarget()))) return;
+        if (from.getWorld() == to.getWorld() && from.distanceSquared(to) <= 32 * 32) return;
+        String scene = "학교 전경";
+        if (shot != null && shot.base() != null) {
+            scene = shot.base() + " 거점";
+            if (game.match.phase() == FestivalMatch.Phase.FINISHED)
+                scene = game.match.winners().size() == 1 ? shot.base() + " 우승" : "공동 우승";
+        } else if (shot != null) {
+            Player target = Bukkit.getPlayer(shot.player());
+            if (target != null) scene = target.getName();
+        }
+        transition.begin(to, scene);
     }
 
     // 멀리 이동하면 클라이언트가 같은 선수의 엔티티를 새로 만든다. 생성 패킷이 도착한 뒤 시점을 다시 붙인다.
@@ -194,10 +213,12 @@ public final class FestivalBroadcast implements CommandExecutor {
         }
     }
 
-    /** 화면 구도만 두 틱마다 조절한다. 전체 참가자 조회와 장면 선택은 초당 한 번만 한다. */
+    /** 화면 구도만 매 틱 조절한다. 전체 참가자 조회와 장면 선택은 초당 한 번만 한다. */
     public void frame() {
-        if (screen == null || firstPerson || !screen.isOnline() || screen.isDead()
+        if (screen == null || !screen.isOnline() || screen.isDead()
                 || screen.getGameMode() != GameMode.SPECTATOR) return;
+        transition.frame();
+        if (firstPerson) return;
         long now = System.currentTimeMillis();
         World world = FestivalGame.mainWorld();
         if (shot == null) {
@@ -279,6 +300,8 @@ public final class FestivalBroadcast implements CommandExecutor {
     private void clear() {
         camera.cut();
         camera = null;
+        transition.close();
+        transition = null;
         shot = null;
         firstPerson = false;
         obstructed = false;

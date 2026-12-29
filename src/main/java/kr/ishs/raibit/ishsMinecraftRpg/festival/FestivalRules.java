@@ -238,6 +238,11 @@ public final class FestivalRules implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void broadcastTeleport(PlayerTeleportEvent e) {
+        if (game.broadcast.running()) game.broadcast.teleporting(e.getPlayer(), e.getFrom(), e.getTo());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void broadcastTrack(PlayerTrackEntityEvent e) {
         if (game.broadcast.active(e.getPlayer()) && e.getEntity() instanceof Player target)
             game.broadcast.tracked(target);

@@ -51,8 +51,9 @@ class BroadcastDirectorTest {
 
     @Test
     void chaseTurnsAcrossNorthWithoutTakingTheLongWayAround() {
-        assertEquals(179.36, Math.toDegrees(BroadcastCamera.turn(Math.toRadians(179), Math.toRadians(-179))), .001);
-        assertTrue(Math.abs(BroadcastCamera.turn(0, Math.PI)) < Math.toRadians(9));
+        double next = BroadcastCamera.turn(Math.toRadians(179), Math.toRadians(-179));
+        assertTrue(next > Math.toRadians(179) && next < Math.toRadians(181));
+        assertTrue(Math.abs(BroadcastCamera.turn(0, Math.PI)) <= Math.toRadians(3));
     }
 
     @Test
