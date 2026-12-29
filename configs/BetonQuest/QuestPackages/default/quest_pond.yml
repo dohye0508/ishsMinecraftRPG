@@ -1,0 +1,52 @@
+# ============================================================
+#  의뢰 "저 물을 떠오라고요?"  보상: 박영교의 연못 (pond_shard)
+#  적용: 게임에서 /bq reload
+#
+#  대사 파일
+#    conversations/park_serin.yml   TNT 짱 박세린
+#
+#  순서 (의뢰 창 없이 대화로만 진행합니다)
+#    1. 박세린과 대화해 의뢰를 받는다
+#    2. 박세린에게 유리병과 가죽 신발을 건넨다 -> 박영교의 연못
+#
+#  신던 가죽 신발도 받습니다. 이름을 바꾸거나 마법을 부여한 것은 받지 않습니다.
+#
+#  만드는 방식은 quest_ramen.yml 과 같습니다. 필요한 재료와 개수는 festival-quests.yml 에도 적혀 있으니 같이 바꾸세요.
+# ============================================================
+
+objectives:
+  # /퀘스트 에 남은 단계 수로 나옵니다. (이름은 config.yml 의 quests)
+  pond_quest: "point pond_progress 1 actions:pond_done"
+
+items:
+  pond_bottle: "simple GLASS_BOTTLE name:none"
+  pond_boots: "simple LEATHER_BOOTS name:none enchants:none"
+
+conditions:
+  pond_on: "objective pond_quest"
+  pond_helped: "tag pond_helped"
+  pond_has_bottle: "item pond_bottle:1"
+  pond_has_boots: "item pond_boots:1"
+
+actions:
+  # 의뢰 수락
+  pond_accept: "folder pond_progress_0,pond_start,pond_accept_msg conditions:!pond_on"
+  pond_start: "objective start pond_quest"
+  pond_accept_msg: "notify &a의뢰 수락 · &e“저 물을 떠오라고요?”&f 진행 상황은 /퀘스트에서 볼 수 있습니다. io:chat"
+
+  # 유리병 + 가죽 신발 -> 박영교의 연못
+  pond_give: "folder pond_take,pond_get_piece,pond_progress_1 conditions:pond_on,pond_has_bottle,pond_has_boots,has_room"
+  pond_take: "take pond_bottle:1,pond_boots:1"
+  pond_get_piece: "command 아이템지급 %player% pond_shard"
+
+  # 1단계가 되면 의뢰가 끝나고 실행됩니다.
+  pond_done: "folder pond_help,pond_done_msg"
+  pond_help: "tag add pond_helped"
+  pond_done_msg: "notify &a의뢰 완료 · &e“저 물을 떠오라고요?” io:chat"
+  pond_progress_0: "point pond_progress 0 action:set"
+  pond_progress_1: "point pond_progress 1 action:set"
+
+  # 새 경기가 시작되면 지난 경기의 진행을 지웁니다. (main.yml 의 new_round)
+  pond_reset: "folder pond_stop,pond_progress_0,pond_forget"
+  pond_stop: "objective delete pond_quest"
+  pond_forget: "tag delete pond_helped"

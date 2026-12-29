@@ -15,7 +15,7 @@ class FestivalTutorialTest {
     private final FestivalSettings settings = new FestivalSettings(TestSupport.plugin("festival.yml"));
 
     private FestivalTutorial.Hint next(String team, Map<String, Integer> stock) {
-        return FestivalTutorial.next(team, offers, settings, stock);
+        return FestivalTutorial.next(team, offers, settings, stock, o -> true);
     }
 
     @Test
@@ -33,6 +33,14 @@ class FestivalTutorialTest {
                 assertEquals(ATTACK, next(team, Map.of(offer.result(), 1)).step(), offer.id());
             }
         }
+    }
+
+    @Test
+    void availableExchangeWinsWhenBothRecipesAreReady() {
+        Map<String, Integer> stock = Map.of("IRON_NUGGET", 10, "SUGAR", 3, "APPLE", 1, "FURNACE", 1);
+        var hint = FestivalTutorial.next("LOGIC", offers, settings, stock, o -> !o.id().equals("logic_chip"));
+        assertEquals(EXCHANGE, hint.step());
+        assertEquals("logic_pi", hint.offer().id());
     }
 
     @Test

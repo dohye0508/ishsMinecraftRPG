@@ -53,7 +53,7 @@ public class QuestCommand implements CommandExecutor {
             Messages.send(p, "quest.placeholderapi-missing");
         } else {
             for (Map.Entry<String, String> entry : QUEST_NAMES.entrySet()) {
-                Integer left = getObjectiveLeft(p, entry.getKey());
+                Integer left = objectiveLeft(p, entry.getKey());
                 if (left == null || left <= 0) continue;
                 any = true;
                 Messages.send(p, "quest.entry", "name", entry.getValue(), "left", left);
@@ -66,7 +66,9 @@ public class QuestCommand implements CommandExecutor {
         return true;
     }
 
-    private Integer getObjectiveLeft(Player p, String objectiveId) {
+    /** 진행 중인 BetonQuest 오브젝티브의 남은 횟수. 받지 않았거나 이미 끝났으면 null */
+    public static Integer objectiveLeft(Player p, String objectiveId) {
+        if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") == null) return null;
         String raw = me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(p,
                 "%betonquest_default:objective." + objectiveId + ".left%");
         if (raw == null) return null;

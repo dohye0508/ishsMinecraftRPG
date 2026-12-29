@@ -1,0 +1,77 @@
+# ============================================================
+#  의뢰 "라면 유인 대작전!"  보상: 이창봉도 봉이다 (changbong_club_piece)
+#  적용: 게임에서 /bq reload
+#
+#  대사 파일
+#    conversations/ramen_student.yml   라면이 먹고 싶은 학생
+#    conversations/monkey.yml          원숭이
+#    conversations/vice_principal.yml  교감 선생님
+#
+#  순서 (의뢰 창 없이 대화로만 진행합니다)
+#    1. 학생과 대화해 의뢰를 받는다                         ramen_accept
+#    2. 원숭이에게 사과를 건넨다           -> 의문의 라면 봉지   ramen_give_apple
+#    3. 학생에게 봉지와 물 양동이를 건넨다   -> 맛있는 라면      ramen_give_bag
+#    4. 교감 선생님에게 라면을 건넨다        -> 이창봉도 봉이다  ramen_give_ramen
+#
+#  대사는 "의뢰를 받았는지(ramen_on)"와 "지금 무엇을 들고 있는지(ramen_has_...)"로 고릅니다.
+#  죽어서 재료를 잃어도 다시 구해 오면 그 단계부터 이어집니다.
+#
+#  필요한 재료와 개수는 festival-quests.yml 에도 적혀 있습니다. 한쪽을 바꾸면 다른 쪽도 같이 바꾸세요.
+# ============================================================
+
+objectives:
+  # 의뢰를 받은 동안 켜져 있습니다. /퀘스트 에 남은 단계 수로 나옵니다. (이름은 config.yml 의 quests)
+  ramen_quest: "point ramen_progress 3 actions:ramen_done"
+
+items:
+  # name:none 은 이름이 붙지 않은 보통 아이템만 받습니다. (이름을 바꾼 사과는 받지 않음)
+  # items.yml 의 아이템은 재료와 이름(색까지)이 모두 같아야 받습니다. 색과 이름 사이의 <!b><!i><!u><!st><!obf> 는
+  # 빼면 알아보지 못하니 그대로 두세요. items.yml 에서 이름이나 색을 바꾸면 여기도 같이 바꾸세요.
+  ramen_apple: "simple APPLE name:none"
+  ramen_water: "simple WATER_BUCKET name:none"
+  ramen_bag: 'simple PAPER "name:&e<!b><!i><!u><!st><!obf>의문의 라면 봉지"'
+  ramen_bowl: 'simple BOWL "name:&e<!b><!i><!u><!st><!obf>맛있는 라면"'
+
+conditions:
+  ramen_on: "objective ramen_quest"
+  ramen_helped: "tag ramen_helped"
+  ramen_has_apple: "item ramen_apple:1"
+  ramen_has_water: "item ramen_water:1"
+  ramen_has_bag: "item ramen_bag:1"
+  ramen_has_ramen: "item ramen_bowl:1"
+  ramen_cooked: "point ramen_progress 2"
+
+actions:
+  # 1. 의뢰 수락
+  ramen_accept: "folder ramen_progress_0,ramen_start,ramen_accept_msg conditions:!ramen_on"
+  ramen_start: "objective start ramen_quest"
+  ramen_accept_msg: "notify &a의뢰 수락 · &e“라면 유인 대작전!”&f 진행 상황은 /퀘스트에서 볼 수 있습니다. io:chat"
+
+  # 2. 사과 -> 의문의 라면 봉지
+  ramen_give_apple: "folder ramen_take_apple,ramen_get_bag,ramen_progress_1 conditions:ramen_on,ramen_has_apple,has_room"
+  ramen_take_apple: "take ramen_apple:1"
+  ramen_get_bag: "command 아이템지급 %player% mystery_ramen_bag"
+
+  # 3. 의문의 라면 봉지 + 물 양동이 -> 맛있는 라면
+  ramen_give_bag: "folder ramen_take_bag,ramen_get_ramen,ramen_progress_2 conditions:ramen_on,ramen_has_bag,ramen_has_water"
+  ramen_take_bag: "take ramen_bag:1,ramen_water:1"
+  ramen_get_ramen: "command 아이템지급 %player% tasty_ramen"
+
+  # 4. 맛있는 라면 -> 이창봉도 봉이다. 3단계가 되면 의뢰가 끝나고 ramen_done 이 실행됩니다.
+  ramen_give_ramen: "folder ramen_take_ramen,ramen_get_piece,ramen_progress_3 conditions:ramen_on,ramen_has_ramen,has_room"
+  ramen_take_ramen: "take ramen_bowl:1"
+  ramen_get_piece: "command 아이템지급 %player% changbong_club_piece"
+  ramen_done: "folder ramen_help,ramen_done_msg"
+  ramen_help: "tag add ramen_helped"
+  ramen_done_msg: "notify &a의뢰 완료 · &e“라면 유인 대작전!” io:chat"
+
+  # 지금까지 끝낸 단계 수
+  ramen_progress_0: "point ramen_progress 0 action:set"
+  ramen_progress_1: "point ramen_progress 1 action:set conditions:!ramen_cooked"
+  ramen_progress_2: "point ramen_progress 2 action:set"
+  ramen_progress_3: "point ramen_progress 3 action:set"
+
+  # 새 경기가 시작되면 지난 경기의 진행을 지웁니다. (main.yml 의 new_round)
+  ramen_reset: "folder ramen_stop,ramen_progress_0,ramen_forget"
+  ramen_stop: "objective delete ramen_quest"
+  ramen_forget: "tag delete ramen_helped"

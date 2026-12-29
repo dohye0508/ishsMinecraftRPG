@@ -1,25 +1,33 @@
 conversations:
   student_1:
     quester: "학생 1"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # 의뢰 "독립운동가 이봉창의 의지를 이어 받아..." 의 대사. 조건과 보상은 quest_bongchang.yml 에 있습니다.
+    # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
+    first: signed,no_room,sign,start
     NPC_options:
-      trade:
-        text: "&f[학생 1]&f 서명 또 필요해?"
-        conditions: met_student_1
-        pointers: festival_open
       start:
-        text: "&f[학생 1]&f 삼주체 회의 서명? 학생회장이 부탁한 거지? 그래, 해 줄게."
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        text: "&f[학생 1]&f 삼주체 회의 서명? 학생회장한테 부탁받고 온 거면 해 줄게."
+        pointers: end_ok
+      sign:
+        text: "&f[학생 1]&f 삼주체 회의 서명 받으러 왔구나? 회장이 고생이 많네. 어디에 하면 돼?"
+        conditions: bongchang_on
+        pointers: get_sign,end_ok
+      no_room:
+        text: "&f[학생 1]&f 서명은 해 줄 수 있는데 가방이 꽉 찼잖아. 한 칸 비우고 와."
+        conditions: bongchang_on,!has_room
+        pointers: end_ok
+      done:
+        text: "&f[학생 1]&f 여기! 이름 예쁘게 썼어. 1-2 교실에도 가 봐."
+        pointers: end_ok
+      signed:
+        text: "&f[학생 1]&f 서명은 벌써 해 줬잖아. 잃어버리면 다시 와."
+        conditions: bongchang_on,bongchang_has_1
+        pointers: end_ok
     player_options:
-      festival_open:
-        text: "[의뢰 보기]"
-        actions: festival_student_1
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_student_1,festival_student_1
+      get_sign:
+        text: "[서명을 받는다]"
+        conditions: "!bongchang_has_1,has_room"
+        actions: bongchang_sign_1
+        pointers: done
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

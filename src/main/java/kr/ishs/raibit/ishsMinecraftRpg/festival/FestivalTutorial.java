@@ -1,5 +1,6 @@
 package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
+import static kr.ishs.raibit.ishsMinecraftRpg.festival.SchoolQuests.affords;
 import static kr.ishs.raibit.ishsMinecraftRpg.festival.SchoolQuests.display;
 import static kr.ishs.raibit.ishsMinecraftRpg.festival.SchoolQuests.stationName;
 
@@ -19,6 +20,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 /** Completion and opt-out persist. An unfinished guide resumes from the player's actual inventory. */
 public final class FestivalTutorial implements Listener, CommandExecutor {
@@ -28,7 +30,7 @@ public final class FestivalTutorial implements Listener, CommandExecutor {
 
     private final FestivalGame game;
     private final NamespacedKey finished;
-    private final Map<UUID, Step> shown = new HashMap<>();
+    private final Map<UUID, Hint> shown = new HashMap<>();
     private final Set<UUID> changed = new HashSet<>();
     // A timed explosive or a cart may land its first hit after the player disconnects.
     private final Set<UUID> pendingHits = new HashSet<>();
@@ -40,25 +42,26 @@ public final class FestivalTutorial implements Listener, CommandExecutor {
     }
 
     /** Prefer a ready recipe, then an NPC trade with few ingredient types. Never reveal hidden quests. */
-    static Hint next(String team, List<Offer> offers, FestivalSettings settings, Map<String, Integer> stock) {
+    static Hint next(String team, List<Offer> offers, FestivalSettings settings, Map<String, Integer> stock,
+            Predicate<Offer> available) {
         for (String item : stock.keySet())
             if (team.equals(settings.weapons.get(item)) || settings.legendary.contains(item))
                 return new Hint(Step.ATTACK, null);
 
         Offer choice = offers.stream()
                 .filter(o -> o.assignedTo(team) && !o.secret() && team.equals(settings.weapons.get(o.result())))
-                .min(Comparator.comparing((Offer o) -> !o.hasIngredients(stock))
+                .min(Comparator.comparing((Offer o) -> !affords(o, stock))
+                        .thenComparing(o -> !available.test(o))
                         .thenComparing(Offer::craft)
                         .thenComparingInt(o -> o.cost().size()))
                 .orElse(null);
-        return new Hint(choice != null && choice.hasIngredients(stock) ? Step.EXCHANGE : Step.GATHER, choice);
+        return new Hint(choice != null && affords(choice, stock) ? Step.EXCHANGE : Step.GATHER, choice);
     }
 
     @EventHandler
     public void inventoryChanged(PlayerInventorySlotChangeEvent event) {
         UUID id = event.getPlayer().getUniqueId();
-        Step step = shown.get(id);
-        if (step == Step.GATHER || step == Step.EXCHANGE) changed.add(id);
+        if (shown.containsKey(id)) changed.add(id);
     }
 
     @EventHandler
@@ -83,15 +86,15 @@ public final class FestivalTutorial implements Listener, CommandExecutor {
             changed.clear();
         }
         UUID id = p.getUniqueId();
-        Hint hint = next(game.match.team(id), game.quests.offers(), game.settings(), SchoolQuests.countIngredients(p));
-        Step last = shown.get(id);
-        if (!requested && last != null && hint.step().compareTo(last) <= 0) return;
-        shown.put(id, hint.step());
+        Hint hint = next(game.match.team(id), game.quests.offers(), game.settings(), SchoolQuests.countIngredients(p),
+                o -> game.quests.check(p, o).allowed());
+        Hint last = shown.put(id, hint);
+        if (!requested && hint.equals(last)) return;
         Offer offer = hint.offer();
         switch (hint.step()) {
             case GATHER -> {
                 p.sendMessage(Component.text(
-                        "[1/3 채집] 이동의 별을 우클릭하세요. 백운산 아이콘을 가방으로 옮기고 3초간 제자리에 서 계세요.",
+                        "[1/3 채집] 이동의 별을 우클릭하세요. 백운산 아이콘을 가방으로 옮기고 " + game.settings().warmupSeconds + "초간 제자리에 서 계세요.",
                         NamedTextColor.AQUA));
                 if (offer != null) {
                     Component cost = Component.text("모을 재료", NamedTextColor.YELLOW);
@@ -108,7 +111,7 @@ public final class FestivalTutorial implements Listener, CommandExecutor {
                     line = line.append(Component.text("조합대에 재료를 넣고 "));
                 else
                     line = line.append(Component.text("/학교로 돌아가 ")).append(stationName(offer.station()))
-                            .append(Component.text(" NPC를 우클릭하고 의뢰 창에서 "));
+                            .append(Component.text(" NPC를 우클릭해 거래하기를 누르고 "));
                 p.sendMessage(line.append(display(offer.result())).append(Component.text(" 아이템을 받으세요.")));
                 SchoolSupply.Check check = game.quests.check(p, offer);
                 if (!check.allowed())

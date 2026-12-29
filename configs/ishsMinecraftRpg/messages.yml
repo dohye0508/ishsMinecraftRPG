@@ -165,7 +165,7 @@ npc:
 
 
 # ---- 사이드바 (화면 오른쪽 정보창) ----
-# 한 줄이 목록 하나이고, 위에서부터 차례로 표시됩니다. (최대 15줄까지 보입니다)
+# lines 는 "사용자 정보" 칸의 내용입니다. 한 줄이 목록 하나이고, 위에서부터 차례로 표시됩니다. (화면 전체는 최대 15줄)
 # 빈 줄은 " " (공백 한 칸) 으로 적습니다.
 # 쓸 수 있는 자리:
 #   {player} {level} {club}
@@ -176,12 +176,28 @@ scoreboard:
   title: "&6&lISHS RPG"
   lines:
     - "&e{player} &7Lv.{level}"
-    - "&8━━━━━━━━━━━━━━"
     - "&f소속 &8» &e{club}"
-    - " "
     - "&aEXP &7{exp-percent}%"
     - "{exp-bar}"
   club-none: "&7없음"                     # 동아리가 없을 때 {club}
+  # 사이드바는 "사용자 정보"(위의 lines)와 "진행 중인 퀘스트" 두 칸입니다. 이동의 별이나 /화면 의 버튼을 누르면 펼치고 접습니다.
+  info-title: "사용자 정보"
+  quest-title: "진행 중인 퀘스트"
+  section-open: "&6▼ {title}"              # 펼친 칸의 제목
+  section-closed: "&6▶ {title}"            # 접은 칸의 제목
+  menu-title: "화면 오른쪽 칸 펼치기·접기"  # /화면 창 제목
+  button-open: "&7누르면 화면 오른쪽에 펼칩니다."
+  button-close: "&7누르면 화면 오른쪽에서 접습니다."
+  # 진행 중인 퀘스트 칸의 내용: 퀘스트마다 두 줄(이름과 지금 할 일).
+  # 15줄이 넘으면 NPC에게 받은 퀘스트부터 보여 주고 나머지는 quest-more 한 줄로 줄입니다.
+  quest-none: "&7받은 퀘스트가 없습니다"
+  quest-name: "&e{name}{wait}"             # {name} 퀘스트 이름(동아리 퀘스트는 아이템 이름), {wait} 아래 quest-wait
+  quest-wait: " &7({time} 뒤)"              # 우리 팀이 방금 받아서 기다려야 할 때만
+  quest-gather: "&7▸ &f{items} 모으기"      # 재료가 모자랄 때
+  quest-visit: "&7▸ &a{npc}에게 가기"       # 가진 재료로 갈 수 있는 NPC가 있을 때
+  quest-visit-many: "&7▸ &a{npc} 외 {count}명에게 가기"
+  quest-craft: "&7▸ &a조합대에서 만들기"
+  quest-more: "&7외 {count}개 · /퀘스트"
   # 막대 그래프 모양 ({exp-bar})
   bar-length: "10"                         # 칸 수
   bar-char-filled: "▰"                     # 채워진 칸 모양

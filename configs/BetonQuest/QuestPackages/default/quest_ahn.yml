@@ -1,0 +1,85 @@
+# ============================================================
+#  의뢰 "알앤이 연구용 사과가 사라졌어"  보상: 안지혜이야 (ahn_wisdom)
+#  적용: 게임에서 /bq reload
+#
+#  대사 파일
+#    conversations/rne_student.yml   어떤 알앤이의 학생
+#    conversations/lee_junwoo.yml   이준우
+#    conversations/park_chaewon.yml   박채원
+#    conversations/jo_yongeun.yml   조용은
+#    conversations/ahn_jihye.yml   안지혜 선생님
+#
+#  순서 (의뢰 창 없이 대화로만 진행합니다)
+#    1. 알앤이의 학생과 대화해 의뢰를 받는다
+#    2. 이준우, 박채원, 조용은에게 종이를 하나씩 건넨다 -> 반성문 세 장
+#    3. 안지혜 선생님에게 반성문 세 장을 건넨다 -> 안지혜이야
+#
+#  지혜의 샘 비밀(festival.yml 의 library-secret)을 알아낸 사람만 의뢰를 받을 수 있습니다. (knows_secret)
+#
+#  만드는 방식은 quest_ramen.yml 과 같습니다. 필요한 재료와 개수는 festival-quests.yml 에도 적혀 있으니 같이 바꾸세요.
+# ============================================================
+
+objectives:
+  # /퀘스트 에 남은 단계 수로 나옵니다. (이름은 config.yml 의 quests)
+  ahn_quest: "point ahn_progress 4 actions:ahn_done"
+
+items:
+  ahn_paper: "simple PAPER name:none"
+  ahn_letter_junwoo: 'simple PAPER "name:&e<!b><!i><!u><!st><!obf>이준우의 반성문"'
+  ahn_letter_chaewon: 'simple PAPER "name:&e<!b><!i><!u><!st><!obf>박채원의 반성문"'
+  ahn_letter_yongeun: 'simple PAPER "name:&e<!b><!i><!u><!st><!obf>조용은의 반성문"'
+
+conditions:
+  # 지혜의 샘 비밀을 이번 경기에서 알아냈는지 (플러그인이 알려 줍니다)
+  knows_secret: "variable %ph.ishsrpg_secret% yes"
+  ahn_on: "objective ahn_quest"
+  ahn_helped: "tag ahn_helped"
+  ahn_has_paper: "item ahn_paper:1"
+  ahn_has_junwoo: "item ahn_letter_junwoo:1"
+  ahn_has_chaewon: "item ahn_letter_chaewon:1"
+  ahn_has_yongeun: "item ahn_letter_yongeun:1"
+  ahn_has_all: "and ahn_has_junwoo,ahn_has_chaewon,ahn_has_yongeun"
+  # 처음 받은 반성문만 진행 단계로 셉니다.
+  ahn_got_junwoo: "tag ahn_got_junwoo"
+  ahn_got_chaewon: "tag ahn_got_chaewon"
+  ahn_got_yongeun: "tag ahn_got_yongeun"
+
+actions:
+  # 의뢰 수락
+  ahn_accept: "folder ahn_progress_0,ahn_start,ahn_accept_msg,ahn_forget_steps conditions:!ahn_on,knows_secret"
+  ahn_start: "objective start ahn_quest"
+  ahn_accept_msg: "notify &a의뢰 수락 · &e“알앤이 연구용 사과가 사라졌어”&f 진행 상황은 /퀘스트에서 볼 수 있습니다. io:chat"
+
+  # 종이 -> 반성문
+  ahn_take_paper: "take ahn_paper:1"
+  ahn_step: "point ahn_progress 1 action:add"
+  ahn_write_junwoo: "folder ahn_take_paper,ahn_get_junwoo,ahn_count_junwoo conditions:ahn_on,ahn_has_paper,!ahn_has_junwoo,has_room"
+  ahn_get_junwoo: "command 아이템지급 %player% junwoo_apology"
+  ahn_count_junwoo: "folder ahn_step,ahn_mark_junwoo conditions:!ahn_got_junwoo"
+  ahn_mark_junwoo: "tag add ahn_got_junwoo"
+  ahn_write_chaewon: "folder ahn_take_paper,ahn_get_chaewon,ahn_count_chaewon conditions:ahn_on,ahn_has_paper,!ahn_has_chaewon,has_room"
+  ahn_get_chaewon: "command 아이템지급 %player% chaewon_apology"
+  ahn_count_chaewon: "folder ahn_step,ahn_mark_chaewon conditions:!ahn_got_chaewon"
+  ahn_mark_chaewon: "tag add ahn_got_chaewon"
+  ahn_write_yongeun: "folder ahn_take_paper,ahn_get_yongeun,ahn_count_yongeun conditions:ahn_on,ahn_has_paper,!ahn_has_yongeun,has_room"
+  ahn_get_yongeun: "command 아이템지급 %player% yongeun_apology"
+  ahn_count_yongeun: "folder ahn_step,ahn_mark_yongeun conditions:!ahn_got_yongeun"
+  ahn_mark_yongeun: "tag add ahn_got_yongeun"
+
+  # 반성문 세 장 -> 안지혜이야
+  ahn_give: "folder ahn_take,ahn_get_piece,ahn_progress_4 conditions:ahn_on,ahn_has_junwoo,ahn_has_chaewon,ahn_has_yongeun,has_room"
+  ahn_take: "take ahn_letter_junwoo:1,ahn_letter_chaewon:1,ahn_letter_yongeun:1"
+  ahn_get_piece: "command 아이템지급 %player% ahn_wisdom"
+
+  # 4단계가 되면 의뢰가 끝나고 실행됩니다.
+  ahn_done: "folder ahn_help,ahn_done_msg"
+  ahn_help: "tag add ahn_helped"
+  ahn_done_msg: "notify &a의뢰 완료 · &e“알앤이 연구용 사과가 사라졌어” io:chat"
+  ahn_progress_0: "point ahn_progress 0 action:set"
+  ahn_progress_4: "point ahn_progress 4 action:set"
+
+  # 새 경기가 시작되면 지난 경기의 진행을 지웁니다. (main.yml 의 new_round)
+  ahn_reset: "folder ahn_stop,ahn_progress_0,ahn_forget,ahn_forget_steps"
+  ahn_stop: "objective delete ahn_quest"
+  ahn_forget: "tag delete ahn_helped"
+  ahn_forget_steps: "tag delete ahn_got_junwoo,ahn_got_chaewon,ahn_got_yongeun"

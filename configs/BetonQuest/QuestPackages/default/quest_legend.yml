@@ -1,0 +1,30 @@
+# ============================================================
+#  전설 아이템 엮기 (지혜의 샘 사서)
+#  적용: 게임에서 /bq reload
+#
+#  대사 파일
+#    conversations/festival_librarian.yml   지혜의 샘 사서
+#
+#  조각 둘을 건네면 플러그인이 재료를 받고 전설을 줍니다. 전설마다 하나뿐이라는 제한과
+#  전체 채팅 알림이 있어서, 조각을 빼고 보상을 주는 일은 여기가 아니라 festival-quests.yml 의 legend_... 을 따릅니다.
+# ============================================================
+
+items:
+  legend_changbong_1: 'simple STICK "name:&a<!b><!i><!u><!st><!obf>이창봉도 봉이다"'
+  legend_changbong_2: 'simple FLINT "name:&a<!b><!i><!u><!st><!obf>이봉창도 창이다"'
+  legend_park_1: 'simple NAUTILUS_SHELL "name:&a<!b><!i><!u><!st><!obf>박영권의 호스"'
+  legend_park_2: 'simple PRISMARINE_SHARD "name:&a<!b><!i><!u><!st><!obf>박영교의 연못"'
+  legend_wisdom_1: 'simple APPLE "name:&a<!b><!i><!u><!st><!obf>안지혜이야"'
+  legend_wisdom_2: 'simple PAPER "name:&a<!b><!i><!u><!st><!obf>박지혜이야"'
+
+conditions:
+  legend_has_changbong: "item legend_changbong_1:1,legend_changbong_2:1"
+  legend_has_park: "item legend_park_1:1,legend_park_2:1"
+  legend_has_wisdom: "item legend_wisdom_1:1,legend_wisdom_2:1"
+  legend_has_any: "or legend_has_changbong,legend_has_park,legend_has_wisdom"
+
+actions:
+  # 조각이 모자라면 무엇이 필요한지 /퀘스트 에 올려 줍니다.
+  legend_make_changbong: "command 축제의뢰 %player% festival_librarian legend_changbong"
+  legend_make_park: "command 축제의뢰 %player% festival_librarian legend_park"
+  legend_make_wisdom: "command 축제의뢰 %player% festival_librarian legend_wisdom"
