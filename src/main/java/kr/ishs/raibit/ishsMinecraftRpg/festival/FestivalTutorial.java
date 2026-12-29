@@ -1,0 +1,156 @@
+package kr.ishs.raibit.ishsMinecraftRpg.festival;
+
+import static kr.ishs.raibit.ishsMinecraftRpg.festival.SchoolQuests.display;
+import static kr.ishs.raibit.ishsMinecraftRpg.festival.SchoolQuests.stationName;
+
+import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent;
+import kr.ishs.raibit.ishsMinecraftRpg.festival.SchoolQuests.Offer;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+
+import org.bukkit.NamespacedKey;
+import org.bukkit.command.*;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.*;
+
+/** Completion and opt-out persist. An unfinished guide resumes from the player's actual inventory. */
+public final class FestivalTutorial implements Listener, CommandExecutor {
+    enum Step { GATHER, EXCHANGE, ATTACK }
+
+    record Hint(Step step, Offer offer) {}
+
+    private final FestivalGame game;
+    private final NamespacedKey finished;
+    private final Map<UUID, Step> shown = new HashMap<>();
+    private final Set<UUID> changed = new HashSet<>();
+    private int round = -1;
+
+    FestivalTutorial(FestivalGame game) {
+        this.game = game;
+        finished = new NamespacedKey(game.plugin, "festival_tutorial_finished");
+    }
+
+    /** Prefer a ready recipe, then an NPC trade with few ingredient types. Never reveal hidden quests. */
+    static Hint next(String team, List<Offer> offers, FestivalSettings settings, Map<String, Integer> stock) {
+        for (String item : stock.keySet())
+            if (team.equals(settings.weapons.get(item)) || settings.legendary.contains(item))
+                return new Hint(Step.ATTACK, null);
+
+        Offer choice = offers.stream()
+                .filter(o -> o.assignedTo(team) && !o.secret() && team.equals(settings.weapons.get(o.result())))
+                .min(Comparator.comparing((Offer o) -> !o.hasIngredients(stock))
+                        .thenComparing(Offer::craft)
+                        .thenComparingInt(o -> o.cost().size()))
+                .orElse(null);
+        return new Hint(choice != null && choice.hasIngredients(stock) ? Step.EXCHANGE : Step.GATHER, choice);
+    }
+
+    @EventHandler
+    public void inventoryChanged(PlayerInventorySlotChangeEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        Step step = shown.get(id);
+        if (step == Step.GATHER || step == Step.EXCHANGE) changed.add(id);
+    }
+
+    @EventHandler
+    public void quit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        shown.remove(id);
+        changed.remove(id);
+    }
+
+    /** Coalesce pickups, crafting and trades into one inventory check per second at most. */
+    public void tick(Player p) {
+        if (!game.playing(p) || p.isDead()) return;
+        UUID id = p.getUniqueId();
+        if (round == game.match.round() && !changed.remove(id) && shown.containsKey(id)) return;
+        if (!p.getPersistentDataContainer().has(finished)) guide(p, false);
+    }
+
+    private void guide(Player p, boolean requested) {
+        if (round != game.match.round()) {
+            round = game.match.round();
+            shown.clear();
+            changed.clear();
+        }
+        UUID id = p.getUniqueId();
+        Hint hint = next(game.match.team(id), game.quests.offers(), game.settings(), SchoolQuests.countIngredients(p));
+        Step last = shown.get(id);
+        if (!requested && last != null && hint.step().compareTo(last) <= 0) return;
+        shown.put(id, hint.step());
+        Offer offer = hint.offer();
+        switch (hint.step()) {
+            case GATHER -> {
+                p.sendMessage(Component.text(
+                        "[1/3 채집] 이동의 별을 우클릭하세요. 백운산 아이콘을 가방으로 옮기고 3초간 제자리에 서 계세요.",
+                        NamedTextColor.AQUA));
+                if (offer != null) {
+                    Component cost = Component.text("모을 재료", NamedTextColor.YELLOW);
+                    for (var entry : offer.cost().entrySet())
+                        cost = cost.append(Component.space()).append(display(entry.getKey()))
+                                .append(Component.text(" " + entry.getValue() + "개"));
+                    p.sendMessage(cost);
+                }
+                p.sendMessage("다른 의뢰와 재료는 /퀘스트에서 확인하세요.");
+            }
+            case EXCHANGE -> {
+                Component line = Component.text("[2/3 교환] ", NamedTextColor.AQUA);
+                if (offer.craft())
+                    line = line.append(Component.text("조합대에 재료를 넣고 "));
+                else
+                    line = line.append(Component.text("/학교로 돌아가 ")).append(stationName(offer.station()))
+                            .append(Component.text(" NPC를 우클릭하고 의뢰 창에서 "));
+                p.sendMessage(line.append(display(offer.result())).append(Component.text(" 아이템을 받으세요.")));
+                SchoolSupply.Check check = game.quests.check(p, offer);
+                if (!check.allowed())
+                    p.sendMessage(Component.text(SchoolQuests.reason(check, offer.limit()), NamedTextColor.YELLOW));
+            }
+            case ATTACK -> p.sendMessage(Component.text(
+                    "[3/3 거점 공격] 적 섬으로 다리를 놓고 특수 아이템을 든 채 적 신호기를 우클릭하세요. 체력 확인은 /축제 상태",
+                    NamedTextColor.AQUA));
+        }
+        if (last == null)
+            p.sendMessage(Component.text("다시 보기 /튜토리얼 · 안내 끄기 /튜토리얼 건너뛰기", NamedTextColor.GRAY));
+    }
+
+    void hit(Player p) {
+        if (p.getPersistentDataContainer().has(finished)) return;
+        stop(p);
+        p.sendMessage(Component.text("적 거점에 피해를 줬습니다! 튜토리얼을 마쳤습니다.", NamedTextColor.GREEN));
+    }
+
+    private void stop(Player p) {
+        p.getPersistentDataContainer().set(finished, PersistentDataType.BOOLEAN, true);
+        shown.remove(p.getUniqueId());
+        changed.remove(p.getUniqueId());
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player p) || !game.auth(p)) {
+            sender.sendMessage("인증한 플레이어만 사용할 수 있습니다.");
+            return true;
+        }
+        if (args.length > 1) return false;
+        switch (args.length == 0 ? "" : args[0]) {
+            case "건너뛰기" -> {
+                stop(p);
+                p.sendMessage("안내를 껐습니다. 다시 켜기 /튜토리얼 다시");
+                return true;
+            }
+            case "다시" -> p.getPersistentDataContainer().remove(finished);
+            case "" -> {}
+            default -> { return false; }
+        }
+        if (p.getPersistentDataContainer().has(finished)) p.sendMessage("튜토리얼이 꺼져 있습니다. 다시 켜기 /튜토리얼 다시");
+        else if (!game.playing(p)) p.sendMessage("경기에 참가하면 채집, 교환, 거점 공격을 안내합니다.");
+        else guide(p, true);
+        return true;
+    }
+}

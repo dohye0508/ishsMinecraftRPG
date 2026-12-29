@@ -54,6 +54,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
     /** Per-round limits of school quests: special resources, cooldowns and gates. */
     public final SchoolSupply supply;
     public final FestivalSiege siege;
+    public final FestivalTutorial tutorial;
     private FestivalSettings settings;
     private World wild;
     private Location wildSpawn;
@@ -105,6 +106,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
         match.rememberMaxHealth(settings.health);
         match.rememberStart(System.currentTimeMillis());
         siege = new FestivalSiege(this);
+        tutorial = new FestivalTutorial(this);
     }
 
     public void reload() {

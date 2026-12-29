@@ -49,6 +49,10 @@ commands:
     usage: /축제 [상태|설치|철거|바다|시작|시간 <분>|종료|초기화|속도]
   축제의뢰:
     description: 학교 NPC 대화가 참가자의 의뢰 창을 엽니다.
+  튜토리얼:
+    description: 채집, 교환, 거점 공격 순서를 안내합니다.
+    usage: /튜토리얼 [건너뛰기|다시]
+    aliases: [tutorial]
   아이템지급:
     description: 커스텀 RPG 아이템을 플레이어에게 지급합니다 (관리자 전용, BetonQuest 보상용으로도 사용 가능)
     usage: /아이템지급 [플레이어] [아이템ID]
