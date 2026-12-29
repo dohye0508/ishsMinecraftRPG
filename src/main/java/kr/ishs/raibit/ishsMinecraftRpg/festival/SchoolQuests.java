@@ -763,8 +763,9 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         render(p, inv, menu);
         p.openInventory(inv);
         open.put(p.getUniqueId(), menu);
-        // The window hides the details until an icon is pointed at, so say them in chat too.
-        choices.forEach(o -> p.sendMessage(summary(o, station)));
+        // Multi-row shops show only the selected recipe in chat.
+        if (choices.size() <= 9) choices.forEach(o -> p.sendMessage(summary(o, station)));
+        else p.sendMessage(Component.text("아이템에 커서를 올리면 재료가 보입니다. 재료를 모두 갖고 누르면 바로 교환합니다.", NamedTextColor.GRAY));
         if (!game.playing(p)) p.sendMessage(Component.text(notPlaying(), NamedTextColor.YELLOW));
     }
 
@@ -1034,6 +1035,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             p.closeInventory();
             return;
         }
+        if (menu.offers.size() > 9) p.sendMessage(summary(offer, menu.station));
         if (!game.playing(p)) {
             p.sendMessage(Component.text(notPlaying(), NamedTextColor.YELLOW));
             render(p, e.getView().getTopInventory(), menu);
