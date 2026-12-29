@@ -177,3 +177,4 @@ world:
     DO_DAYLIGHT_CYCLE: true
     DO_WEATHER_CYCLE: false
   clear-weather: true          # 오버월드의 비/천둥을 맑게 고정
+  school-time: 6000            # 학교 섬의 시각을 고정 (6000 = 한낮, 0~23999). -1 이면 고정하지 않음. 백운산은 낮과 밤이 그대로 바뀜

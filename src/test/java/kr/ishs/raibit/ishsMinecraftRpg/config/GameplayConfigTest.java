@@ -196,5 +196,6 @@ class GameplayConfigTest {
         assertTrue(GameplayConfig.pvpRequireClub);
         assertTrue(GameplayConfig.pvpBlockSameClub);
         assertTrue(GameplayConfig.clearWeather);
+        assertEquals(6000, GameplayConfig.schoolTime);
     }
 }

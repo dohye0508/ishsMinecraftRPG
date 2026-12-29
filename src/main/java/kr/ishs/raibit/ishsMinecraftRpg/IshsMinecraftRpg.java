@@ -287,7 +287,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         }
     }
 
-    /** 월드 설정 적용: 게임 규칙과 날씨는 gameplay.yml 의 world, 월드 스폰은 config.yml 의 spawn.first */
+    /** 월드 설정 적용: 게임 규칙과 날씨, 학교 섬 시각은 gameplay.yml 의 world, 월드 스폰은 config.yml 의 spawn.first */
     public void applyWorldSettings(World world) {
         if (world == null) return;
 
@@ -298,6 +298,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         // 주의: 맵 위치(좌표)가 나중에 바뀔 수 있으니 config.yml 의 border, spawn, auth 좌표를 다시 확인할 것
         try {
             if (FestivalGame.isMain(world)) {
+                GameplayConfig.applySchoolTime(world, getLogger());
                 world.setSpawnLocation(MapConfig.firstSpawnLocation(world));
             }
         } catch (Throwable ignored) {}
