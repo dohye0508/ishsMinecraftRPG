@@ -2,6 +2,8 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import kr.ishs.raibit.ishsMinecraftRpg.TestSupport;
+
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -318,11 +320,28 @@ class FestivalMatchTest {
         assertEquals(
                 2,
                 settings.weapons.values().stream().filter("PLUTONIUM"::equals).count());
-        assertEquals(12, settings.siege.size());
+        assertEquals(15, settings.siege.size(), "특수 아이템 12개와 전설 아이템 3개");
+        assertEquals(new SiegeAbility(SiegeAbility.Type.REVEAL, 600, 10000, 180, 8, 0, 0, 0, 0, List.of()),
+                settings.siege.get("legend_changbong"));
+        assertEquals(new SiegeAbility(SiegeAbility.Type.RALLY, 600, 10, 300, 8, 0, 0, 0, 0, List.of()),
+                settings.siege.get("legend_park"));
+        assertEquals(new SiegeAbility(SiegeAbility.Type.PULL, 600, 10, 0, 8, 0, 0, 0, 0, List.of()),
+                settings.siege.get("legend_wisdom"));
+        for (String legend : settings.legendary)
+            assertTrue(TestSupport.plugin("items.yml").getStringList("items." + legend + ".lore").toString().contains("거점 피해 " + settings.siege.get(legend).damage()), legend + " 설명의 숫자가 실제 피해와 같다");
         assertEquals(SiegeAbility.Type.CORRODE, settings.siege.get("tnt_rust").type());
         assertTrue(settings.repairAmount > 0);
         assertFalse(settings.repairCost.isEmpty());
         assertTrue(settings.hitCooldownSeconds > 0);
+    }
+
+    @Test
+    void legendaryItemsWithoutASiegeEntryStillDestroyTheBase() {
+        var config = YamlConfiguration.loadConfiguration(Path.of("configs", "ishsMinecraftRpg", "festival.yml").toFile());
+        config.set("siege.legend_park", null);
+        var settings = new FestivalSettings(config);
+        assertEquals(SiegeAbility.Type.DAMAGE, settings.siege.get("legend_park").type());
+        assertTrue(settings.siege.get("legend_park").damage() >= settings.health);
     }
 
     @Test

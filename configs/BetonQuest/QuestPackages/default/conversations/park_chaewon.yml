@@ -1,25 +1,37 @@
 conversations:
   park_chaewon:
     quester: "박채원"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # 의뢰 "알앤이 연구용 사과가 사라졌어" 의 대사. 조건과 보상은 quest_ahn.yml 에 있습니다.
+    # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
+    first: wrote,no_room,caught,need_paper,start
     NPC_options:
-      trade:
-        text: "&f[박채원]&f 이번엔 진짜 안 먹었는데... 종이 줘."
-        conditions: met_park_chaewon
-        pointers: festival_open
       start:
+        text: "&f[박채원]&f 쉿. 지금 노트북으로 중요한 거 하는 중이야."
+        pointers: end_ok
+      need_paper:
         text: "&f[박채원]&f 쉿. 한 입만 먹었어. 한 입만. 종이 있으면 반성문은 써 줄게."
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        conditions: ahn_on
+        pointers: end_ok
+      caught:
+        text: "&f[박채원]&f 종이 가져왔네. 한 입 먹은 만큼만 반성할게."
+        conditions: ahn_on,ahn_has_paper
+        pointers: give_paper,end_ok
+      no_room:
+        text: "&f[박채원]&f 반성문을 넣을 자리가 없잖아. 가방 한 칸만 비우고 와."
+        conditions: ahn_on,ahn_has_paper,!has_room
+        pointers: end_ok
+      done:
+        text: "&f[박채원]&f (타닥타닥... 아, 손으로 써야 하지) 자, 여기. 한 입치 반성문이야."
+        pointers: end_ok
+      wrote:
+        text: "&f[박채원]&f 반성문 줬잖아. 이제 진짜 안 먹어."
+        conditions: ahn_on,ahn_has_chaewon
+        pointers: end_ok
     player_options:
-      festival_open:
-        text: "[의뢰 보기]"
-        actions: festival_park_chaewon
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_park_chaewon,festival_park_chaewon
+      give_paper:
+        text: "[종이를 건넨다]"
+        conditions: ahn_has_paper,!ahn_has_chaewon,has_room
+        actions: ahn_write_chaewon
+        pointers: done
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

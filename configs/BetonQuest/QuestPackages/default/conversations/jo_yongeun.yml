@@ -1,25 +1,37 @@
 conversations:
   jo_yongeun:
     quester: "조용은"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # 의뢰 "알앤이 연구용 사과가 사라졌어" 의 대사. 조건과 보상은 quest_ahn.yml 에 있습니다.
+    # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
+    first: wrote,no_room,caught,need_paper,start
     NPC_options:
-      trade:
-        text: "&f[조용은]&f 반성문이 더 필요해? 종이만 줘."
-        conditions: met_jo_yongeun
-        pointers: festival_open
       start:
-        text: "&f[조용은]&f 운동하고 나니까 사과가 보이길래... 반성하고 있어. 종이 줘, 반성문 쓸게."
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        text: "&f[조용은]&f 운동하고 나면 꼭 배가 고프단 말이지."
+        pointers: end_ok
+      need_paper:
+        text: "&f[조용은]&f 운동하고 나니까 사과가 보이길래... 반성하고 있어. 종이가 있으면 반성문 쓸게."
+        conditions: ahn_on
+        pointers: end_ok
+      caught:
+        text: "&f[조용은]&f 종이구나. 마침 잘 됐다. 반성문 쓸게."
+        conditions: ahn_on,ahn_has_paper
+        pointers: give_paper,end_ok
+      no_room:
+        text: "&f[조용은]&f 반성문을 넣을 자리가 없잖아. 가방 한 칸만 비우고 와."
+        conditions: ahn_on,ahn_has_paper,!has_room
+        pointers: end_ok
+      done:
+        text: "&f[조용은]&f 팔굽혀펴기 백 개로 반성하면 안 될까? ...알았어. 여기 반성문."
+        pointers: end_ok
+      wrote:
+        text: "&f[조용은]&f 반성문은 아까 줬어. 나는 반성하는 마음으로 한 세트 더 할게."
+        conditions: ahn_on,ahn_has_yongeun
+        pointers: end_ok
     player_options:
-      festival_open:
-        text: "[의뢰 보기]"
-        actions: festival_jo_yongeun
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_jo_yongeun,festival_jo_yongeun
+      give_paper:
+        text: "[종이를 건넨다]"
+        conditions: ahn_has_paper,!ahn_has_yongeun,has_room
+        actions: ahn_write_yongeun
+        pointers: done
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

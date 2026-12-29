@@ -1,25 +1,37 @@
 conversations:
   park_jihye:
     quester: "박지혜 선생님"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # 의뢰 "이 삼각김밥은 누구시죠?" 의 대사. 조건과 보상은 quest_photo.yml 에 있습니다.
+    # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
+    first: no_room,has_photo,waiting,after,start
     NPC_options:
-      trade:
-        text: "&6[박지혜 선생님]&f 설마... 그 사진을 가져온 건 아니죠?"
-        conditions: met_park_jihye
-        pointers: festival_open
       start:
         text: "&6[박지혜 선생님]&f 역사는 기록이에요. 그런데 가끔은 남기지 말아야 할 사진도 있죠."
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        pointers: end_ok
+      waiting:
+        text: "&6[박지혜 선생님]&f 요즘 누가 제 옛날 사진을 판다는 소문이 있던데... 설마 아니겠죠?"
+        conditions: photo_on
+        pointers: end_ok
+      has_photo:
+        text: "&6[박지혜 선생님]&f 잠깐, 손에 든 그거... 설마 그 사진이에요?!"
+        conditions: photo_on,photo_has_photo
+        pointers: give_photo,end_ok
+      no_room:
+        text: "&6[박지혜 선생님]&f 그, 그 사진! 이리 줘요! ...아니, 가방부터 한 칸 비우고 와요. 바꿔 줄 게 있으니까."
+        conditions: photo_on,photo_has_photo,!has_room
+        pointers: end_ok
+      thanks:
+        text: "&6[박지혜 선생님]&f 이, 이 삼각김밥은 제가 아니에요! ...이걸 줄 테니까 못 본 걸로 해요. 역사에 남기면 안 돼요!"
+        pointers: end_ok
+      after:
+        text: "&6[박지혜 선생님]&f 그 사진 이야기는 우리끼리만 아는 거예요. 알겠죠?"
+        conditions: photo_helped
+        pointers: end_ok
     player_options:
-      festival_open:
-        text: "[의뢰 보기]"
-        actions: festival_park_jihye
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_park_jihye,festival_park_jihye
+      give_photo:
+        text: "[금단의 사진을 건넨다]"
+        conditions: photo_has_photo,has_room
+        actions: photo_give
+        pointers: thanks
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

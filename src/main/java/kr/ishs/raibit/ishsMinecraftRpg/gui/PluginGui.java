@@ -17,6 +17,7 @@ public final class PluginGui implements InventoryHolder {
         CLUB,
         FESTIVAL_QUEST,
         TRAVEL,
+        SIDEBAR,
         ACHIEVEMENTS
     }
 

@@ -2,6 +2,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
 import kr.ishs.raibit.ishsMinecraftRpg.gui.MenuPick;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
+import kr.ishs.raibit.ishsMinecraftRpg.gui.SidebarMenu;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -31,7 +32,7 @@ import java.util.Map;
 
 /**
  * The nether star in the last hotbar slot of everyone who plays the round. Right-clicking it opens
- * the travel menu. {@link StarGuard} keeps it in place.
+ * the travel menu, which also has the sidebar's buttons ({@link SidebarMenu}). {@link StarGuard} keeps it in place.
  */
 public final class TravelStar implements Listener {
     private static final NamespacedKey KEY = new NamespacedKey("ishsminecraftrpg", "travel_star");
@@ -97,7 +98,8 @@ public final class TravelStar implements Listener {
 
     private void open(Player p) {
         if (!game.playing(p)) return;
-        Inventory menu = PluginGui.create(PluginGui.Type.TRAVEL, 9, "갈 곳을 내 보관함으로 옮기세요");
+        Inventory menu = PluginGui.create(PluginGui.Type.TRAVEL, 18, "갈 곳을 내 보관함으로 옮기세요");
+        SidebarMenu.addButtons(menu, p, 12);
         MENU.forEach((slot, trip) -> menu.setItem(slot, MenuPick.tag(switch (trip) {
             case WILD -> icon(Material.IRON_PICKAXE, "백운산", NamedTextColor.GREEN, "자원 채집, 몬스터 사냥");
             case BASE -> game.destination(p, trip) == null

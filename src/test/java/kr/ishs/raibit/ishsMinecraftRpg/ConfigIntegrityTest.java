@@ -4,7 +4,6 @@ import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcConfig;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -25,6 +24,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -84,6 +84,14 @@ class ConfigIntegrityTest {
         put("npc.added", "key", "name");
         put("scoreboard.lines", "level", "player", "exp", "exp-required", "str", "dex", "int", "hp", "wis",
                 "club", "exp-percent", "exp-bar");
+        put("scoreboard.section-open", "title");
+        put("scoreboard.section-closed", "title");
+        put("scoreboard.quest-name", "name", "wait");
+        put("scoreboard.quest-wait", "time");
+        put("scoreboard.quest-gather", "items");
+        put("scoreboard.quest-visit", "npc");
+        put("scoreboard.quest-visit-many", "npc", "count");
+        put("scoreboard.quest-more", "count");
         put("ranking-board.installed", "x", "y", "z");
         put("club-score.list-line", "club", "score");
         put("map-border.status", "state");
@@ -234,7 +242,8 @@ class ConfigIntegrityTest {
     @Test
     void scoreboardFitsOnScreenAndHasNoRankingLines() {
         List<String> lines = TestSupport.plugin("messages.yml").getStringList("scoreboard.lines");
-        assertTrue(lines.size() <= 15, "사이드바는 최대 15줄까지만 보입니다 (현재 " + lines.size() + "줄)");
+        // 칸 제목 둘, 빈 줄 하나, 퀘스트 하나(두 줄)와 "외 N개"까지는 늘 들어가야 한다
+        assertTrue(lines.size() <= 9, "사이드바는 최대 15줄이라 사용자 정보는 9줄까지 쓸 수 있습니다 (현재 " + lines.size() + "줄)");
         assertTrue(lines.stream().noneMatch(l -> l.contains("club-ranking")),
                 "동아리 랭킹은 사이드바가 아니라 ranking.yml 의 랭킹판에서 보여 줍니다");
     }
@@ -301,6 +310,7 @@ class ConfigIntegrityTest {
                     assertEquals("RIGHT_CLICK", trigger, id + ": consume 은 RIGHT_CLICK 전용");
                 }
                 Object actions = effect.get("actions");
+                if (actions == null && effect.get("message") != null) continue; // 안내 문구만 있는 효과
                 assertTrue(actions instanceof List && !((List<?>) actions).isEmpty(), id + " 에 actions 가 없습니다");
                 for (Object o : (List<?>) actions) {
                     Map<?, ?> action = (Map<?, ?>) o;
@@ -318,70 +328,57 @@ class ConfigIntegrityTest {
         }
     }
 
-    /** 설정 파일로 옮기기 전 CustomItemListener 에 있던 값과 같은지 (개발용, ./gradlew parityTest) */
+    /** 일반 아이템 표(2026-12-28)의 발동 방식과 기능 */
     @Test
-    @Tag("parity")
-    void itemEffectsKeepPreviousBehavior() {
+    void generalItemsMatchThePlan() {
         ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
-        assertEffect(items, "demerit_card", "HIT", 6, false, "POTION", "potion", "WEAKNESS", 5, 2);
-        assertEffect(items, "jasmine_flower", "RIGHT_CLICK", 0, true, "HEAL", "amount", 6, 0, 0);
-        assertEffect(items, "changbong_spear", "HIT", 0, false, "KNOCKBACK", "strength", 1.8, 0.3, 0);
-        assertEffect(items, "changbong_rod", "HIT", 0, false, "LAUNCH", "height", 1.1, 0, 0);
+        assertEffects(items, "unknown_reagent", "HIT", "TARGET POISON 1 4", "TARGET BLINDNESS 1 4");
+        assertEffects(items, "demerit_card", "HIT", "TARGET WEAKNESS 2 5");
+        assertEffects(items, "festival_heart", "HIT", "TARGET WEAKNESS 1 8");
+        assertEffects(items, "jasmine_tea", "RIGHT_CLICK", "SELF REGENERATION 2 8");
+        assertEffects(items, "schema", "RIGHT_CLICK", "SELF STRENGTH 1 30", "SELF SPEED 1 30");
+        assertEffects(items, "vending_drink", "RIGHT_CLICK", "SELF REGENERATION 1 5", "SELF SPEED 1 15");
+        assertEffects(items, "ai_glasses", "RIGHT_CLICK", "SELF STRENGTH 2 60");
 
-        List<Map<?, ?>> schema = items.getConfigurationSection("schema").getMapList("effects");
-        assertEquals(1, schema.size());
-        List<?> schemaActions = (List<?>) schema.get(0).get("actions");
-        assertEquals(2, schemaActions.size(), "스키마는 힘과 신속 두 가지를 부여한다");
-        assertEquals(Set.of("STRENGTH", "SPEED"), schemaActions.stream()
-                .map(a -> String.valueOf(((Map<?, ?>) a).get("potion"))).collect(Collectors.toSet()));
-        for (Object a : schemaActions) {
-            assertEquals(90.0, ((Number) ((Map<?, ?>) a).get("seconds")).doubleValue());
-            assertEquals(2, ((Number) ((Map<?, ?>) a).get("level")).intValue());
-        }
+        java.util.Map.of("wanil_staff", "WOODEN_SWORD", "dumbbell", "STONE_AXE", "hard_rock", "WOODEN_AXE",
+                "polished_rock", "STONE_AXE").forEach((id, weapon) -> {
+            assertEquals(weapon, items.getString(id + ".material"), id);
+            assertTrue(items.getBoolean(id + ".unbreakable"), id);
+        });
+        Map<?, ?> flower = items.getMapList("jasmine_flower.effects").get(0);
+        assertFalse(flower.containsKey("actions") || Boolean.TRUE.equals(flower.get("consume")), "자스민 꽃은 재료라 안내만 한다");
+        for (String removed : List.of("changbong_spear", "changbong_rod")) assertFalse(items.contains(removed), removed);
     }
 
-    /** 효과 하나(첫 번째 action)가 기대한 값인지 확인한다. v1, v2 는 종류에 따라 다른 값(시간/단계, 세기/위로 뜨는 정도 등) */
-    private static void assertEffect(ConfigurationSection items, String id, String trigger, double cooldown, boolean consume,
-                                     String type, String key, Object expected, double v1, double v2) {
-        List<Map<?, ?>> effects = items.getConfigurationSection(id).getMapList("effects");
-        assertEquals(1, effects.size(), id + " 효과 개수");
+    /** 효과가 하나이고 포션이 "대상 포션 단계 초" 목록과 같은지. 우클릭은 소모품, 적중은 대기시간이 있어야 한다 */
+    private static void assertEffects(ConfigurationSection items, String id, String trigger, String... potions) {
+        List<Map<?, ?>> effects = items.getMapList(id + ".effects");
+        assertEquals(1, effects.size(), id);
         Map<?, ?> effect = effects.get(0);
         assertEquals(trigger, effect.get("trigger"), id);
-        assertEquals(cooldown, effect.get("cooldown") == null ? 0.0 : ((Number) effect.get("cooldown")).doubleValue(), id + " cooldown");
-        assertEquals(consume, Boolean.TRUE.equals(effect.get("consume")), id + " consume");
-
-        Map<?, ?> action = (Map<?, ?>) ((List<?>) effect.get("actions")).get(0);
-        assertEquals(type, action.get("type"), id);
-        Object actual = action.get(key);
-        if (expected instanceof Number) {
-            assertEquals(((Number) expected).doubleValue(), ((Number) actual).doubleValue(), 1e-9, id + " " + key);
-        } else {
-            assertEquals(expected, actual, id + " " + key);
-        }
-        if (type.equals("POTION")) {
-            assertEquals(v1, ((Number) action.get("seconds")).doubleValue(), id + " seconds");
-            assertEquals(v2, ((Number) action.get("level")).doubleValue(), id + " level");
-        } else if (type.equals("KNOCKBACK")) {
-            assertEquals(v1, ((Number) action.get("lift")).doubleValue(), 1e-9, id + " lift");
-        }
+        if (trigger.equals("HIT")) assertTrue(((Number) effect.get("cooldown")).intValue() > 0, id + " cooldown");
+        else assertEquals(true, effect.get("consume"), id + " consume");
+        assertEquals(List.of(potions), ((List<?>) effect.get("actions")).stream().map(a -> (Map<?, ?>) a)
+                .map(a -> (a.get("target") == null ? "SELF" : a.get("target")) + " " + a.get("potion") + " " + a.get("level") + " " + a.get("seconds"))
+                .toList(), id);
     }
 
     // ===== BetonQuest 패키지 =====
 
     @Test
     void questNamesInConfigMatchBetonQuestObjectives() {
-        Set<String> objectives = TestSupport.yaml(TestSupport.betonQuest("main.yml").toPath())
+        Set<String> objectives = TestSupport.betonQuestPackage()
                 .getConfigurationSection("objectives").getKeys(false);
         ConfigurationSection quests = TestSupport.plugin("config.yml").getConfigurationSection("quests");
 
         for (String id : quests.getKeys(false)) {
-            assertTrue(objectives.contains(id), "config.yml 의 quests 키 '" + id + "' 가 main.yml 의 objectives 에 없습니다");
+            assertTrue(objectives.contains(id), "config.yml 의 quests 키 '" + id + "' 가 BetonQuest 의 objectives 에 없습니다");
         }
     }
 
     @Test
     void betonQuestPackageIsConsistent() {
-        YamlConfiguration main = TestSupport.yaml(TestSupport.betonQuest("main.yml").toPath());
+        YamlConfiguration main = TestSupport.betonQuestPackage();
         Set<String> events = main.getConfigurationSection("actions").getKeys(false);
         ConfigurationSection objectives = main.getConfigurationSection("objectives");
         ConfigurationSection eventDefs = main.getConfigurationSection("actions");
@@ -408,9 +405,58 @@ class ConfigIntegrityTest {
         for (String id : events) {
             String instruction = eventDefs.getString(id, "");
             if (!instruction.startsWith("folder ")) continue;
-            for (String ref : instruction.substring("folder ".length()).trim().split(",")) {
-                assertTrue(events.contains(ref.trim()), "event " + id + " 가 묶는 '" + ref + "' 가 events 에 없습니다");
+            for (String ref : instruction.split("\\s+")[1].split(",")) {
+                assertTrue(events.contains(ref), "event " + id + " 가 묶는 '" + ref + "' 가 events 에 없습니다");
             }
+        }
+
+        // conditions: 로 붙인 조건
+        Set<String> conditions = main.getConfigurationSection("conditions").getKeys(false);
+        Pattern conditionsRef = Pattern.compile("conditions:(\\S+)");
+        for (String id : events) {
+            Matcher m = conditionsRef.matcher(eventDefs.getString(id, ""));
+            while (m.find()) for (String ref : m.group(1).split(","))
+                assertTrue(conditions.contains(ref.replaceFirst("^!", "")), "action " + id + " 의 조건 '" + ref + "' 가 conditions 에 없습니다");
+        }
+    }
+
+    /** 대화가 가리키는 대사, 선택지, 조건, 액션이 모두 있는지. 하나라도 틀리면 게임에서 그 대화가 열리지 않는다 */
+    @Test
+    void conversationsOnlyPointToThingsThatExist() {
+        YamlConfiguration main = TestSupport.betonQuestPackage();
+        Set<String> actions = main.getConfigurationSection("actions").getKeys(false);
+        Set<String> conditions = main.getConfigurationSection("conditions").getKeys(false);
+        List<String> wrong = new ArrayList<>();
+        for (java.io.File file : TestSupport.betonQuest("conversations").listFiles((d, n) -> n.endsWith(".yml"))) {
+            ConfigurationSection all = TestSupport.yaml(file.toPath()).getConfigurationSection("conversations");
+            for (String name : all.getKeys(false)) {
+                ConfigurationSection conv = all.getConfigurationSection(name);
+                Set<String> lines = conv.getConfigurationSection("NPC_options").getKeys(false);
+                Set<String> buttons = conv.getConfigurationSection("player_options").getKeys(false);
+                missing(wrong, name + " first", conv.getString("first"), lines);
+                Set<String> used = new HashSet<>();
+                for (String side : List.of("NPC_options", "player_options")) {
+                    for (String id : conv.getConfigurationSection(side).getKeys(false)) {
+                        String at = side + "." + id;
+                        boolean npc = side.equals("NPC_options");
+                        String pointers = conv.getString(at + ".pointers");
+                        missing(wrong, name + " " + id + " pointers", pointers, npc ? buttons : lines);
+                        missing(wrong, name + " " + id + " conditions", conv.getString(at + ".conditions"), conditions);
+                        missing(wrong, name + " " + id + " actions", conv.getString(at + ".actions"), actions);
+                        if (npc && pointers != null) used.addAll(List.of(pointers.split(",")));
+                    }
+                }
+                for (String button : buttons)
+                    if (!used.contains(button)) wrong.add(name + " 의 " + button + " 선택지가 어느 대사에도 나오지 않습니다");
+            }
+        }
+        assertTrue(wrong.isEmpty(), String.join("\n", wrong));
+    }
+
+    private static void missing(List<String> wrong, String where, String refs, Set<String> known) {
+        if (refs == null) return;
+        for (String ref : refs.split(",")) {
+            if (!known.contains(ref.trim().replaceFirst("^!", ""))) wrong.add(where + " 의 '" + ref + "' 가 없습니다");
         }
     }
 
@@ -484,9 +530,7 @@ class ConfigIntegrityTest {
                     items.getString(id + ".name", "") + "\n" + String.join("\n", items.getStringList(id + ".lore")));
         }
         for (java.io.File f : TestSupport.betonQuest("conversations").listFiles((d, n) -> n.endsWith(".yml"))) {
-            if (!ownConversations.contains(f.getName())) {
-                publicText.put(f.getName(), Files.readString(f.toPath(), StandardCharsets.UTF_8));
-            }
+            if (!ownConversations.contains(f.getName())) publicText.put(f.getName(), saidWithoutTheSecret(f.toPath()));
         }
 
         List<String> leaks = new ArrayList<>();
@@ -496,6 +540,39 @@ class ConfigIntegrityTest {
             }
         });
         assertTrue(leaks.isEmpty(), "비밀 의뢰(secret: true)의 아이템이나 NPC 이름이 누구나 보는 곳에 적혀 있습니다: " + leaks);
+    }
+
+    /** 지혜의 샘 비밀을 모르면 참이 될 수 없는 조건. 비밀 의뢰는 knows_secret 이 있어야만 받을 수 있다. */
+    private static final Set<String> SECRET_GATES =
+            Set.of("knows_secret", "ahn_on", "ahn_helped", "photo_on", "photo_helped", "legend_has_wisdom");
+
+    @Test
+    void secretQuestsCanOnlyBeAcceptedWithTheSecret() {
+        ConfigurationSection actions = TestSupport.betonQuestPackage().getConfigurationSection("actions");
+        for (String accept : List.of("ahn_accept", "photo_accept"))
+            assertTrue(actions.getString(accept).contains(",knows_secret"), accept);
+    }
+
+    /** 비밀을 모르는 사람이 이 대화에서 볼 수 있는 대사와 선택지 */
+    private static String saidWithoutTheSecret(Path file) {
+        ConfigurationSection all = TestSupport.yaml(file).getConfigurationSection("conversations");
+        StringBuilder said = new StringBuilder();
+        for (String key : all.getKeys(false)) {
+            ConfigurationSection conv = all.getConfigurationSection(key);
+            java.util.Deque<String> todo = new java.util.ArrayDeque<>();
+            for (String line : conv.getString("first", "").split(",")) todo.add("NPC_options." + line.trim());
+            Set<String> seen = new HashSet<>();
+            while (!todo.isEmpty()) {
+                String at = todo.pop();
+                List<String> needs = List.of(conv.getString(at + ".conditions", "").split(","));
+                if (!conv.contains(at) || !java.util.Collections.disjoint(needs, SECRET_GATES) || !seen.add(at)) continue;
+                said.append(conv.getString(at + ".text", "")).append('\n');
+                String next = at.startsWith("NPC_options.") ? "player_options." : "NPC_options.";
+                for (String to : conv.getString(at + ".pointers", "").split(",")) todo.add(next + to.trim());
+            }
+            assertFalse(seen.isEmpty(), file + " 에서 아무 말도 하지 않습니다");
+        }
+        return said.toString();
     }
 
     private static String plain(String text) {

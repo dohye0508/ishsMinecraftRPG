@@ -145,6 +145,12 @@ npcs:
     look-at-player: true
     conversation: baek_jihun
 
+  hyeonjun:
+    name: "&f현준쌤"
+    location: {x: 307.5, y: -29, z: 108.5, yaw: 0}  # 본관 2층 암석박편실 (돌 가는 곳)
+    look-at-player: true
+    conversation: hyeonjun
+
   jeong_doyun:
     name: "&5QUASAR 부짱 정도윤"
     location: {x: 281.5, y: -29, z: 107.5, yaw: 0}  # 본관 2층 지구과학실험실Ⅰ
