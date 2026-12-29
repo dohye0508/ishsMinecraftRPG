@@ -46,6 +46,10 @@ public class RpgUpdateTask implements Runnable {
         if (pd == null) return;
 
         Scoreboard board = Bukkit.getScoreboardManager().getNewScoreboard();
+        if (plugin.festival().broadcast.active(p)) {
+            p.setScoreboard(board);
+            return;
+        }
         Objective obj = board.registerNewObjective("is-rpg", "dummy", Messages.get("scoreboard.title"));
         obj.setDisplaySlot(DisplaySlot.SIDEBAR);
 

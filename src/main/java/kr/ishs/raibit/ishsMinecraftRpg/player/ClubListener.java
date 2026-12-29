@@ -3,6 +3,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.player;
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalBroadcast;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.MenuPick;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
 import org.bukkit.Bukkit;
@@ -93,6 +94,8 @@ public class ClubListener implements Listener {
         if (!PluginGui.is(event, PluginGui.Type.CLUB)) return;
 
         Player player = (Player) event.getPlayer();
+        // 전용 계정은 동아리를 고르지 않고 창을 닫아 /중계 명령을 입력할 수 있다.
+        if (player.hasPermission(FestivalBroadcast.PERMISSION)) return;
         PlayerData data = PlayerManager.getInstance().getPlayerData(player.getUniqueId());
         if (data != null && !data.hasClub() && kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalMatch.TEAMS.stream().anyMatch(IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).festival().match::joinable)) {
             // 직업 선택을 강제하기 위해, 1틱 후에 다시 GUI를 열어줌

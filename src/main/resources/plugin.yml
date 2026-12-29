@@ -44,6 +44,10 @@ commands:
     aliases: [l, 학교]
   거점:
     description: 자기 동아리의 살아 있는 거점으로 귀환합니다.
+  중계:
+    description: 축제 참가자의 시점으로 경기를 중계합니다.
+    usage: /중계 자동 | /중계 고정 <닉네임> | /중계 종료
+    permission: ishsrpg.festival.broadcast
   축제:
     description: 곰솔제 경기 상태 및 운영
     usage: /축제 [상태|설치|철거|바다|시작|시간 <분>|종료|초기화|속도]
@@ -81,6 +85,9 @@ commands:
     aliases: [rpgreload]
 
 permissions:
+  ishsrpg.festival.broadcast:
+    description: 무소속 운영 계정으로 곰솔제 경기를 중계합니다.
+    default: op
   ishsrpg.festival.admin:
     description: 곰솔제 경기 시작 및 건축용 리허설 설치
     default: op

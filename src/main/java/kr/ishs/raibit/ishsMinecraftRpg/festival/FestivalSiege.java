@@ -295,6 +295,7 @@ public final class FestivalSiege implements Listener {
         int before = match.hp(target);
         int ownBefore = match.hp(own);
         if (!match.attack(attacker, target, damage, heal, max())) return false;
+        game.broadcast.strike(attacker, target);
         int dealt = before - match.hp(target);
         int healed = match.hp(own) - ownBefore;
         refresh();

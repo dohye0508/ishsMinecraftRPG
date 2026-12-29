@@ -98,11 +98,25 @@ public final class FestivalRules implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void pvp(EntityDamageByEntityEvent e) {
         if (!(e.getEntity() instanceof Player victim) || !field(victim.getWorld())) return;
-        PlayerAttack source = attackSource(e.getDamager());
-        if (source == null) source = attackSource(e.getDamageSource().getCausingEntity());
+        PlayerAttack source = attackSource(e);
         if (source == null || !source.against(victim)) return;
         if (blocked(source, victim)) e.setCancelled(true);
         else if (e.getFinalDamage() > 0) game.combat(source.id, victim);
+    }
+
+    private PlayerAttack attackSource(EntityDamageByEntityEvent hit) {
+        PlayerAttack source = attackSource(hit.getDamager());
+        return source != null ? source : attackSource(hit.getDamageSource().getCausingEntity());
+    }
+
+    // 일반 PvP 제한을 통과한 뒤, 같은 HIGH 순서의 StatListener가 피해를 자체 HP로 처리하며 취소하기 전에 본다.
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void broadcastPvp(EntityDamageByEntityEvent e) {
+        if (!game.broadcast.running() || !(e.getEntity() instanceof Player victim)
+                || !field(victim.getWorld()) || e.getFinalDamage() <= 0) return;
+        PlayerAttack source = attackSource(e);
+        if (source != null && source.against(victim) && !blocked(source, victim))
+            game.broadcast.fight(source.id, victim.getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
@@ -217,6 +231,7 @@ public final class FestivalRules implements Listener {
 
     @EventHandler
     public void quit(PlayerQuitEvent e) {
+        game.broadcast.unavailable(e.getPlayer());
         game.cancelRecall(e.getPlayer());
     }
 
@@ -523,6 +538,7 @@ public final class FestivalRules implements Listener {
         Player p = e.getEntity();
         game.cancelRecall(p);
         if (!game.match.playing(p.getUniqueId())) return;
+        game.broadcast.unavailable(p);
         String team = game.match.team(p.getUniqueId());
         boolean eliminated = game.match.death(p.getUniqueId());
         e.setKeepInventory(true);
