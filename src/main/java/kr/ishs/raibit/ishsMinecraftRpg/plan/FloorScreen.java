@@ -48,7 +48,7 @@ final class FloorScreen {
     private static final class Shown {
         // 먼저 띄운 보스바가 위 줄이다. 지도를 먼저, 화살표를 다음에 띄워야 화살표가 지도 위에 그려진다
         final BossBar map = bar(), mark = bar();
-        String mapText = "", markText = "";
+        String mapText = "", markText = "", targetText = "";
 
         private static BossBar bar() {
             return BossBar.bossBar(Component.empty(), 0f, BossBar.Color.PINK, BossBar.Overlay.PROGRESS);
@@ -221,7 +221,7 @@ final class FloorScreen {
 
     // ===== 화면에 띄우기 =====
 
-    void show(Player p, FloorPlans.Plan plan, ScreenPack.Size size) {
+    void show(Player p, FloorPlans.Plan plan, ScreenPack.Size size, QuestDestination target) {
         ScreenPack.Sheet sheet = pack == null ? null : pack.sheets().get(plan.id());
         if (sheet == null) {
             hide(p);
@@ -231,11 +231,23 @@ final class FloorScreen {
         int left = FloorPlans.screenLeft();
         int[] xy = ScreenPack.position(plan, sheet, size, at.getX(), at.getZ());
         String map = ScreenPack.map(sheet, size, left), mark = ScreenPack.mark(left, xy[0], xy[1], FloorMapRenderer.direction(plan.turn(at.getYaw())));
+        String goal = "";
+        if (target != null) {
+            int[] pos = ScreenPack.position(plan, sheet, size, target.x(), target.z());
+            goal = ScreenPack.mark(left, pos[0], pos[1], target.direction(plan, at));
+        }
         Shown s = shown.get(p.getUniqueId());
         boolean fresh = s == null;
         if (fresh) shown.put(p.getUniqueId(), s = new Shown());
         if (!s.mapText.equals(map)) s.map.name(Component.text(s.mapText = map, GLYPHS));
-        if (!s.markText.equals(mark)) s.mark.name(Component.text(s.markText = mark, GLYPHS));
+        if (!s.markText.equals(mark) || !s.targetText.equals(goal)) {
+            s.markText = mark;
+            s.targetText = goal;
+            // 두 화살표 모두 글자 폭의 합이 0이므로 같은 줄에 겹쳐도 지도 기준점이 바뀌지 않는다.
+            Component markers = Component.text(mark, GLYPHS);
+            if (!goal.isEmpty()) markers = markers.append(Component.text(goal, GLYPHS).color(NamedTextColor.AQUA));
+            s.mark.name(markers);
+        }
         if (fresh) {
             p.showBossBar(s.map);
             p.showBossBar(s.mark);

@@ -43,6 +43,27 @@ class SchoolEconomyTest {
     }
 
     @Test
+    void trackingFollowsMissingPiecesAndRespectsQuestVisibility() {
+        var byId = offers(quests());
+        var all = List.copyOf(byId.values());
+        var selected = Set.of("changbong_club_piece", "ahn_wisdom", "logic_pi");
+        var active = QuestRoute.active(all, selected, "WIN", false);
+        assertTrue(active.contains(byId.get("win_blackhole")));
+        assertFalse(active.contains(byId.get("logic_pi")));
+        assertFalse(active.contains(byId.get("ahn_wisdom")));
+        assertTrue(QuestRoute.active(all, selected, "WIN", true).contains(byId.get("ahn_wisdom")));
+
+        var ramen = byId.get("changbong_club_piece");
+        assertEquals("monkey", QuestRoute.next(all, ramen, Map.of(), "WIN", false).station());
+        assertEquals("ramen_student", QuestRoute.next(all, ramen, Map.of("mystery_ramen_bag", 1), "WIN", false).station());
+        assertEquals(ramen, QuestRoute.next(all, ramen, Map.of("tasty_ramen", 1), "WIN", false));
+
+        var win = byId.get("win_blackhole");
+        assertEquals("jeong_taeung", QuestRoute.next(all, win, Map.of("hanbi_shard", 1), "WIN", false).station());
+        assertEquals(win, QuestRoute.next(all, win, win.cost(), "WIN", false));
+    }
+
+    @Test
     void everyClubItemFollowsThePlanningBook() {
         record Plan(String team, String npc, String title, int damage, Map<String, Integer> cost) {}
         Map<String, Plan> book = new LinkedHashMap<>();

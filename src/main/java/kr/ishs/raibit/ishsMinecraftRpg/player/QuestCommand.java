@@ -46,6 +46,13 @@ public class QuestCommand implements CommandExecutor {
         }
         Player p = (Player) sender;
 
+        if (args.length != 0) {
+            if (args.length == 2 && args[0].equals("추적")) schoolQuests.track(p, args[1]);
+            else if (args.length == 1 && args[0].equals("해제")) schoolQuests.stopTracking(p);
+            else p.sendMessage("/퀘스트 추적 <번호> 또는 /퀘스트 해제");
+            return true;
+        }
+
         Messages.send(p, "quest.header");
         boolean any = schoolQuests.showProgress(p);
         any |= schoolQuests.showSupplyGuide(p);

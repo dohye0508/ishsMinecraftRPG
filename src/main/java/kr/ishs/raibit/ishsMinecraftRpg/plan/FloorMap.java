@@ -138,7 +138,7 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
             screen.hide(p);
             return;
         }
-        screen.show(p, plan, sizeOf(p));
+        screen.show(p, plan, sizeOf(p), plugin.festival().quests.destination(p));
         introduce(p, true);
     }
 
@@ -272,9 +272,9 @@ public final class FloorMap implements Listener, CommandExecutor, TabCompleter {
         return Bukkit.getMap(id);
     }
 
-    private static MapView prepare(MapView view) {
+    private MapView prepare(MapView view) {
         for (MapRenderer r : new ArrayList<>(view.getRenderers())) view.removeRenderer(r);
-        view.addRenderer(new FloorMapRenderer());
+        view.addRenderer(new FloorMapRenderer(plugin.festival().quests));
         view.setTrackingPosition(false); // 다른 플레이어를 표시하지 않는다
         view.setUnlimitedTracking(false);
         view.setLocked(true);            // 주변 지형을 그리느라 서버가 일하지 않게 한다
