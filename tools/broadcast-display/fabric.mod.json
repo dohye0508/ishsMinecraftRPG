@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "ishsrpg_display",
+  "version": "1.0.0",
+  "name": "곰솔제 중계 화면",
+  "description": "에융실 중계 PC 전용. 채팅 검증 경고를 화면 대신 로그에 남깁니다.",
+  "environment": "client",
+  "mixins": ["ishsrpg-display.mixins.json"],
+  "depends": { "minecraft": "26.2", "java": ">=25" }
+}

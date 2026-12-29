@@ -100,6 +100,15 @@ public final class ItemPackBuilder {
                 Collections.unmodifiableSet(ids));
     }
 
+    private static byte[] broadcastFile(String name) {
+        try (var in = ItemPackBuilder.class.getResourceAsStream("/broadcast/" + name)) {
+            if (in == null) throw new IOException("Missing broadcast resource: " + name);
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     private static Map<String, byte[]> javaFiles(List<Texture> textures) {
         Map<String, byte[]> files = new TreeMap<>();
         JsonObject pack = new JsonObject();
@@ -109,6 +118,8 @@ public final class ItemPackBuilder {
         JsonObject meta = new JsonObject();
         meta.add("pack", pack);
         files.put("pack.mcmeta", json(meta));
+        files.put("assets/" + NS + "/font/broadcast.json", broadcastFile("broadcast.json"));
+        files.put("assets/" + NS + "/textures/font/broadcast.png", broadcastFile("broadcast.png"));
         for (Texture t : textures) {
             JsonObject model = new JsonObject();
             model.addProperty("type", "minecraft:model");

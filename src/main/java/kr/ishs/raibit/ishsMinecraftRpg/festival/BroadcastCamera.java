@@ -16,6 +16,7 @@ final class BroadcastCamera {
     private Location aim;
     private double bearing;
     private double reach;
+    private boolean opponentLeft = true;
     private long start;
 
     BroadcastCamera(Plugin plugin, Player viewer) {
@@ -23,8 +24,13 @@ final class BroadcastCamera {
         this.viewer = viewer;
     }
 
+    boolean opponentLeft() {
+        return opponentLeft;
+    }
+
     void cut() {
         aim = null;
+        opponentLeft = true;
         if (lens == null) return;
         if (viewer.isOnline() && viewer.getGameMode() == GameMode.SPECTATOR
                 && lens.equals(viewer.getSpectatorTarget())) viewer.setSpectatorTarget(null);
@@ -63,7 +69,9 @@ final class BroadcastCamera {
             focus.add(line.clone().multiply(.5));
             // 교전 축의 같은 쪽에 머물러 두 선수가 자리를 바꿔도 화면이 뒤집히지 않게 한다.
             goal = Math.atan2(line.getZ(), line.getX());
-            if (lens != null && Math.cos(goal - bearing) < 0) goal += Math.PI;
+            // 기본 구도에서는 상대가 왼쪽이다. 두 선수가 교차하면 자막 순서도 뒤집는다.
+            opponentLeft = lens == null || Math.cos(goal - bearing) >= 0;
+            if (!opponentLeft) goal += Math.PI;
             distance = Math.max(4.8, line.length() * 1.1 + 2);
         }
         // 점프와 계단에서는 높이를 더 천천히 따라간다. 새 장면은 이전 좌표에서 이어 붙이지 않는다.

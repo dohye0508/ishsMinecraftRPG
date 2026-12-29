@@ -1,0 +1,28 @@
+{
+  "providers" : [
+    {
+      "advances" : {
+        "\ue002" : -1
+      },
+      "type" : "space"
+    },
+    {
+      "ascent" : -1,
+      "chars" : [
+        "ABCDEFGH",
+        "IJKLMNOP",
+        "QRSTUVWX",
+        "YZ012345",
+        "6789%/|·",
+        "공격추적거점체력",
+        "선수시고정복대기",
+        "승우동전환경참가",
+        "자준비중곰솔제\ue000",
+        "\ue001\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ],
+      "file" : "ishsrpg:font/broadcast.png",
+      "height" : 28,
+      "type" : "bitmap"
+    }
+  ]
+}

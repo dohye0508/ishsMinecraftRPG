@@ -26,10 +26,12 @@ final class BroadcastDirector {
     private UUID lastPlayer;
     private Shot current;
     private long since;
+    private long holdUntil;
 
     void pin(UUID player) {
         pinned = player;
         if (player != null) retryAfter.remove(player);
+        holdUntil = 0;
         pending.clear();
     }
 
@@ -71,9 +73,15 @@ final class BroadcastDirector {
         boolean rotate = !following || now - since >= ROTATE;
         Shot highlight = highlight(live, rotate, now);
         pending.clear();
-        if (highlight != null) return show(highlight, now);
+        if (highlight != null) {
+            // 같은 교전이나 거점 공격이 이어지면 타격 사이에 선수 시점으로 튀지 않는다.
+            // 다른 사건은 우선순위대로 전환하고 15초 순환은 처음 잡은 시각을 따른다.
+            holdUntil = now + DWELL;
+            return show(highlight, now);
+        }
         if (!rotate) {
-            if (current.base != null || current.opponent != null) current = Shot.solo(current.player);
+            if (now >= holdUntil && (current.base != null || current.opponent != null))
+                current = Shot.solo(current.player);
             return current;
         }
         if (live.isEmpty()) return current = null;

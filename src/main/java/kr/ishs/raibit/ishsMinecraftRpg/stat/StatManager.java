@@ -156,14 +156,18 @@ public class StatManager {
 
     /** 안내 문구를 액션바에 띄운다. 잠시 동안 평소 HP 표시가 덮어쓰지 않는다 */
     public void notice(Player player, String text) {
+        notice(player, LegacyComponentSerializer.legacySection().deserialize(text));
+    }
+
+    public void notice(Player player, Component text) {
         if (FestivalGame.isQuasar(player.getWorld())) {
-            player.sendMessage(LegacyComponentSerializer.legacySection().deserialize(text));
+            player.sendMessage(text);
             return;
         }
         UUID uuid = player.getUniqueId();
         noticeUntil.put(uuid, System.currentTimeMillis() + NOTICE_MILLIS);
         actionBarStates.remove(uuid);
-        player.sendActionBar(LegacyComponentSerializer.legacySection().deserialize(text));
+        player.sendActionBar(text);
     }
 
     public void onQuit(UUID uuid) {

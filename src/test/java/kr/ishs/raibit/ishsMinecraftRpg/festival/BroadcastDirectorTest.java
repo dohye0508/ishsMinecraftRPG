@@ -50,6 +50,17 @@ class BroadcastDirectorTest {
     }
 
     @Test
+    void staysOnTheBeaconBetweenHitsWithoutDelayingTheRotation() {
+        director.strike(a, "WIN", false, 0);
+        var attack = director.choose(live, 0);
+        for (int t = 1; t < 15; t++) {
+            if (t % 4 == 0) director.strike(a, "WIN", false, t * 1000L);
+            assertEquals(attack, director.choose(live, t * 1000L));
+        }
+        assertEquals(BroadcastDirector.Shot.solo(b), director.choose(live, 15_000));
+    }
+
+    @Test
     void chaseTurnsAcrossNorthWithoutTakingTheLongWayAround() {
         double next = BroadcastCamera.turn(Math.toRadians(179), Math.toRadians(-179));
         assertTrue(next > Math.toRadians(179) && next < Math.toRadians(181));

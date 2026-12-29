@@ -3,6 +3,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 import kr.ishs.raibit.ishsMinecraftRpg.MapConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.command.Command;
@@ -113,7 +114,10 @@ public final class FestivalBroadcast implements CommandExecutor {
     }
 
     void strike(UUID attacker, String base) {
-        if (screen != null) director.strike(attacker, base, game.match.hp(base) == 0, System.currentTimeMillis());
+        if (screen == null) return;
+        director.strike(attacker, base, game.match.hp(base) == 0, System.currentTimeMillis());
+        // 화면 속 거점의 체력은 다음 1초 주기를 기다리지 않고 타격과 동시에 갱신한다.
+        if (shot != null && base.equals(shot.base())) baseCaption(base, game.match.team(attacker));
     }
 
     // 고정 관전 중에는 서버가 선수를 따라 중계 계정도 옮기므로 선수 이동 전에 화면을 덮는다.
@@ -127,8 +131,8 @@ public final class FestivalBroadcast implements CommandExecutor {
             if (game.match.phase() == FestivalMatch.Phase.FINISHED)
                 scene = game.match.winners().size() == 1 ? shot.base() + " 우승" : "공동 우승";
         } else if (shot != null) {
-            Player target = Bukkit.getPlayer(shot.player());
-            if (target != null) scene = target.getName();
+            String team = game.match.team(shot.player());
+            if (team != null) scene = team;
         }
         transition.begin(to, scene);
     }
@@ -170,7 +174,7 @@ public final class FestivalBroadcast implements CommandExecutor {
         long now = System.currentTimeMillis();
         if (game.match.phase() == FestivalMatch.Phase.FINISHED) {
             select(new BroadcastDirector.Shot(null, null, game.match.winners().getFirst()), false);
-            caption("우승  " + game.match.winner());
+            caption(game.match.winners().size() == 1 ? game.match.winner() + "  우승" : "공동 우승");
             return;
         }
         List<UUID> live = Bukkit.getOnlinePlayers().stream()
@@ -178,29 +182,44 @@ public final class FestivalBroadcast implements CommandExecutor {
         var next = director.choose(live, now);
         select(next, director.firstPerson(now));
         if (shot == null) {
-            caption(game.match.running() ? "참가자를 기다리고 있습니다" : "경기 시작을 기다리고 있습니다");
+            caption(game.match.running() ? "참가자 대기" : "곰솔제  경기 준비 중");
         } else if (shot.player() == null) {
-            String captor = game.match.conqueredBy(shot.base());
-            caption(captor == null ? shot.base() + " 거점 공격" : captor + "의 " + shot.base() + " 거점 정복");
+            baseCaption(shot.base(), null);
         } else {
             Player target = Bukkit.getPlayer(shot.player());
             if (target == null || (firstPerson && !follow(target, now))) {
                 director.unavailable(shot.player(), now);
-                caption("다음 참가자로 전환합니다");
+                caption("시점 전환");
                 return;
             }
-            String name = game.match.team(shot.player()) + "  ·  " + target.getName();
             Player rival = shot.opponent() == null ? null : Bukkit.getPlayer(shot.opponent());
-            if (shot.base() != null) caption(name + "  §c공격  §f" + shot.base() + "  " + game.match.hp(shot.base()));
-            else if (rival != null) caption(fighter(target) + "  §cVS  §f" + fighter(rival));
-            else caption((director.fixed() ? "고정" : firstPerson ? "선수 시점" : "추적") + "  ·  " + name);
+            if (shot.base() != null) {
+                baseCaption(shot.base(), game.match.team(shot.player()));
+            } else if (rival != null) {
+                boolean swap = !firstPerson && camera.opponentLeft();
+                caption(fighter(swap ? rival : target) + "  VS  " + fighter(swap ? target : rival));
+            } else {
+                String mode = director.fixed() ? "고정 시점" : firstPerson ? "선수 시점" : "추적";
+                caption(mode + "  |  " + fighter(target));
+            }
         }
+    }
+
+    private void baseCaption(String base, String attacker) {
+        String captor = game.match.conqueredBy(base);
+        if (captor != null) {
+            caption(captor + "  |  " + base + " 거점 정복");
+            return;
+        }
+        int max = game.match.maxHealth(game.settings().health);
+        String label = attacker == null ? base + " 거점" : attacker + "  공격  " + base;
+        caption(label + "  " + game.match.hp(base) + "/" + max);
     }
 
     private String fighter(Player p) {
         double max = p.getAttribute(Attribute.MAX_HEALTH).getValue();
         int percent = (int) Math.ceil(100 * p.getHealth() / max);
-        return p.getName() + (percent <= 25 ? " §c" : " §a") + percent + "%";
+        return game.match.team(p.getUniqueId()) + " " + percent + "%";
     }
 
     private void select(BroadcastDirector.Shot next, boolean pov) {
@@ -244,7 +263,7 @@ public final class FestivalBroadcast implements CommandExecutor {
     }
 
     private void caption(String text) {
-        game.plugin.getStatManager().notice(screen, "§6곰솔제 중계  §f" + text);
+        game.plugin.getStatManager().notice(screen, BroadcastCaption.render(text, game.plugin.itemPacks().loaded(screen)));
     }
 
     /** 다른 월드나 먼 청크로 옮길 때는 클라이언트가 참가자를 볼 수 있게 된 뒤에 카메라를 붙인다. */
@@ -301,6 +320,7 @@ public final class FestivalBroadcast implements CommandExecutor {
         camera.cut();
         camera = null;
         transition.close();
+        if (screen.isOnline()) screen.sendActionBar(Component.empty());
         transition = null;
         shot = null;
         firstPerson = false;

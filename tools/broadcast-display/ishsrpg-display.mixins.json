@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "kr.ishs.raibit.broadcast",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["BroadcastToastMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
