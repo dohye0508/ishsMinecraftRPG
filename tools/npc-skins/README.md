@@ -29,3 +29,5 @@ python -I tools/npc-skins/mineskin_upload.py tools/npc-skins/principal.png
 - `npcs.yml`만 바꿨다면 서버에 배포하고 `/설정리로드`를 입력합니다. `vice-model.json`을 바꿨다면 플러그인을 다시 빌드하고 새 jar로 서버를 재시작합니다.
 
 실제 인물을 참고할 때 사진은 저장소나 외부 사이트에 올리지 않습니다. 만든 스킨 PNG만 올립니다.
+
+학생과 선생님 18명의 [교복 스킨과 미리보기](school/README.md)는 별도로 관리합니다.

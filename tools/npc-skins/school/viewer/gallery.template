@@ -1,0 +1,52 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>곰솔제 NPC 교복</title>
+<style>
+:root{color-scheme:light dark;--ink:var(--foreground,light-dark(#152225,#f3f5f5));--soft:var(--muted-foreground,light-dark(#526368,#abb6bb));--line:var(--border,light-dark(#d3dce1,#405056));--r:var(--radius,10px);--floor:light-dark(#e8eeee,#253338)}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 var(--font-sans,"Apple SD Gothic Neo",system-ui,sans-serif);color:var(--ink)}
+main{max-width:1100px;margin:auto}
+button,a{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button{background:none;border:0;padding:0}
+button:focus-visible,a:focus-visible{outline:3px solid #35b9a3;outline-offset:2px}
+nav,.opts,.utils{display:flex;align-items:center;gap:5px}
+nav{justify-content:space-between;flex-wrap:wrap;margin:4px 0 14px;row-gap:9px}
+.opts button,.utils button,.utils a{padding:6px 10px;font-size:13px;line-height:18px;font-weight:600;border-radius:7px;white-space:nowrap;text-decoration:none}
+.opts{padding:3px;background:var(--secondary,var(--floor));border-radius:9px;gap:0}
+.opts button[aria-pressed=true],.utils button[aria-pressed=true],.utils a{background:var(--ink);color:var(--background,light-dark(white,#152225))}
+.utils button{border:1px solid var(--line)}
+#gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 8px}
+.tile{min-width:0;text-align:center}
+.stage{isolation:isolate;position:relative;display:grid;place-items:center;border-radius:var(--r);background:linear-gradient(170deg,color-mix(in srgb,var(--team) 11%,#f4f7f6),color-mix(in srgb,var(--team) 23%,#e3e9e9));overflow:hidden}
+.stage:before,.stage:after{content:"";position:absolute;z-index:-1}
+.stage:before{bottom:0;left:-15%;right:-15%;height:19%;background:linear-gradient(#ffffff60,#ffffff10),linear-gradient(90deg,#ffffff4f 1px,transparent 1px),linear-gradient(#ffffff4f 1px,transparent 1px);background-size:auto,16% 50%,16% 50%;transform:perspective(95px) rotateX(42deg);transform-origin:top}
+.stage:after{width:51%;height:8%;bottom:4.5%;border-radius:50%;background:#1a324422;filter:blur(2px)}
+.tile:hover .stage{box-shadow:inset 0 0 0 2px var(--team)}
+canvas{display:block;width:100%;aspect-ratio:3/4;max-height:284px;object-fit:contain}
+b{display:block;font-size:15px;line-height:21px;margin-top:7px;letter-spacing:-.025em}
+small{font-weight:550;font-size:10.5px;letter-spacing:.02em;color:var(--soft)}
+.hint{color:var(--soft);font-size:12px;text-align:center;margin:14px 0 4px}
+#detail{max-width:650px;margin:auto}
+.head{display:flex;align-items:center;justify-content:space-between;margin:5px 0 10px;text-align:center}
+.head b{font-size:21px;line-height:26px}
+.head button{padding:12px;font-size:16px}
+#large{width:min(100%,388px);max-height:none;touch-action:none;cursor:grab}
+#large:active{cursor:grabbing}
+#detail .stage:after{max-width:235px}
+#file{display:flex;justify-content:center;margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:560px){#gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 6px}nav{justify-content:center}.utils button,.opts button{font-size:12px;padding:5px 8px}b{font-size:14px}small{font-size:10px}}
+@media(prefers-color-scheme:dark){.stage{background:linear-gradient(155deg,color-mix(in srgb,var(--team) 26%,#cad7da),color-mix(in srgb,var(--team) 45%,#97a8ae))}}
+#outfits{display:flex;align-items:center;gap:8px}
+#optionsLabel{font-size:12px;color:var(--soft)}
+@media(max-width:700px){#outfits{order:3;width:100%;justify-content:center}}
+</style>
+<main><nav><div class="opts" id="angles"><button data-y="0" aria-pressed="true">앞</button><button data-y="22">사선</button><button data-y="90">옆</button><button data-y="180">뒤</button></div><div id="outfits"><span id="optionsLabel">학생 전체</span><div class="opts"><button data-mode="default">기본</button><button data-mode="trousers">바지</button><button data-mode="skirt">체크 치마</button></div></div><div class="utils"><button id="layer" aria-pressed="true">겉 레이어</button><button id="walk" aria-pressed="false">걷기</button></div></nav>
+<section id="gallery"></section>
+<section id="detail" hidden><div class="head"><button id="prev" aria-label="이전">←</button><div><b id="name"></b><small id="tag"></small></div><button id="next" aria-label="다음">→</button></div>
+<div class="stage" id="podium"><canvas id="large" width="720" height="960"></canvas></div>
+<div class="utils" id="file"><button id="back">전체 보기</button><a id="save">PNG 저장</a></div></section>
+<p class="hint" id="hint">캐릭터를 눌러 확대하고 돌려 보세요.</p></main>
+<script>
+/* MODEL */
+const people=/* DATA */;
+/* CONTROLS */
+</script></html>
