@@ -17,6 +17,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.vehicle.VehicleMoveEvent;
 import org.bukkit.plugin.Plugin;
@@ -35,6 +36,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>시각 표시: 플레이어마다 가상 월드보더(Player#setWorldBorder)를 보내서,
  *       가까운 경계 변에 바닐라 월드보더의 파란 벽이 정확히 겹쳐 보이게 한다.</li>
  * </ul>
+ * 우리 동아리 거점이 공격받는 동안에는 이 가상 월드보더의 경고 기능으로 화면 가장자리를 붉게 물들인다.
+ * 플레이어마다 월드보더는 하나뿐이라 두 가지를 여기서 함께 다룬다.
  *
  * 경계 범위와 사용 여부는 config.yml(border 항목)에서 읽는다. (MapConfig 참고)
  * 인증 중인 플레이어는 인증 대기소(경계 밖)에 있으므로 여기서 제외하고,
@@ -51,14 +54,21 @@ public class MapBorderListener implements Listener {
      */
     private static final double VIRTUAL_BORDER_SIZE = 100000.0;
 
-    /** 갱신 주기 (틱, 10틱 = 0.5초) */
-    private static final long VISUAL_PERIOD_TICKS = 10L;
+    /** 갱신 주기 (틱, 5틱 = 0.25초). 거점 공격 경고 제목과 붉은 화면이 거의 같이 뜨도록 짧게 둔다 */
+    private static final long VISUAL_PERIOD_TICKS = 5L;
+
+    /** 월드보더에서 이 거리 안이면 클라이언트가 화면 가장자리를 붉게 칠한다. 어디에 있든 가장 진하게 보이는 값 */
+    private static final int ALARM_WARNING_DISTANCE = Integer.MAX_VALUE;
+    private static final int ALARM_KEY = 8;
 
     private final AuthManager authManager;
 
-    /** UUID → 마지막으로 보낸 가상 보더 종류 (같은 값이면 패킷을 다시 보내지 않는다) */
-    private final Map<UUID, Integer> lastBorderKey = new ConcurrentHashMap<>();
-    private final WorldBorder[] cachedBorders = new WorldBorder[8];
+    /**
+     * UUID → 마지막으로 보낸 가상 보더 종류 (같은 값이면 패킷을 다시 보내지 않는다).
+     * 맵 경계는 숫자, 경계가 없는 곳의 붉은 화면은 그 월드의 UID.
+     */
+    private final Map<UUID, Object> lastBorderKey = new ConcurrentHashMap<>();
+    private final WorldBorder[] cachedBorders = new WorldBorder[16];
 
     private final FestivalGame festival;
 
@@ -142,11 +152,16 @@ public class MapBorderListener implements Listener {
         UUID uuid = player.getUniqueId();
         World world = player.getWorld();
 
-        // 경계를 끄는 설정이거나, 오버월드가 아니거나, 인증 중이면 가상 보더를 쓰지 않는다
-        if (!MapConfig.borderEnabled
-                || !FestivalGame.isMain(world)
-                || !authManager.isAuthenticated(player)) {
-            if (lastBorderKey.remove(uuid) != null) {
+        boolean authenticated = authManager.isAuthenticated(player);
+        boolean alarm = authenticated && festival.siege.alarmed(player);
+
+        // 경계를 끄는 설정이거나, 오버월드가 아니거나, 인증 중이면 맵 경계를 보여 주지 않는다
+        if (!MapConfig.borderEnabled || !FestivalGame.isMain(world) || !authenticated) {
+            if (alarm) {
+                if (!world.getUID().equals(lastBorderKey.put(uuid, world.getUID()))) {
+                    player.setWorldBorder(alarmBorder(world));
+                }
+            } else if (lastBorderKey.remove(uuid) != null) {
                 player.setWorldBorder(null);
             }
             return;
@@ -156,10 +171,9 @@ public class MapBorderListener implements Listener {
         // 가까운 쪽 변을 고른다 (서쪽/동쪽, 북쪽/남쪽)
         boolean nearWest = (loc.getX() - minX()) <= (maxX() - loc.getX());
         boolean nearNorth = (loc.getZ() - minZ()) <= (maxZ() - loc.getZ());
-        int key = (nearWest ? 1 : 0) | (nearNorth ? 2 : 0) | (festivalBorder() ? 4 : 0);
+        int key = (nearWest ? 1 : 0) | (nearNorth ? 2 : 0) | (festivalBorder() ? 4 : 0) | (alarm ? ALARM_KEY : 0);
 
-        Integer last = lastBorderKey.get(uuid);
-        if (last != null && last == key) return;
+        if (Integer.valueOf(key).equals(lastBorderKey.get(uuid))) return;
 
         WorldBorder border = cachedBorders[key];
         if (border == null) {
@@ -172,7 +186,7 @@ public class MapBorderListener implements Listener {
             border.setSize(VIRTUAL_BORDER_SIZE);
             border.setDamageAmount(0.0);
             border.setDamageBuffer(0.0);
-            border.setWarningDistance(0);
+            border.setWarningDistance(alarm ? ALARM_WARNING_DISTANCE : 0);
             border.setWarningTime(0);
             cachedBorders[key] = border;
         }
@@ -181,8 +195,24 @@ public class MapBorderListener implements Listener {
         lastBorderKey.put(uuid, key);
     }
 
+    /** 그 월드의 원래 보더와 같은 자리에 있으면서 화면만 붉게 하는 가상 보더 */
+    private static WorldBorder alarmBorder(World world) {
+        WorldBorder own = world.getWorldBorder();
+        WorldBorder border = Bukkit.createWorldBorder();
+        border.setCenter(own.getCenter());
+        border.setSize(own.getSize());
+        border.setWarningDistance(ALARM_WARNING_DISTANCE);
+        return border;
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        lastBorderKey.remove(event.getPlayer().getUniqueId());
+    }
+
+    /** 리스폰하면 서버가 월드의 원래 보더를 다시 보내므로, 다음 갱신 때 가상 보더를 새로 보낸다 */
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent event) {
         lastBorderKey.remove(event.getPlayer().getUniqueId());
     }
 

@@ -55,4 +55,31 @@ class SiegeGuardTest {
         assertEquals(1_000L, guard.repairWait("WIN", 3_000L));
         assertEquals(0L, guard.repairWait("WIN", 4_000L));
     }
+
+    @Test
+    void attackIsRememberedForTheAskedTimePerTeam() {
+        SiegeGuard guard = new SiegeGuard();
+        assertFalse(guard.attackedWithin("WIN", 1_000L, 5_000L));
+        guard.attacked("WIN", 1_000L, 0);
+        assertTrue(guard.attackedWithin("WIN", 5_999L, 5_000L));
+        assertFalse(guard.attackedWithin("WIN", 6_000L, 5_000L));
+        assertTrue(guard.attackedWithin("WIN", 6_000L, 10_000L));
+        assertFalse(guard.attackedWithin("TNT", 1_000L, 5_000L));
+        guard.clear();
+        assertFalse(guard.attackedWithin("WIN", 1_000L, 5_000L));
+    }
+
+    @Test
+    void recentDamageSurvivesAnAttackWithoutDamage() {
+        SiegeGuard guard = new SiegeGuard();
+        assertEquals(0, guard.recentDamage("WIN", 1_000L, 2_000L));
+        guard.attacked("WIN", 1_000L, 90);
+        guard.attacked("WIN", 2_000L, 0);
+        assertEquals(90, guard.recentDamage("WIN", 2_999L, 2_000L));
+        assertEquals(0, guard.recentDamage("WIN", 3_000L, 2_000L));
+        guard.attacked("WIN", 4_000L, 13);
+        assertEquals(13, guard.recentDamage("WIN", 4_000L, 2_000L));
+        guard.clear();
+        assertEquals(0, guard.recentDamage("WIN", 4_000L, 2_000L));
+    }
 }

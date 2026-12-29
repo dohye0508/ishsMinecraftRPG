@@ -32,7 +32,7 @@ import org.bukkit.util.Vector;
 import java.time.Duration;
 import java.util.*;
 
-/** Club special item effects, base repair, hit alerts and the live base health bar. */
+/** Club special item effects, base repair, hit alerts and the live base health bars. */
 public final class FestivalSiege implements Listener {
     private static final Map<String, BossBar.Color> COLORS =
             Map.of(
@@ -56,12 +56,19 @@ public final class FestivalSiege implements Listener {
     }
 
     private static final long ALERT_GAP = 2_000L;
+    /** How long after the last attack defenders' screens stay red; longer than the usual hit cooldown. */
+    private static final long ALARM_TIME = 5_000L;
+    /** How long after the last attack the health bar stays over the beacon. */
+    private static final long BAR_TIME = 10_000L;
+    /** How long the bar shows the damage of the last hit. */
+    private static final long DAMAGE_TIME = 2_000L;
     /** Carts launched closer than this would land before defenders could react. */
     static final double MIN_CART_DISTANCE = 10;
 
     private final FestivalGame game;
     private final FestivalMatch match;
     private final SiegeGuard guard = new SiegeGuard();
+    private final SiegeBar coreBars = new SiegeBar();
     private final Random random = new Random();
     /** Marks charges and carts with the team whose base they are heading for. */
     private final NamespacedKey device;
@@ -256,7 +263,7 @@ public final class FestivalSiege implements Listener {
                     case LOCK -> {
                         if (ability.damage() > 0 && !strike(id, own, target, ability.damage(), 0))
                             yield false;
-                        if (ability.damage() == 0) alert(target, own, 0);
+                        if (ability.damage() == 0) threaten(target, own);
                         if (match.hp(target) <= 0) yield true;
                         guard.lock(target, now, ability.seconds() * 1000L);
                         world.spawnParticle(Particle.SPLASH, core, 120, 1.5, 1, 1.5, 0);
@@ -307,6 +314,7 @@ public final class FestivalSiege implements Listener {
         int healed = match.hp(own) - ownBefore;
         Player online = Bukkit.getPlayer(attacker);
         if (dealt > 0) game.tutorial.hit(attacker, online);
+        guard.attacked(target, System.currentTimeMillis(), dealt);
         refresh();
         if (match.hp(target) == 0) {
             Bukkit.broadcastMessage(
@@ -380,7 +388,7 @@ public final class FestivalSiege implements Listener {
         if (held.merge(chunk, 1, Integer::sum) == 1) chunk.addPluginChunkTicket(game.plugin);
         world.playSound(at, Sound.ENTITY_TNT_PRIMED, 1.5f, 1f);
         tell(target, own + " 동아리가 거점에 시한 화약을 설치했습니다! " + ability.seconds() + "초 안에 때려서 해체하세요.");
-        alert(target, own, 0);
+        threaten(target, own);
         final int round = match.round();
         BukkitRunnable task = new BukkitRunnable() {
             int left = ability.seconds();
@@ -400,6 +408,7 @@ public final class FestivalSiege implements Listener {
                     cancel();
                     return;
                 }
+                guard.attacked(target, System.currentTimeMillis(), 0);
                 if (--left > 0) {
                     charge.customName(Component.text("시한 화약 " + left, NamedTextColor.RED));
                     world.playSound(at, Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 2f);
@@ -443,7 +452,7 @@ public final class FestivalSiege implements Listener {
         double step = ability.speed() / 20.0;
         int limit = (int) Math.ceil(start.distance(goal) / step) + 40;
         tell(target, own + " 동아리의 자율주행 자동차가 거점으로 달려옵니다! 때려서 멈추세요.");
-        alert(target, own, 0);
+        threaten(target, own);
         p.sendMessage("자율주행 자동차가 " + target + " 거점으로 출발했습니다.");
         final int round = match.round();
         BukkitRunnable task = new BukkitRunnable() {
@@ -463,6 +472,7 @@ public final class FestivalSiege implements Listener {
                     cancel();
                     return;
                 }
+                guard.attacked(target, System.currentTimeMillis(), 0);
                 Location now = cart.getLocation();
                 Vector to = goal.toVector().subtract(now.toVector());
                 double distance = to.length();
@@ -634,6 +644,20 @@ public final class FestivalSiege implements Listener {
                 q.sendMessage(message);
     }
 
+    /** An attack that has done no damage yet: warns the defenders and shows the base's health bar. */
+    private void threaten(String target, String attacker) {
+        guard.attacked(target, System.currentTimeMillis(), 0);
+        refresh();
+        alert(target, attacker, 0);
+    }
+
+    /** Whether the player's own standing base is under attack; the edges of their screen turn red. */
+    public boolean alarmed(Player p) {
+        if (!game.playing(p)) return false;
+        String own = match.team(p.getUniqueId());
+        return match.hp(own) > 0 && guard.attackedWithin(own, System.currentTimeMillis(), ALARM_TIME);
+    }
+
     /** Title and bell for the defending team, at most once every two seconds per base. */
     private void alert(String target, String attacker, int dealt) {
         long now = System.currentTimeMillis();
@@ -706,6 +730,12 @@ public final class FestivalSiege implements Listener {
                 lastSpectatorProgress = specProgress;
             }
             lastTitle = title;
+            long now = System.currentTimeMillis();
+            for (String team : FestivalMatch.TEAMS)
+                if (guard.attackedWithin(team, now, BAR_TIME))
+                    coreBars.show(team, core(team), SiegeBar.text(
+                            team, TEXT.get(team), match.hp(team), max(), guard.recentDamage(team, now, DAMAGE_TIME)));
+                else coreBars.hide(team);
         }
         for (Player p : Bukkit.getOnlinePlayers()) {
             String team = match.team(p.getUniqueId());
@@ -743,6 +773,7 @@ public final class FestivalSiege implements Listener {
         devices.clear();
         held.keySet().forEach(chunk -> chunk.removePluginChunkTicket(game.plugin));
         held.clear();
+        coreBars.clear();
         for (Player p : Bukkit.getOnlinePlayers()) {
             BossBar had = shown.remove(p.getUniqueId());
             if (had != null) p.hideBossBar(had);
