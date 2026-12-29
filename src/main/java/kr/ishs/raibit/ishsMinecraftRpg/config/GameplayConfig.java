@@ -6,6 +6,8 @@ import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.Animals;
+import org.bukkit.entity.EntityType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -81,6 +83,9 @@ public final class GameplayConfig {
     public static int shiftClickAmount;
     public static int startingPoints;
     public static double hpBase, hpPerPoint;
+    /** 이 간격(초)마다 regenHearts 칸씩 저절로 회복한다. 0 이면 회복하지 않는다. */
+    public static int regenSeconds;
+    public static double regenHearts;
     public static double walkSpeedBase, walkSpeedPerDex, walkSpeedMaxBonus;
 
     // ---- leveling ----
@@ -111,6 +116,11 @@ public final class GameplayConfig {
     public static double coopExp;
     public static String coopAchievement;
 
+    // ---- wild ----
+    public static double leafAppleChance;
+    /** 저절로 생긴 소의 자리에 나올 동물과 그 비율 */
+    public static final Map<EntityType, Integer> WILD_COW_MIX = new LinkedHashMap<>();
+
     // ---- rules ----
     public static boolean survivalBlockBreak;
     public static boolean spawnAnimals;
@@ -125,6 +135,8 @@ public final class GameplayConfig {
     private static final Map<String, Object> GAME_RULES = new LinkedHashMap<>();
     private static final Map<String, Object> OVERWORLD_GAME_RULES = new LinkedHashMap<>();
     public static boolean clearWeather;
+    /** 학교 섬에 고정할 시각(0~23999). 음수면 고정하지 않는다. */
+    public static int schoolTime = -1;
 
     /** gameplay.yml 을 읽어 값을 갱신합니다. */
     public static void load(FileConfiguration c, Logger log) {
@@ -152,6 +164,8 @@ public final class GameplayConfig {
         startingPoints = (int) num(c, "stats.starting-points", log);
         hpBase = num(c, "stats.max-hp.base", log);
         hpPerPoint = num(c, "stats.max-hp.per-point", log);
+        regenSeconds = (int) num(c, "stats.regen.seconds", log);
+        regenHearts = num(c, "stats.regen.hearts", log);
         walkSpeedBase = num(c, "stats.walk-speed.base", log);
         walkSpeedPerDex = num(c, "stats.walk-speed.bonus-per-dex-point", log);
         walkSpeedMaxBonus = num(c, "stats.walk-speed.max-bonus-ratio", log);
@@ -211,6 +225,22 @@ public final class GameplayConfig {
         coopExp = num(c, "rewards.club-coop.exp", log);
         coopAchievement = text(c, "rewards.club-coop.achievement");
 
+        // ---- 야생 ----
+        leafAppleChance = num(c, "wild.leaf-apple-chance", log);
+        WILD_COW_MIX.clear();
+        ConfigurationSection mix = c.getConfigurationSection("wild.cow-mix");
+        if (mix != null) for (String name : mix.getKeys(false)) {
+            int share = mix.getInt(name);
+            try {
+                EntityType type = EntityType.valueOf(name.toUpperCase(Locale.ROOT));
+                if (type.getEntityClass() == null || !Animals.class.isAssignableFrom(type.getEntityClass()))
+                    throw new IllegalArgumentException(name);
+                if (share > 0) WILD_COW_MIX.put(type, share);
+            } catch (IllegalArgumentException wrong) {
+                log.warning("[gameplay.yml] wild.cow-mix 의 '" + name + "' 은(는) 동물 이름이 아니라서 건너뜁니다.");
+            }
+        }
+
         // ---- 규칙 ----
         survivalBlockBreak = c.getBoolean("rules.survival-block-break");
         spawnAnimals = c.getBoolean("rules.spawn-animals");
@@ -225,6 +255,7 @@ public final class GameplayConfig {
         loadRules(c, "world.game-rules", GAME_RULES);
         loadRules(c, "world.overworld-game-rules", OVERWORLD_GAME_RULES);
         clearWeather = c.getBoolean("world.clear-weather");
+        schoolTime = c.getInt("world.school-time", -1);
     }
 
     // ===== 계산 =====
@@ -295,6 +326,13 @@ public final class GameplayConfig {
                 world.setThundering(false);
             }
         }
+    }
+
+    /** 학교 섬의 시각을 school-time 에 멈춰 둔다. 월드마다 시계가 따로라서 백운산의 낮과 밤은 그대로 흐른다. */
+    public static void applySchoolTime(World world, Logger log) {
+        if (schoolTime < 0) return;
+        applyRule(world, "DO_DAYLIGHT_CYCLE", false, log);
+        world.setTime(schoolTime % 24000);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

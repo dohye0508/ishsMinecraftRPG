@@ -44,7 +44,9 @@ public class AchievementCommand implements CommandExecutor {
 
         List<AchEntry> entries = new ArrayList<>();
         for (AchievementConfig.Def def : AchievementConfig.all()) {
-            if (!def.showInGui) continue;
+            // QUASAR 스토리의 숨은 도전과제는 달성한 사람에게만 보인다
+            boolean found = def.id.startsWith("quasar_") && pd != null && pd.hasAchievement(def.id);
+            if (!def.showInGui && !found) continue;
 
             boolean unlocked;
             String desc = def.description;

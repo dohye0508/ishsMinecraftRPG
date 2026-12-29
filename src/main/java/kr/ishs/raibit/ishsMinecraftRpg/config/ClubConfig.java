@@ -51,6 +51,12 @@ public final class ClubConfig {
         }
     }
 
+    /** 접속 알림과 Tab 목록에 쓰는 소속 표시: 동아리 색으로 쓴 동아리 ID (없으면 "동아리 없음") */
+    public static String label(String id) {
+        Club club = get(id);
+        return club == null ? Messages.get("scoreboard.title-none") : Messages.color(club.color + club.id);
+    }
+
     private static final Map<String, Club> CLUBS = new LinkedHashMap<>();
     public static int guiSize = 27;
 

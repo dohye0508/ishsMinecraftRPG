@@ -55,29 +55,31 @@ public class AuthListener implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
 
-        // 기존 입장 메시지 제거 (인증 후 AuthManager가 인증 완료자에게만 닉네임 전송)
+        // 기존 입장 메시지 제거 (인증 후 AuthManager가 인증 완료자에게만 알림 전송)
         event.joinMessage(null);
 
         // 접속 직후 대기실과 보호 상태를 함께 적용한다.
         authManager.startAuth(player);
     }
 
+    /** RpgListener 가 퇴장 처리로 동아리 정보를 내리기 전에 알림을 보낸다. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onQuitNotice(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        PlayerAuthData data = authManager.getAuthData(player);
+        if (data == null) return;
+        String text = AuthManager.entryText(false, data, player.getName(), AuthManager.clubOf(player));
+        authManager.broadcastAuthenticated(AuthManager.legacy(text), player.getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
-        PlayerAuthData data = authManager.getAuthData(player);
 
         // 미인증 접속자에게 퇴장 정보가 방송되지 않도록 기본 퇴장 메시지는 항상 끈다.
         event.quitMessage(null);
 
         authManager.onLeave(player);
-
-        if (data != null) {
-            String quitMsg = Messages.get(
-                    data.isStudent() ? "auth.quit-student" : "auth.quit-teacher",
-                    "player", player.getName());
-            authManager.broadcastAuthenticated(AuthManager.legacy(quitMsg), player.getUniqueId());
-        }
     }
 
     /**

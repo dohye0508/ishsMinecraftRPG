@@ -557,73 +557,45 @@ public final class FestivalRules implements Listener {
         }
     }
 
-    static boolean isProtectedItem(ItemStack item) {
-        return item != null
-                && (CustomItems.getId(item) != null
-                        || TravelStar.is(item)
-                        || TravelStar.isOldSkill(item));
+    /** 죽어도 남는 아이템: items.yml 의 아이템(일반·특수·전설과 그 재료)과 네더의 별. 나머지는 모두 떨어진다 */
+    static boolean keptOnDeath(ItemStack item) {
+        return item.getType() == Material.NETHER_STAR
+                || CustomItems.getId(item) != null
+                || TravelStar.isOldSkill(item);
     }
 
-    static boolean isDroppableResource(Material type, boolean protectedItem, Set<Material> drops) {
-        return type != null && !protectedItem && drops.contains(type);
-    }
-
-    private boolean dropsOnDeath(ItemStack item) {
-        return item != null
-                && !item.isEmpty()
-                && isDroppableResource(item.getType(), isProtectedItem(item), game.settings().drops);
-    }
-
-    private boolean collectDeathDrops(ItemStack item, List<ItemStack> outDrops, int depth) {
-        if (item == null || item.isEmpty() || depth > 8) return false;
-        if (dropsOnDeath(item)) {
-            outDrops.add(item.clone());
-            return true;
+    private static void sortForDeath(ItemStack item, List<ItemStack> drops, List<ItemStack> kept) {
+        if (keptOnDeath(item)) {
+            kept.add(item);
+            return;
         }
-        if (isProtectedItem(item) || !item.hasItemMeta()) return false;
-        ItemMeta meta = item.getItemMeta();
+        takeKeptOut(item, kept);
+        drops.add(item);
+    }
+
+    /** A bundle or box drops too, so whatever stays with the player is taken out of it first. */
+    private static void takeKeptOut(ItemStack holder, List<ItemStack> kept) {
+        if (!holder.hasItemMeta()) return;
+        int before = kept.size();
+        ItemMeta meta = holder.getItemMeta();
         if (meta instanceof BundleMeta bundle) {
-            List<ItemStack> kept = new ArrayList<>();
-            boolean changed = false;
-            for (ItemStack child : bundle.getItems()) {
-                if (child == null || child.isEmpty()) continue;
-                ItemStack copy = child.clone();
-                if (collectDeathDrops(copy, outDrops, depth + 1)) {
-                    changed = true;
-                } else {
-                    if (!copy.equals(child)) changed = true;
-                    kept.add(copy);
-                }
-            }
-            if (changed) {
-                bundle.setItems(kept);
-                item.setItemMeta(bundle);
-            }
-            return false;
-        }
-        if (meta instanceof BlockStateMeta bsm
-                && bsm.hasBlockState()
-                && bsm.getBlockState() instanceof Container container) {
+            List<ItemStack> rest = new ArrayList<>();
+            for (ItemStack child : bundle.getItems()) sortForDeath(child.clone(), rest, kept);
+            bundle.setItems(rest);
+        } else if (meta instanceof BlockStateMeta box
+                && box.hasBlockState()
+                && box.getBlockState() instanceof Container container) {
             var inv = container.getInventory();
-            boolean changed = false;
-            for (int i = 0; i < inv.getSize(); i++) {
-                ItemStack child = inv.getItem(i);
+            for (int slot = 0; slot < inv.getSize(); slot++) {
+                ItemStack child = inv.getItem(slot);
                 if (child == null || child.isEmpty()) continue;
-                ItemStack copy = child.clone();
-                if (collectDeathDrops(copy, outDrops, depth + 1)) {
-                    inv.setItem(i, null);
-                    changed = true;
-                } else if (!copy.equals(child)) {
-                    inv.setItem(i, copy);
-                    changed = true;
-                }
+                List<ItemStack> rest = new ArrayList<>();
+                sortForDeath(child.clone(), rest, kept);
+                inv.setItem(slot, rest.isEmpty() ? null : rest.getFirst());
             }
-            if (changed) {
-                bsm.setBlockState(container);
-                item.setItemMeta(bsm);
-            }
+            box.setBlockState(container);
         }
-        return false;
+        if (kept.size() > before) holder.setItemMeta(meta);
     }
 
     // The game closes personal workstations after PlayerDeathEvent and drops their contents.
@@ -663,13 +635,9 @@ public final class FestivalRules implements Listener {
         return items;
     }
 
-    private void keepPersonalInputs(PlayerDeathEvent event) {
-        Player player = event.getEntity();
+    private void giveBack(Player player, List<ItemStack> kept) {
         List<ItemStack> overflow = new ArrayList<>();
-        for (ItemStack item : takePersonalInputs(player)) {
-            if (collectDeathDrops(item, event.getDrops(), 0)) continue;
-            overflow.addAll(player.getInventory().addItem(item).values());
-        }
+        for (ItemStack item : kept) overflow.addAll(player.getInventory().addItem(item).values());
         if (overflow.isEmpty()) return;
         var data = player.getPersistentDataContainer();
         byte[] saved = data.get(keptItems, PersistentDataType.BYTE_ARRAY);
@@ -710,17 +678,15 @@ public final class FestivalRules implements Listener {
         e.setKeepLevel(true);
         e.setDroppedExp(0);
         e.getDrops().clear();
+        List<ItemStack> kept = new ArrayList<>();
         for (int slot = 0; slot < p.getInventory().getSize(); slot++) {
             ItemStack item = p.getInventory().getItem(slot);
-            if (item == null || item.isEmpty()) continue;
-            ItemStack copy = item.clone();
-            if (collectDeathDrops(copy, e.getDrops(), 0)) {
-                p.getInventory().setItem(slot, null);
-            } else if (!copy.equals(item)) {
-                p.getInventory().setItem(slot, copy);
-            }
+            if (item == null || item.isEmpty() || keptOnDeath(item)) continue;
+            sortForDeath(item.clone(), e.getDrops(), kept);
+            p.getInventory().setItem(slot, null);
         }
-        keepPersonalInputs(e);
+        for (ItemStack item : takePersonalInputs(p)) sortForDeath(item, e.getDrops(), kept);
+        giveBack(p, kept);
         if (eliminated) {
             p.sendMessage("마지막 목숨을 잃었습니다. 관전으로 전환합니다.");
             Bukkit.broadcastMessage(p.getName() + " (" + team + ")님이 마지막 목숨을 잃었습니다.");

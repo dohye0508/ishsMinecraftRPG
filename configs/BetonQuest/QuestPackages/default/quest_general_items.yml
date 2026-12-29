@@ -9,6 +9,7 @@
 #    2kg 아령        신관 4층 체육기구실의 상자           1개   (지도에 체력단련실이 없어 임시로 둔 자리)
 #  대화해서 얻는 것
 #    스키마          김경민 선생님의 문제 3개를 모두 맞히기  1개   conversations/kim_gyeongmin.yml
+#    꼬질꼬질한 실험복  박영교 선생님의 설교를 끝까지 듣기   1개   conversations/park_yeonggyo.yml
 #    짱@돌           본관 2층 암석박편실의 현준쌤          1개   conversations/hyeonjun.yml
 #
 #  자리를 옮기려면 objectives 의 블록 이름, loc(가운데 좌표), range(거리)를 고칩니다.
@@ -46,6 +47,9 @@ conditions:
   chatgpt_taken: "tag chatgpt_taken"
   dumbbell_taken: "tag dumbbell_taken"
   card_max: "point demerit_count 3"
+  labcoat_playing: "variable %ph.ishsrpg_playing% yes"
+  lecture_heard: "tag lecture_heard"
+  labcoat_taken: "tag labcoat_taken"
   schema_taken: "tag schema_taken"
   rock_taken: "tag rock_taken"
   has_hard_rock: "item hard_rock:1"
@@ -86,6 +90,13 @@ actions:
   dumbbell_item: "command 아이템지급 %player% dumbbell"
   dumbbell_msg: "notify &7상자 안에서 2kg 아령을 하나 꺼냈다. io:chat"
   dumbbell_none: "notify &7남은 아령은 너무 무거워서 들 수 없다. io:chat conditions:dumbbell_taken"
+
+  # 신나는 설교시간. 가방이 가득 차도 설교를 끝까지 들은 기록은 남깁니다.
+  lecture_finish: "tag add lecture_heard conditions:labcoat_playing,!labcoat_taken"
+  labcoat_give: "folder labcoat_mark,labcoat_item conditions:labcoat_playing,lecture_heard,!labcoat_taken,has_room"
+  labcoat_mark: "tag add labcoat_taken"
+  labcoat_item: "command 아이템지급 %player% dirty_labcoat"
+  labcoat_reset: "tag delete lecture_heard,labcoat_taken"
 
   # 스키마: 마지막 문제를 맞히면 실행됩니다.
   schema_give: "folder schema_mark,schema_item conditions:!schema_taken,has_room"

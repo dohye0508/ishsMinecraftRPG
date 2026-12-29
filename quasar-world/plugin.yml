@@ -1,0 +1,16 @@
+name: QuasarWorld
+main: quasar.QuasarWorld
+version: '1.11.1'
+api-version: '26.2'
+depend: [ishsMinecraftRpg, Citizens]
+description: QUASAR 전용 관측 월드 및 블랙홀
+commands:
+  quasar:
+    aliases: [퀘이사, 블랙홀]
+    description: 블랙홀 관측대 이동 또는 이전 위치로 복귀
+    usage: /quasar [near|back|실험실|의뢰|체험|거점|취소|지평선]
+  observatory:
+    aliases: [지구과학실험실, 지구과학실, 천체관측실, 천관실]
+    description: 본관 2층 지구과학실험실 Ⅰ로 이동
+    usage: /observatory
+

@@ -320,7 +320,7 @@ quests:
   # ============================================================
   festival_tea:
     npc: principal
-    story: "학교 찻집에 설탕과 유리병을 주고 신속 효과가 있는 차를 받으세요."
+    story: "학교 찻집에 설탕과 유리병을 주고 신속과 재생 효과가 있는 차를 받으세요."
     cost: {SUGAR: 2, GLASS_BOTTLE: 1}
   festival_barley:
     npc: principal
@@ -354,6 +354,10 @@ quests:
     npc: principal
     story: "디맥기를 고칠 레드스톤과 구리 주괴를 가져오세요."
     cost: {REDSTONE: 4, COPPER_INGOT: 2}
+  wanil_staff:
+    npc: principal
+    story: "지팡이를 깎을 막대와 손잡이 가죽을 가져오세요."
+    cost: {STICK: 4, LEATHER: 1}
   festival_twix:
     npc: principal
     story: "트윅수를 만들 설탕과 밀 씨앗을 가져오세요."
@@ -375,6 +379,7 @@ pacing:
   coordinated-team: 6
   gather-seconds:
     COBBLESTONE: 1
+    STICK: 1
     COAL: 8
     RAW_IRON: 20
     IRON_INGOT: 25

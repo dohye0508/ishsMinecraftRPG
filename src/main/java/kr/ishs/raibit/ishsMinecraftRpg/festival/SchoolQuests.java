@@ -977,6 +977,39 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         return o.title.isEmpty() ? item : Component.text("“" + o.title + "” ", NamedTextColor.YELLOW).append(item);
     }
 
+    private Set<String> handedOver = Set.of();
+
+    /** 이 NPC들의 클릭과 거래는 다른 플러그인(quasar-world)이 맡는다. 빈 집합이면 모두 원래대로 돌아온다. */
+    public void handOver(Set<String> npcs) {
+        handedOver = Set.copyOf(npcs);
+    }
+
+    public boolean handedOver(String npc) {
+        return handedOver.contains(npc);
+    }
+
+    /**
+     * quasar-world 가 QUASAR 의뢰 둘을 직접 진행할 때 쓰는 창구. 경기 참가와 팀 대기 시간은 다른 의뢰와 똑같이 지킨다.
+     * commit 이 false 면 받을 수 있는지만 보고, true 면 기록하고 완료 처리한다. 재료와 보상은 부르는 쪽이 옮긴다.
+     */
+    public boolean quasarExchange(Player p, boolean bucket, boolean commit) {
+        String id = bucket ? "quasar_bucket" : "quasar_lens";
+        Offer offer = offers.stream().filter(o -> id.equals(o.id)).findFirst().orElse(null);
+        if (offer == null || !game.playing(p) || !"QUASAR".equals(game.match.team(p.getUniqueId()))) {
+            p.sendMessage("경기에 참가 중인 QUASAR 부원만 교환할 수 있습니다.");
+            return false;
+        }
+        SchoolSupply.Check limit = check(p, offer);
+        if (!limit.allowed()) {
+            p.sendMessage(Component.text(reason(limit, offer.limit), NamedTextColor.RED));
+            return false;
+        }
+        if (!commit) return true;
+        if (!saved(p, () -> record(p, offer))) return false;
+        finish(p, offer);
+        return true;
+    }
+
     private void show(Player p, String station) {
         if (!p.isOnline() || !nearby(p, station)) {
             p.sendMessage(TOO_FAR);
@@ -1021,8 +1054,9 @@ public final class SchoolQuests implements CommandExecutor, Listener {
         render(p, inv, menu);
         p.openInventory(inv);
         open.put(p.getUniqueId(), menu);
-        // The window hides the details until an icon is pointed at, so say them in chat too.
-        choices.forEach(o -> p.sendMessage(summary(o, station)));
+        // Multi-row shops show only the selected recipe in chat.
+        if (choices.size() <= 9) choices.forEach(o -> p.sendMessage(summary(o, station)));
+        else p.sendMessage(Component.text("아이템에 커서를 올리면 재료가 보입니다. 재료를 모두 갖고 누르면 바로 교환합니다.", NamedTextColor.GRAY));
         if (!game.playing(p)) p.sendMessage(Component.text(notPlaying(), NamedTextColor.YELLOW));
     }
 
@@ -1394,6 +1428,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             p.closeInventory();
             return;
         }
+        if (menu.offers.size() > 9) p.sendMessage(summary(offer, menu.station));
         if (!game.playing(p)) {
             p.sendMessage(Component.text(notPlaying(), NamedTextColor.YELLOW));
             render(p, e.getView().getTopInventory(), menu);

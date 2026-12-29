@@ -3,6 +3,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.stat;
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItemListener;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
 import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
@@ -70,6 +71,14 @@ public class StatManager {
         updateActionBar(player);
     }
 
+    /** 저절로 차는 몫을 회복한다. HP 표시는 평소 갱신에 맡겨, 떠 있는 안내 문구를 덮지 않는다 */
+    @SuppressWarnings("deprecation")
+    public void regenerate(Player player) {
+        double max = player.getMaxHealth();
+        if (player.isDead() || player.getHealth() >= max) return;
+        player.setHealth(Math.min(max, player.getHealth() + GameplayConfig.regenHearts * 2));
+    }
+
     /** 마인크래프트 체력(하트)을 HP 로 옮겨 적는다. 피해와 회복은 마인크래프트가 하트로 처리한다 */
     public void readHealthBar(Player player) {
         PlayerData data = playerManager.getPlayerData(player.getUniqueId());
@@ -113,6 +122,7 @@ public class StatManager {
     }
 
     private void updateActionBar(Player player, long now) {
+        if (FestivalGame.isQuasar(player.getWorld())) return; // 우주에서는 중력 안내가 이 자리를 쓴다
         UUID uuid = player.getUniqueId();
         PlayerData data = playerManager.getPlayerData(uuid);
         if (data == null || !player.isOnline()) return;
@@ -146,6 +156,10 @@ public class StatManager {
 
     /** 안내 문구를 액션바에 띄운다. 잠시 동안 평소 HP 표시가 덮어쓰지 않는다 */
     public void notice(Player player, String text) {
+        if (FestivalGame.isQuasar(player.getWorld())) {
+            player.sendMessage(LegacyComponentSerializer.legacySection().deserialize(text));
+            return;
+        }
         UUID uuid = player.getUniqueId();
         noticeUntil.put(uuid, System.currentTimeMillis() + NOTICE_MILLIS);
         actionBarStates.remove(uuid);

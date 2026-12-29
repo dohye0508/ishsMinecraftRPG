@@ -2,6 +2,8 @@ package kr.ishs.raibit.ishsMinecraftRpg.npc;
 
 import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalGame;
 import kr.ishs.raibit.ishsMinecraftRpg.festival.SchoolQuests;
+import net.citizensnpcs.api.event.NPCClickEvent;
+import net.citizensnpcs.api.event.NPCLeftClickEvent;
 import net.citizensnpcs.api.event.NPCRightClickEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -20,9 +22,19 @@ public class ClubNpcListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onClick(NPCRightClickEvent event) {
+    public void onRightClick(NPCRightClickEvent event) {
+        onClick(event);
+    }
+
+    /** BetonQuest 는 accept_left_click 이면 왼쪽 클릭으로도 대화를 연다. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onLeftClick(NPCLeftClickEvent event) {
+        onClick(event);
+    }
+
+    private void onClick(NPCClickEvent event) {
         Object key = event.getNPC().data().get(NpcManager.DATA_KEY);
-        if (key == null) return;
+        if (key == null || quests.handedOver(String.valueOf(key))) return;
         String club = quests.clubOf(String.valueOf(key));
         if (club == null || club.equals(FestivalGame.club(event.getClicker()))) return;
         event.setCancelled(true);

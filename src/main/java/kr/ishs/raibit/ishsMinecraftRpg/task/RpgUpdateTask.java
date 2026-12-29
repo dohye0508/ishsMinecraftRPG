@@ -1,6 +1,8 @@
 package kr.ishs.raibit.ishsMinecraftRpg.task;
 
 import kr.ishs.raibit.ishsMinecraftRpg.IshsMinecraftRpg;
+import kr.ishs.raibit.ishsMinecraftRpg.auth.PlayerAuthData;
+import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.GameplayConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import kr.ishs.raibit.ishsMinecraftRpg.festival.FestivalSiege;
@@ -23,11 +25,12 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * 1초마다 플레이어별 사이드바(동아리와 진행 중인 퀘스트), 발광 효과, Tab 목록을 갱신한다.
+ * 1초마다 플레이어별 사이드바(동아리와 진행 중인 퀘스트), 발광 효과, Tab 목록을 갱신하고, 정해진 간격마다 체력을 채운다.
  * 사이드바/Tab 문구와 줄 구성은 messages.yml 에서 온다.
  * (동아리 랭킹은 사이드바가 아니라 월드 랭킹판. ranking 패키지 참고)
  */
@@ -44,11 +47,15 @@ public class RpgUpdateTask implements Runnable {
         List<Component> lastLines = List.of();
         int lastTabOnline = -1;
         long lastTabVersion = -1L;
+        String lastTabName;
+        int tabEntity = -1;
     }
 
     private final IshsMinecraftRpg plugin;
     private final Map<UUID, HudState> hudStates = new HashMap<>();
 
+    /** 마지막 자동 회복 뒤로 지난 시간(초) */
+    private int sinceRegen;
     private int cachedTabOnline = -1;
     private long cachedTabVersion = -1L;
     private String tabHeader = "";
@@ -64,6 +71,8 @@ public class RpgUpdateTask implements Runnable {
         int onlineCount = online.size();
         long msgVersion = Messages.version();
         refreshTemplates(msgVersion, onlineCount);
+        boolean regen = GameplayConfig.regenSeconds > 0 && ++sinceRegen >= GameplayConfig.regenSeconds;
+        if (regen) sinceRegen = 0;
 
         Set<UUID> onlineUuids = hudStates.size() > onlineCount ? new HashSet<>(onlineCount * 2) : null;
         for (Player p : online) {
@@ -72,7 +81,9 @@ public class RpgUpdateTask implements Runnable {
             HudState state = hudStates.computeIfAbsent(uuid, k -> new HudState());
             updateScoreboard(p, state);
             applyPermanentEffects(p);
+            if (regen) plugin.getStatManager().regenerate(p);
             updateTabList(p, state, onlineCount, msgVersion);
+            updateTabName(p, state);
         }
         if (onlineUuids != null) {
             hudStates.keySet().removeIf(id -> !onlineUuids.contains(id));
@@ -147,6 +158,26 @@ public class RpgUpdateTask implements Runnable {
         if (!p.hasPotionEffect(PotionEffectType.GLOWING)) {
             p.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 999999, 0, false, false, false));
         }
+    }
+
+    /**
+     * Tab 목록의 이름 앞에 동아리를 붙인다. 인증 전에는 원래 닉네임 그대로 둔다.
+     * Tab 목록은 인증하지 않은 접속자에게도 보이므로 학번과 실명은 넣지 않는다.
+     */
+    private void updateTabName(Player p, HudState state) {
+        PlayerAuthData auth = plugin.getAuthManager().getAuthData(p);
+        PlayerData pd = PlayerManager.getInstance().getPlayerData(p.getUniqueId());
+        String name = auth == null || pd == null ? null : tabName(p.getName(), auth.isStudent(), pd.getClub());
+        // 다시 접속하면 이름이 처음으로 돌아가 있으므로 접속마다 새로 넣는다
+        if (state.tabEntity == p.getEntityId() && Objects.equals(name, state.lastTabName)) return;
+        p.playerListName(name == null ? null : text(name));
+        state.tabEntity = p.getEntityId();
+        state.lastTabName = name;
+    }
+
+    static String tabName(String player, boolean student, String clubId) {
+        return student ? Messages.get("tab.name-student", "player", player, "club", ClubConfig.label(clubId))
+                : Messages.get("tab.name-teacher", "player", player);
     }
 
     @SuppressWarnings("deprecation")

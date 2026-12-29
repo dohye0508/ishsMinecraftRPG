@@ -63,6 +63,9 @@ stats:
   max-hp:                  # 최대 HP = base + (체력 스탯 x per-point)
     base: 100
     per-point: 15
+  regen:                   # 저절로 차는 체력. 싸우는 중에도 차고, 최대 HP 가 얼마든 하트 칸 수로 셈
+    seconds: 15            # 이 간격(초)마다 회복. 0 이면 자동 회복 끔
+    hearts: 1              # 한 번에 차는 하트 칸 수 (1 = 최대 HP 의 10%)
   walk-speed:              # 걷기 속도 = base + base x min(민첩 x bonus-per-dex-point, max-bonus-ratio)
     base: 0.2              # 마인크래프트 기본 걷기 속도
     bonus-per-dex-point: 0.0003   # 민첩 1당 증가 비율 (0.0003 = 0.03%)
@@ -170,10 +173,23 @@ world:
     KEEP_INVENTORY: true
     MOB_GRIEFING: false
     DO_FIRE_TICK: false
-    NATURAL_REGENERATION: false  # 자연 회복 끔 (커스텀 회복 사용)
+    NATURAL_REGENERATION: false  # 마인크래프트 자연 회복 끔 (대신 위의 stats.regen 사용)
     RANDOM_TICK_SPEED: 3
     ANNOUNCE_ADVANCEMENTS: false
   overworld-game-rules:        # 오버월드에만 추가로 적용
     DO_DAYLIGHT_CYCLE: true
     DO_WEATHER_CYCLE: false
   clear-weather: true          # 오버월드의 비/천둥을 맑게 고정
+  school-time: 6000            # 학교 섬의 시각을 고정 (6000 = 한낮, 0~23999). -1 이면 고정하지 않음. 백운산은 낮과 밤이 그대로 바뀜
+
+# ------------------------------------------------------------
+#  6. 야생(백운산)에서 재료 구하기
+# ------------------------------------------------------------
+wild:
+  # 나뭇잎 한 장이 사라질 때 사과가 나올 확률 (0.03 = 3%). 손으로 캐도, 나무 기둥을 베어 저절로 시들어도 나옵니다.
+  # 어떤 나무든 같습니다. 가위로 캔 잎과 플레이어가 놓은 잎에서는 나오지 않습니다. 0이면 마인크래프트 기본(참나무 0.5%)만 남습니다.
+  leaf-apple-chance: 0.03
+  # 저절로 생긴 소의 자리에 나올 동물의 비율. 소가 들판을 다 채우면 돼지와 닭이 새로 나오지 못해서 나눠 줍니다.
+  # 이미 있던 소도 그 근처에 사람이 가면 이 비율로 바뀝니다. 번식시켜 얻은 소, 이름표나 끈이 달린 소는 그대로입니다.
+  # {COW: 1} 만 적으면 바꾸지 않습니다.
+  cow-mix: {COW: 1, PIG: 1, CHICKEN: 1}

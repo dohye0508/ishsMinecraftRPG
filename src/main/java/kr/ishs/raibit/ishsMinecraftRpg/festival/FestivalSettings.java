@@ -94,7 +94,7 @@ public final class FestivalSettings {
     public final List<String> libraryPages;
     /** {@code null} when festival.yml has no {@code library-secret}: secret quests are then shown to everyone. */
     public final LibrarySecret librarySecret;
-    public final Set<Material> drops, bridges;
+    public final Set<Material> bridges;
     private final TreasureLoot islandTreasure, seaTreasure;
     public final int health, damage, combatSeconds, warmupSeconds;
     /**
@@ -209,7 +209,6 @@ public final class FestivalSettings {
             parsed.add(n.intValue());
         }
         rankPoints = List.copyOf(parsed);
-        drops = materials(cfg, "resource-drops");
         bridges = materials(cfg, "bridge-blocks");
         islandTreasure = TreasureLoot.read(cfg, "treasure-chests.island");
         seaTreasure = TreasureLoot.read(cfg, "treasure-chests.sea");

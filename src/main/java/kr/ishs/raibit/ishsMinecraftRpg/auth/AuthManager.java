@@ -9,7 +9,10 @@ import kr.ishs.raibit.ishsMinecraftRpg.bedrock.BedrockSupport;
 import kr.ishs.raibit.ishsMinecraftRpg.bedrock.ClientType;
 import kr.ishs.raibit.ishsMinecraftRpg.bedrock.LoginFormText;
 import kr.ishs.raibit.ishsMinecraftRpg.bedrock.PlayerNames;
+import kr.ishs.raibit.ishsMinecraftRpg.config.ClubConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
+import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData;
+import kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Location;
@@ -438,10 +441,8 @@ public class AuthManager {
             Messages.send(player, "auth.remembered");
         }
 
-        // 인증 완료된 플레이어와 콘솔에만 닉네임 기반 입장 알림 전송 (실명·학번 미노출)
-        String joinMsg = Messages.get(data.isStudent() ? "auth.join-student" : "auth.join-teacher",
-                "player", player.getName());
-        broadcastAuthenticated(legacy(joinMsg), null);
+        // 인증 완료된 플레이어와 콘솔에만 입장 알림 전송 (실명 미노출)
+        broadcastAuthenticated(legacy(entryText(true, data, player.getName(), clubOf(player))), null);
 
         // 자동 로그인은 대기소를 거치지 않으므로 현재 위치를 유지한다.
         if (source != LoginSource.REMEMBERED || saved.has(returnWorld)) restoreLocation(player);
@@ -458,6 +459,18 @@ public class AuthManager {
                 }
             }
         }, 20L); // 텔레포트 이후 인벤토리 여는 것이 안정적 (1초)
+    }
+
+    /** 입장·퇴장 알림 문구. 학생은 학번과 동아리까지 보여 준다. */
+    static String entryText(boolean join, PlayerAuthData data, String playerName, String clubId) {
+        if (!data.isStudent()) return Messages.get(join ? "auth.join-teacher" : "auth.quit-teacher", "player", playerName);
+        return Messages.get(join ? "auth.join-student" : "auth.quit-student",
+                "player", playerName, "id", data.getStudentId(), "club", ClubConfig.label(clubId));
+    }
+
+    static String clubOf(Player player) {
+        PlayerData rpgData = PlayerManager.getInstance().getPlayerData(player);
+        return rpgData == null ? null : rpgData.getClub();
     }
 
     /** 인증 완료된 온라인 플레이어와 콘솔에만 알림을 보낸다. */

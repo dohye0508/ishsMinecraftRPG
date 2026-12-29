@@ -169,7 +169,7 @@ npc:
 # 레벨과 스탯은 /stat, 동아리 랭킹은 월드 랭킹판(ranking.yml)에서 봅니다.
 scoreboard:
   title: "&l{club}"                        # 맨 위 가운데. 색은 동아리마다 정해져 있습니다.
-  title-none: "&7동아리 없음"               # 동아리가 없을 때
+  title-none: "&7동아리 없음"               # 동아리가 없을 때 (접속 알림과 Tab 목록에서도 씁니다)
   club-none: "&7없음"                      # /스탯조정 에서 동아리가 없을 때
   # 퀘스트마다 두 줄(이름과 지금 할 일)입니다.
   # 15줄이 넘으면 NPC에게 받은 퀘스트부터 보여 주고 나머지는 quest-more 한 줄로 줄입니다.
@@ -288,6 +288,9 @@ ranking-board:
 # ---- Tab 목록 (Tab 키를 눌렀을 때 위/아래 문구) ----
 # {online} 접속자 수
 tab:
+  # Tab 목록에 보이는 이름. {club} 동아리, {player} 닉네임 (인증하지 않은 사람에게도 보이므로 학번은 넣지 않습니다)
+  name-student: "&7[{club}&7] &f{player}"
+  name-teacher: "&7[선생님] &f{player}"
   header:
     - "&6&l⚔ ISHS RPG ⚔"
     - "&7현재 접속자: &f{online}명"
@@ -399,10 +402,11 @@ auth:
     - "&b즐거운 모험 되세요! ⚔"
     - "&8&l--------------------------------------------------"
 
-  # 입장/퇴장 알림 (인증 완료자에게만 닉네임 중심으로 표시, 실명·학번은 OP 전용 /인증목록 에서만 조회)
-  join-student: "&8[&a+&8] &f{player} &f님이 접속했습니다."
+  # 입장/퇴장 알림 (인증 완료자에게만 표시, 실명은 OP 전용 /인증목록 에서만 조회)
+  # {player} 닉네임, {id} 학번, {club} 동아리 (없으면 scoreboard.title-none)
+  join-student: "&8[&a+&8] &f{player} &7({id} / {club}&7) &f님이 접속했습니다."
   join-teacher: "&8[&a+&8] &f{player} &7(선생님) &f님이 접속했습니다."
-  quit-student: "&8[&c-&8] &f{player} &f님이 퇴장했습니다."
+  quit-student: "&8[&c-&8] &f{player} &7({id} / {club}&7) &f님이 퇴장했습니다."
   quit-teacher: "&8[&c-&8] &f{player} &7(선생님) &f님이 퇴장했습니다."
 
   # 인증 실패. {remaining} 남은 시도 횟수

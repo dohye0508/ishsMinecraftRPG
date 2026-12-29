@@ -227,6 +227,11 @@ public final class FestivalGame implements CommandExecutor, Listener {
         return w != null && w.getKey().equals(OVERWORLD_KEY);
     }
 
+    /** quasar-world 플러그인이 만드는 우주. 시간과 화면 안내(액션바)를 그 플러그인이 맡는다. 설치하지 않으면 없는 월드다. */
+    public static boolean isQuasar(World w) {
+        return w != null && w.getKey().getNamespace().equals("quasarworld");
+    }
+
     public boolean isWild(World w) {
         return w != null && w.getKey().equals(settings.wildKey);
     }
@@ -406,6 +411,12 @@ public final class FestivalGame implements CommandExecutor, Listener {
         return settings.bases.get(team).home().center(mainWorld());
     }
 
+    /** 전투 직후이거나 탈것에 타고 있어서 순간이동할 수 없는 상태. */
+    public boolean travelLocked(Player p) {
+        long until = p.getPersistentDataContainer().getOrDefault(lastCombat, PersistentDataType.LONG, 0L);
+        return until > System.currentTimeMillis() || p.isInsideVehicle();
+    }
+
     void travel(Player p, Trip trip) {
         if (!auth(p)) {
             p.sendMessage("인증 후 이동할 수 있습니다.");
@@ -415,10 +426,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
             p.sendMessage(trip == Trip.BASE ? "귀환할 수 있는 자기 동아리 거점이 없습니다." : "진행 중인 경기의 참가자가 이용할 수 있습니다.");
             return;
         }
-        long until =
-                p.getPersistentDataContainer()
-                        .getOrDefault(lastCombat, PersistentDataType.LONG, 0L);
-        if (until > System.currentTimeMillis() || p.isInsideVehicle()) {
+        if (travelLocked(p)) {
             p.sendMessage("전투가 끝나고 탈것에서 내린 뒤 이동하세요.");
             return;
         }
@@ -868,6 +876,16 @@ public final class FestivalGame implements CommandExecutor, Listener {
             sender.sendMessage("야생, 학교 포털, 여섯 코어 및 귀환 발판을 확인하세요.");
             return;
         }
+        // Imported school maps can have all six bases but no library lectern.
+        var library = settings.library;
+        var stand = library.block(mainWorld());
+        if (settings.librarySecret != null && stand.getType().isAir())
+            stand.setType(Material.LECTERN, false);
+        if (!FestivalArena.refreshLibrary(mainWorld(), settings, hintBook)) {
+            sender.sendMessage("지혜의 샘 " + library.x() + " " + library.y() + " " + library.z()
+                    + " 위치에 빈 독서대를 놓아 주세요. 기존 블록과 책은 그대로 두었습니다.");
+            if (settings.librarySecret != null) return;
+        }
         Map<UUID, String> present = new HashMap<>();
         for (Player p : Bukkit.getOnlinePlayers())
             if (auth(p) && club(p) != null) present.put(p.getUniqueId(), club(p));
@@ -884,9 +902,6 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 plugin.getLogger().warning("학교 의뢰 기록을 저장하지 못했습니다. 경기는 그대로 시작합니다: " + e.getMessage());
             }
             lastSecondsLeft = -1;
-            // A book from an older setting could name the hidden legend.
-            if (!FestivalArena.refreshLibrary(mainWorld(), settings, hintBook))
-                sender.sendMessage("지혜의 샘 독서대가 없거나 다른 책이 꽂혀 있어 단서 책을 넣지 못했습니다. 독서대를 확인하세요.");
             List<String> missing = quests.missingSceneBlocks(mainWorld());
             if (!missing.isEmpty())
                 sender.sendMessage("전설 장면에 쓸 블록이 없어 그 조각을 얻을 수 없습니다. 이 자리에 블록을 놓으세요: " + String.join(" / ", missing));
