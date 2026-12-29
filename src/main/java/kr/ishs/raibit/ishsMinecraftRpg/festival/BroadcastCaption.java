@@ -6,12 +6,27 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextDecoration;
 
+import java.util.regex.Pattern;
+
 /** 중계 계정이 자바 아이템 팩을 받은 뒤에만 큰 자막을 쓴다. */
 final class BroadcastCaption {
     private static final Key FONT = Key.key("ishsrpg", "broadcast");
-    private static final char LIVE = '\ue000', PAD = '\ue001', JOIN = '\ue002';
+    private static final char LIVE = '\ue000', PAD = '\ue001', JOIN = '\ue002', NAME_ZERO = '\ue010';
+    private static final Pattern DRAWABLE = Pattern.compile("[A-Za-z0-9_.+-]+");
 
     private BroadcastCaption() {}
+
+    /** 이름 속 숫자는 체력과 섞여 보이지 않게 흰 글자로 바꾼다. 픽셀 글꼴에 없는 글자가 있으면 {@code otherwise}를 쓴다. */
+    static String name(String name, String otherwise, boolean loaded) {
+        if (!loaded) return name;
+        if (!DRAWABLE.matcher(name).matches()) return otherwise;
+        var drawn = new StringBuilder(name);
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c >= '0' && c <= '9') drawn.setCharAt(i, (char) (NAME_ZERO + c - '0'));
+        }
+        return drawn.toString();
+    }
 
     static Component render(String text, boolean loaded) {
         if (!loaded) {

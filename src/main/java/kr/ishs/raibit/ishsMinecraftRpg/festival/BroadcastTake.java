@@ -90,7 +90,7 @@ final class BroadcastTake {
         return team == null ? "학교 전경" : team;
     }
 
-    String caption(boolean fixed) {
+    String caption(boolean fixed, boolean packed) {
         if (game.match.phase() == FestivalMatch.Phase.FINISHED)
             return game.match.winners().size() == 1 ? game.match.winner() + "  우승" : "공동 우승";
         if (shot == null) return game.match.running() ? "참가자 대기" : "곰솔제  경기 준비 중";
@@ -102,9 +102,9 @@ final class BroadcastTake {
         Player rival = shot.opponent() == null ? null : Bukkit.getPlayer(shot.opponent());
         if (rival != null) {
             boolean swap = !pov && camera.opponentLeft();
-            return fighter(swap ? rival : target) + "  VS  " + fighter(swap ? target : rival);
+            return fighter(swap ? rival : target, packed) + "  VS  " + fighter(swap ? target : rival, packed);
         }
-        return (fixed ? "고정 시점" : pov ? "선수 시점" : "추적") + "  |  " + fighter(target);
+        return (fixed ? "고정 시점" : pov ? "선수 시점" : "추적") + "  |  " + fighter(target, packed);
     }
 
     private String baseCaption(String base, String attacker) {
@@ -115,10 +115,10 @@ final class BroadcastTake {
         return label + "  " + game.match.hp(base) + "/" + max;
     }
 
-    private String fighter(Player p) {
+    private String fighter(Player p, boolean packed) {
         double max = p.getAttribute(Attribute.MAX_HEALTH).getValue();
         int percent = (int) Math.ceil(100 * p.getHealth() / max);
-        return game.match.team(p.getUniqueId()) + " " + percent + "%";
+        return BroadcastCaption.name(p.getName(), game.match.team(p.getUniqueId()), packed) + " " + percent + "%";
     }
 
     void close() {

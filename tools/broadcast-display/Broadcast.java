@@ -274,7 +274,13 @@ public final class Broadcast {
         int w = gui.guiWidth(), h = gui.guiHeight();
         if (live.size() == 1) {
             Component text = text(live.getFirst());
-            gui.textWithBackdrop(font, text, (w - font.width(text)) / 2, h - 72, font.width(text), -1);
+            int width = font.width(text);
+            float fit = Math.min(1, (w - 16f) / width);
+            gui.pose().pushMatrix();
+            gui.pose().translate(w / 2f, h - 72);
+            gui.pose().scale(fit);
+            gui.textWithBackdrop(font, text, -width / 2, 0, width, -1);
+            gui.pose().popMatrix();
             return;
         }
         int widest = live.stream().mapToInt(shot -> font.width(text(shot))).max().orElse(1);

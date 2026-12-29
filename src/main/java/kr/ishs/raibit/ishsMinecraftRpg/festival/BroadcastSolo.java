@@ -29,8 +29,8 @@ final class BroadcastSolo extends BroadcastView {
             approaching = null;
         }
         take.firstPerson(firstPerson);
-        game.plugin.getStatManager().notice(screen, BroadcastCaption.render(take.caption(director.fixed()),
-                game.plugin.itemPacks().loaded(screen)));
+        boolean packed = game.plugin.itemPacks().loaded(screen);
+        game.plugin.getStatManager().notice(screen, BroadcastCaption.render(take.caption(director.fixed(), packed), packed));
     }
 
     @Override

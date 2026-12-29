@@ -147,7 +147,7 @@ final class BroadcastStage extends BroadcastView {
             out.writeByte(ready.size());
             for (BroadcastTake take : ready) {
                 out.writeInt(take.eye().getEntityId());
-                out.writeUTF(BroadcastCaption.label(take.caption(director.fixed()), packed));
+                out.writeUTF(BroadcastCaption.label(take.caption(director.fixed(), packed), packed));
             }
             // 클라이언트가 거점마다 지형을 미리 그려 두게 한다.
             if (sent == null && screen.getWorld() == hub.getWorld()) {

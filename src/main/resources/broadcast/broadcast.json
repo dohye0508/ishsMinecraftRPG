@@ -18,7 +18,12 @@
         "선수시고정복대기",
         "승우동전환경참가",
         "자준비중곰솔제\ue000",
-        "\ue001\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+        "\ue001abcdefg",
+        "hijklmno",
+        "pqrstuvw",
+        "xyz_.+-\ue010",
+        "\ue011\ue012\ue013\ue014\ue015\ue016\ue017\ue018",
+        "\ue019\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
       ],
       "file" : "ishsrpg:font/broadcast.png",
       "height" : 21,
