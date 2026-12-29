@@ -891,6 +891,16 @@ public final class FestivalGame implements CommandExecutor, Listener {
                     sender.sendMessage("야생, 학교 포털, 여섯 코어 및 귀환 발판을 확인하세요.");
                     return true;
                 }
+                // Imported school maps can have all six bases but no library lectern.
+                var library = settings.library;
+                var stand = library.block(mainWorld());
+                if (settings.librarySecret != null && stand.getType().isAir())
+                    stand.setType(Material.LECTERN, false);
+                if (!FestivalArena.refreshLibrary(mainWorld(), settings, hintBook)) {
+                    sender.sendMessage("지혜의 샘 " + library.x() + " " + library.y() + " " + library.z()
+                            + " 위치에 빈 독서대를 놓아 주세요. 기존 블록과 책은 그대로 두었습니다.");
+                    if (settings.librarySecret != null) return true;
+                }
                 Map<UUID, String> present = new HashMap<>();
                 for (Player p : Bukkit.getOnlinePlayers())
                     if (auth(p) && club(p) != null) present.put(p.getUniqueId(), club(p));
@@ -907,9 +917,6 @@ public final class FestivalGame implements CommandExecutor, Listener {
                         plugin.getLogger().warning("학교 의뢰 기록을 저장하지 못했습니다. 경기는 그대로 시작합니다: " + e.getMessage());
                     }
                     lastSecondsLeft = -1;
-                    // A book from an older setting could name the hidden legend.
-                    if (!FestivalArena.refreshLibrary(mainWorld(), settings, hintBook))
-                        sender.sendMessage("지혜의 샘 독서대가 없거나 다른 책이 꽂혀 있어 단서 책을 넣지 못했습니다. 독서대를 확인하세요.");
                     List<String> missing = quests.missingSceneBlocks(mainWorld());
                     if (!missing.isEmpty())
                         sender.sendMessage("전설 장면에 쓸 블록이 없어 그 조각을 얻을 수 없습니다. 이 자리에 블록을 놓으세요: " + String.join(" / ", missing));
