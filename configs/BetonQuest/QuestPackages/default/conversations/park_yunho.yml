@@ -1,25 +1,55 @@
 conversations:
   park_yunho:
     quester: "박윤호"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # 의뢰 "이 삼각김밥은 누구시죠?" 의 대사. 조건과 보상은 quest_photo.yml 에 있습니다.
+    # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
+    # 지혜의 샘 비밀을 모르는 사람에게는 locked 만 말합니다.
+    first: has_photo,no_room,can_buy,need_diamond,again,start,locked
     NPC_options:
-      trade:
-        text: "&f[박윤호]&f 사진 한 장에 다이아몬드 하나. 깎아 주는 건 없어."
-        conditions: met_park_yunho
-        pointers: festival_open
+      # ---- 의뢰를 받기 전 ----
+      locked:
+        text: "&f[박윤호]&f 음... 그 이야기는 아직 할 수 없어. 지혜의 샘에 먼저 다녀와."
+        pointers: end_ok
       start:
-        text: "&f[박윤호]&f 이 삼각김밥은 누구시죠? 궁금하면 다이아몬드 하나. 금단의 사진을 넘기지. 역사 선생님께 보여 드려 봐."
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        text: "&f[박윤호]&f 이 삼각김밥은 누구시죠? ...궁금해? 역사 선생님의 옛날 사진이 내 손에 있거든. 관심 있어?"
+        conditions: knows_secret
+        pointers: accept,end_ok
+      again:
+        text: "&f[박윤호]&f 사진이 한 장 더 있는데. 이번에도 다이아몬드 하나야. 관심 있어?"
+        conditions: knows_secret,photo_helped
+        pointers: accept,end_ok
+      accepted:
+        text: "&f[박윤호]&f 다이아몬드 하나면 금단의 사진을 넘기지. 과외비보다 싸다. 사진은 본관 1층 역사관의 박지혜 선생님께 보여 드려 봐."
+        pointers: give_diamond,end_ok
+      # ---- 의뢰를 받은 뒤 ----
+      need_diamond:
+        text: "&f[박윤호]&f 사진 한 장에 다이아몬드 하나. 깎아 주는 건 없어. 야생에서 캐 와."
+        conditions: photo_on
+        pointers: end_ok
+      can_buy:
+        text: "&f[박윤호]&f 오, 다이아몬드. 거래할 준비가 됐네?"
+        conditions: photo_on,photo_has_diamond
+        pointers: give_diamond,end_ok
+      no_room:
+        text: "&f[박윤호]&f 다이아몬드는 있는데 사진을 넣을 자리가 없네. 가방 한 칸만 비우고 와."
+        conditions: photo_on,photo_has_diamond,!has_room
+        pointers: end_ok
+      sold:
+        text: "&f[박윤호]&f 좋은 거래였어. 자, 금단의 사진. 어디서 났는지는 비밀이다. 역사관의 박지혜 선생님께 가 봐."
+        pointers: end_ok
+      has_photo:
+        text: "&f[박윤호]&f 사진은 본관 1층 역사관의 박지혜 선생님께 보여 드려. 표정이 볼 만할걸?"
+        conditions: photo_on,photo_has_photo
+        pointers: end_ok
     player_options:
-      festival_open:
-        text: "[의뢰 보기]"
-        actions: festival_park_yunho
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_park_yunho,festival_park_yunho
+      accept:
+        text: "[관심 있다고 한다]"
+        actions: photo_accept
+        pointers: accepted
+      give_diamond:
+        text: "[다이아몬드를 건넨다]"
+        conditions: photo_has_diamond,has_room
+        actions: photo_buy
+        pointers: sold
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

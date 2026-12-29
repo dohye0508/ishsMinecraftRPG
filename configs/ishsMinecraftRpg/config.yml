@@ -120,7 +120,7 @@ border:
 #  4. /퀘스트 에 보여줄 퀘스트 이름
 # ------------------------------------------------------------
 # 형식:  BetonQuest 오브젝티브 ID: "화면에 보여줄 이름"
-# 오브젝티브 ID는 BetonQuest/QuestPackages/default/main.yml 의 objectives 항목에 있는 이름과 같아야 합니다.
+# 오브젝티브 ID는 BetonQuest/QuestPackages/default 의 main.yml, quest_*.yml 의 objectives 항목에 있는 이름과 같아야 합니다.
 # 새 퀘스트를 만들면 여기에 한 줄만 추가하면 /퀘스트 목록에 나타납니다.
 quests:
   logic_quest_obj: "LOGIC 부짱 - 좀비 사냥"
@@ -132,6 +132,12 @@ quests:
   plutonium_quest_obj: "PLUTONIUM 부짱 - 철 광석 채굴"
   dorm1_quest_obj: "1학년 사감쌤 - 빵 제작"
   dorm2_quest_obj: "2학년 사감쌤 - 다이아몬드 채굴"
+  ramen_quest: "라면 유인 대작전! (원숭이의 라면 봉지 → 학생의 라면 → 교감 선생님)"
+  bongchang_quest: "독립운동가 이봉창의 의지를 이어 받아... (학생 1~5의 서명 → 학생회장 김규원)"
+  hose_quest: "아니 아침마다 계속 물을 뿌려... (자갈과 흙 → 축축한 학생 → 왕사감 박영권)"
+  pond_quest: "저 물을 떠오라고요? (유리병과 가죽 신발 → 박세린)"
+  ahn_quest: "알앤이 연구용 사과가 사라졌어 (종이로 반성문 세 장 → 안지혜 선생님)"
+  photo_quest: "이 삼각김밥은 누구시죠? (다이아몬드 → 박윤호의 사진 → 박지혜 선생님)"
 
 
 

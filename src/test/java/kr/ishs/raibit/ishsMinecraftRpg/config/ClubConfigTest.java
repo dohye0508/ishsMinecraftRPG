@@ -22,16 +22,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ClubConfigTest {
 
-    /** 설정 파일로 옮기기 전 ClubListener 의 switch 와 ClubGUI 에 있던 값 */
+    /** 기본 clubs.yml 의 값. 체력 보너스는 동아리마다 달라 불공평해서 뺐다 */
     private static final String[][] PREVIOUS = {
             // id, material, slot, bonus(stat=amount,...)
-            {"LOGIC", "BOOK", "10", "intel=15,hp=5"},
+            {"LOGIC", "BOOK", "10", "intel=15"},
             {"WIN", "ANVIL", "11", "str=10,dex=10"},
             {"TNT", "TNT", "12", "str=10,intel=10"},
-            {"LOTTOL", "WHEAT", "13", "hp=15,dex=5"},
+            {"LOTTOL", "WHEAT", "13", "dex=5"},
             {"QUASAR", "ENDER_PEARL", "14", "intel=10,dex=10"},
             {"RAIBIT", "REDSTONE", "15", "dex=15,intel=5"},
-            {"PLUTONIUM", "IRON_BLOCK", "16", "str=10,hp=10"},
+            {"PLUTONIUM", "IRON_BLOCK", "16", "str=10"},
     };
 
     private static final Logger LOG = Logger.getLogger("test-clubs");
@@ -51,6 +51,12 @@ class ClubConfigTest {
     @BeforeAll
     static void loadDefaults() {
         ClubConfig.load(TestSupport.plugin("clubs.yml"), LOG);
+    }
+
+    @Test
+    void everyClubGetsTheSameHealth() {
+        for (ClubConfig.Club club : ClubConfig.all())
+            assertEquals(0, club.bonus.getOrDefault("hp", 0), club.id);
     }
 
     @Test
