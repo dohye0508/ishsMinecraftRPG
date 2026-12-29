@@ -17,6 +17,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.*;
@@ -75,8 +77,17 @@ public final class FestivalTutorial implements Listener, CommandExecutor {
     public void tick(Player p) {
         if (!game.playing(p) || p.isDead()) return;
         UUID id = p.getUniqueId();
-        if (round == game.match.round() && !changed.remove(id) && shown.containsKey(id)) return;
-        if (!p.getPersistentDataContainer().has(finished)) guide(p, false);
+        if (p.getPersistentDataContainer().has(finished)) return;
+        // Ingredients temporarily leave storage while the player fills a trade or crafting grid.
+        var top = p.getOpenInventory().getTopInventory();
+        if (top.getType() == InventoryType.MERCHANT || !p.getItemOnCursor().isEmpty()) return;
+        if (top instanceof CraftingInventory crafting)
+            for (var item : crafting.getMatrix()) if (item != null && !item.isEmpty()) return;
+
+        // A teammate can start a cooldown even when this player's inventory stays the same.
+        Hint last = shown.get(id);
+        if (round == game.match.round() && !changed.remove(id) && last != null && last.step() != Step.EXCHANGE) return;
+        guide(p, false);
     }
 
     private void guide(Player p, boolean requested) {
