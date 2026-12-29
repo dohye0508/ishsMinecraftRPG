@@ -81,6 +81,9 @@ public final class GameplayConfig {
     public static int shiftClickAmount;
     public static int startingPoints;
     public static double hpBase, hpPerPoint;
+    /** 이 간격(초)마다 regenHearts 칸씩 저절로 회복한다. 0 이면 회복하지 않는다. */
+    public static int regenSeconds;
+    public static double regenHearts;
     public static double walkSpeedBase, walkSpeedPerDex, walkSpeedMaxBonus;
 
     // ---- leveling ----
@@ -154,6 +157,8 @@ public final class GameplayConfig {
         startingPoints = (int) num(c, "stats.starting-points", log);
         hpBase = num(c, "stats.max-hp.base", log);
         hpPerPoint = num(c, "stats.max-hp.per-point", log);
+        regenSeconds = (int) num(c, "stats.regen.seconds", log);
+        regenHearts = num(c, "stats.regen.hearts", log);
         walkSpeedBase = num(c, "stats.walk-speed.base", log);
         walkSpeedPerDex = num(c, "stats.walk-speed.bonus-per-dex-point", log);
         walkSpeedMaxBonus = num(c, "stats.walk-speed.max-bonus-ratio", log);

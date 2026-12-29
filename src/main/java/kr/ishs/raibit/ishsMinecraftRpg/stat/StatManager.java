@@ -71,6 +71,14 @@ public class StatManager {
         updateActionBar(player);
     }
 
+    /** 저절로 차는 몫을 회복한다. HP 표시는 평소 갱신에 맡겨, 떠 있는 안내 문구를 덮지 않는다 */
+    @SuppressWarnings("deprecation")
+    public void regenerate(Player player) {
+        double max = player.getMaxHealth();
+        if (player.isDead() || player.getHealth() >= max) return;
+        player.setHealth(Math.min(max, player.getHealth() + GameplayConfig.regenHearts * 2));
+    }
+
     /** 마인크래프트 체력(하트)을 HP 로 옮겨 적는다. 피해와 회복은 마인크래프트가 하트로 처리한다 */
     public void readHealthBar(Player player) {
         PlayerData data = playerManager.getPlayerData(player.getUniqueId());

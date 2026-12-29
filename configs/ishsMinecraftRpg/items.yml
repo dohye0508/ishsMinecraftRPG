@@ -514,12 +514,13 @@ items:
   festival_tea:
     material: POTION
     name: "&a자스민 차"
-    lore: ["학교 찻집에 설탕과 유리병을 주고 신속 효과가 있는 차를 받으세요."]
+    lore: ["학교 찻집에 설탕과 유리병을 주고 신속과 재생 효과가 있는 차를 받으세요."]
     effects:
       - trigger: RIGHT_CLICK
         consume: true
         actions:
           - {type: POTION, target: SELF, potion: SPEED, seconds: 8, level: 1}
+          - {type: POTION, target: SELF, potion: REGENERATION, seconds: 8, level: 2}  # 하트 3칸
   festival_barley:
     material: POTION
     name: "&a전해성의 보리차"

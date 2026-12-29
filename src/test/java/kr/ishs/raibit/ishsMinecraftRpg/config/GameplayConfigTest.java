@@ -198,4 +198,10 @@ class GameplayConfigTest {
         assertTrue(GameplayConfig.clearWeather);
         assertEquals(6000, GameplayConfig.schoolTime);
     }
+
+    @Test
+    void healthComesBackOneHeartEveryFifteenSeconds() {
+        assertEquals(15, GameplayConfig.regenSeconds);
+        assertEquals(1.0, GameplayConfig.regenHearts, 1e-9);
+    }
 }

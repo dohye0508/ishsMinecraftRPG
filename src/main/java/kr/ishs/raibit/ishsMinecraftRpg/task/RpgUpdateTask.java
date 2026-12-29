@@ -30,7 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 1초마다 플레이어별 사이드바(동아리와 진행 중인 퀘스트), 발광 효과, Tab 목록을 갱신한다.
+ * 1초마다 플레이어별 사이드바(동아리와 진행 중인 퀘스트), 발광 효과, Tab 목록을 갱신하고, 정해진 간격마다 체력을 채운다.
  * 사이드바/Tab 문구와 줄 구성은 messages.yml 에서 온다.
  * (동아리 랭킹은 사이드바가 아니라 월드 랭킹판. ranking 패키지 참고)
  */
@@ -54,6 +54,8 @@ public class RpgUpdateTask implements Runnable {
     private final IshsMinecraftRpg plugin;
     private final Map<UUID, HudState> hudStates = new HashMap<>();
 
+    /** 마지막 자동 회복 뒤로 지난 시간(초) */
+    private int sinceRegen;
     private int cachedTabOnline = -1;
     private long cachedTabVersion = -1L;
     private String tabHeader = "";
@@ -69,6 +71,8 @@ public class RpgUpdateTask implements Runnable {
         int onlineCount = online.size();
         long msgVersion = Messages.version();
         refreshTemplates(msgVersion, onlineCount);
+        boolean regen = GameplayConfig.regenSeconds > 0 && ++sinceRegen >= GameplayConfig.regenSeconds;
+        if (regen) sinceRegen = 0;
 
         Set<UUID> onlineUuids = hudStates.size() > onlineCount ? new HashSet<>(onlineCount * 2) : null;
         for (Player p : online) {
@@ -77,6 +81,7 @@ public class RpgUpdateTask implements Runnable {
             HudState state = hudStates.computeIfAbsent(uuid, k -> new HudState());
             updateScoreboard(p, state);
             applyPermanentEffects(p);
+            if (regen) plugin.getStatManager().regenerate(p);
             updateTabList(p, state, onlineCount, msgVersion);
             updateTabName(p, state);
         }

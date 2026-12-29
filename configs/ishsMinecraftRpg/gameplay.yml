@@ -63,6 +63,9 @@ stats:
   max-hp:                  # 최대 HP = base + (체력 스탯 x per-point)
     base: 100
     per-point: 15
+  regen:                   # 저절로 차는 체력. 싸우는 중에도 차고, 최대 HP 가 얼마든 하트 칸 수로 셈
+    seconds: 15            # 이 간격(초)마다 회복. 0 이면 자동 회복 끔
+    hearts: 1              # 한 번에 차는 하트 칸 수 (1 = 최대 HP 의 10%)
   walk-speed:              # 걷기 속도 = base + base x min(민첩 x bonus-per-dex-point, max-bonus-ratio)
     base: 0.2              # 마인크래프트 기본 걷기 속도
     bonus-per-dex-point: 0.0003   # 민첩 1당 증가 비율 (0.0003 = 0.03%)
@@ -170,7 +173,7 @@ world:
     KEEP_INVENTORY: true
     MOB_GRIEFING: false
     DO_FIRE_TICK: false
-    NATURAL_REGENERATION: false  # 자연 회복 끔 (커스텀 회복 사용)
+    NATURAL_REGENERATION: false  # 마인크래프트 자연 회복 끔 (대신 위의 stats.regen 사용)
     RANDOM_TICK_SPEED: 3
     ANNOUNCE_ADVANCEMENTS: false
   overworld-game-rules:        # 오버월드에만 추가로 적용

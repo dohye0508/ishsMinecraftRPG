@@ -320,7 +320,7 @@ quests:
   # ============================================================
   festival_tea:
     npc: principal
-    story: "학교 찻집에 설탕과 유리병을 주고 신속 효과가 있는 차를 받으세요."
+    story: "학교 찻집에 설탕과 유리병을 주고 신속과 재생 효과가 있는 차를 받으세요."
     cost: {SUGAR: 2, GLASS_BOTTLE: 1}
   festival_barley:
     npc: principal
