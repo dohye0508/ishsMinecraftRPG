@@ -53,6 +53,30 @@ public class StatManager {
         updateHealthBar(player);
     }
 
+    /** 하트 기준으로 회복한다. points 2 = 하트 1칸 = 최대 HP 의 10%. 최대 HP 가 얼마든 화면에 보이는 만큼 찬다 */
+    @SuppressWarnings("deprecation")
+    public void heal(Player player, double points) {
+        if (player.isDead()) return;
+        player.setHealth(Math.min(player.getMaxHealth(), player.getHealth() + points));
+        updateActionBar(player);
+    }
+
+    /** 마인크래프트 체력(하트)을 HP 로 옮겨 적는다. 피해와 회복은 마인크래프트가 하트로 처리한다 */
+    public void readHealthBar(Player player) {
+        PlayerData data = playerManager.getPlayerData(player.getUniqueId());
+        if (data != null && data.getMaxHp() > 0) data.setCurrentHp(toHp(player.getHealth(), data.getMaxHp()));
+    }
+
+    /** 하트 점수(하트 1칸 = 2)를 HP 로 바꾼다 */
+    public static double toHp(double points, double maxHp) {
+        return points * maxHp / VANILLA_HEALTH_BAR;
+    }
+
+    /** HP 를 하트 점수로 바꾼다 */
+    public static double toHearts(double hp, double maxHp) {
+        return hp * VANILLA_HEALTH_BAR / maxHp;
+    }
+
     @SuppressWarnings("deprecation")
     public void updateHealthBar(Player player) {
         PlayerData data = playerManager.getPlayerData(player.getUniqueId());
@@ -69,6 +93,7 @@ public class StatManager {
     public void updateActionBar(Player player) {
         PlayerData data = playerManager.getPlayerData(player.getUniqueId());
         if (data == null || !player.isOnline()) return;
+        readHealthBar(player);
 
         String text = Messages.get("stat.actionbar",
                 "hp", (int) data.getCurrentHp(), "max-hp", (int) data.getMaxHp());

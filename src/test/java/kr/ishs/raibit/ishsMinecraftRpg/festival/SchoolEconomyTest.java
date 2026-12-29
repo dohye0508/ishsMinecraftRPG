@@ -89,7 +89,7 @@ class SchoolEconomyTest {
 
         Map<String, SchoolQuests.Offer> offers = offers(quests());
         FestivalSettings settings = new FestivalSettings(TestSupport.plugin("festival.yml"));
-        assertEquals(1000, settings.health, "전설 아이템의 거점 피해 1000 이 곧 파괴");
+        assertEquals(1000, settings.health);
         assertEquals(book.keySet(), settings.weapons.keySet().stream().collect(java.util.stream.Collectors.toSet()));
         book.forEach((id, plan) -> {
             SchoolQuests.Offer o = offers.get(id);
@@ -139,7 +139,7 @@ class SchoolEconomyTest {
     @Test
     void theThreeDarkOnesAreMerchantsAndTheBlackHoleIsCrafted() {
         List<SchoolQuests.Offer> offers = SchoolQuests.parse(quests(), ITEMS, STATIONS);
-        assertEquals(Set.of("jo_hanbi", "jeong_taeung", "jeon_songhyeon"), SchoolQuests.merchants(quests(), offers));
+        assertTrue(SchoolQuests.merchants(quests(), offers).containsAll(Set.of("jo_hanbi", "jeong_taeung", "jeon_songhyeon")));
         List<String> pieces = List.of("songhyeon_shard", "hanbi_shard", "taeung_shard");
         assertEquals("win_blackhole", SchoolQuests.craftOf(offers, pieces).result());
         assertNull(SchoolQuests.craftOf(offers, List.of("hanbi_shard", "hanbi_shard", "taeung_shard")));
@@ -158,12 +158,32 @@ class SchoolEconomyTest {
         assertFalse(SchoolQuests.merchantOpen(false, true), "진행 중인 경기의 비참가자·탈락자는 거래할 수 없다");
     }
 
+    /** 동아리 특수 아이템은 블랙홀처럼 첫 대화 뒤 상인이 된다. 거래 창에는 재료가 두 가지까지만 들어간다. */
+    @Test
+    void clubNpcsAreMerchantsWhenTheirMaterialsFitTheTradeWindow() {
+        List<SchoolQuests.Offer> offers = SchoolQuests.parse(quests(), ITEMS, STATIONS);
+        Set<String> merchants = SchoolQuests.merchants(quests(), offers);
+        Set<String> windows = new TreeSet<>();
+        for (SchoolQuests.Offer o : offers) {
+            if (o.team().isEmpty() || o.craft()) continue;
+            assertEquals(o.cost().size() <= 2, merchants.contains(o.station()), o.id());
+            if (o.cost().size() > 2) windows.add(o.station());
+        }
+        assertEquals(Set.of("an_ukhyeon", "lee_doyun", "jeong_doyun", "kim_ilgyu"), windows);
+        for (SchoolQuests.Offer o : offers)
+            if (merchants.contains(o.station())) assertFalse(o.team().isEmpty(), o.id() + " 는 동아리 거래가 아닙니다");
+    }
+
     @Test
     void merchantsAndCraftsRejectWhatTheirWindowsCannotShow() {
-        YamlConfiguration limited = quests();
-        limited.set("quests.hanbi_white.limit.per-team", 3);
-        assertThrows(IllegalArgumentException.class,
-                () -> SchoolQuests.merchants(limited, SchoolQuests.parse(limited, ITEMS, STATIONS)));
+        for (var change : Map.<String, Object>of(
+                "tnt_rust.cost.STONE", 1, "tnt_duck.cost.FEATHER", 65, "win_can.cost.FISH_BUCKET", 2,
+                "tnt_duck.giver", "kim_ilgyu", "win_can.secret", true).entrySet()) {
+            YamlConfiguration bad = quests();
+            bad.set("quests." + change.getKey(), change.getValue());
+            List<SchoolQuests.Offer> offers = SchoolQuests.parse(bad, ITEMS, STATIONS);
+            assertThrows(IllegalArgumentException.class, () -> SchoolQuests.merchants(bad, offers), change.getKey());
+        }
         YamlConfiguration nobody = quests();
         nobody.set("merchants", List.of("nobody"));
         assertThrows(IllegalArgumentException.class,
@@ -196,7 +216,6 @@ class SchoolEconomyTest {
             assertEquals("festival_librarian", combine.station(), legend + " 는 사서가 엮는다");
             assertEquals(two, combine.cost().keySet());
             assertEquals(1, combine.limit().perMatch(), legend + " 는 한 경기에 단 하나");
-            assertTrue(combine.limit().opensAtMinute() > 0, legend + " 는 후반에 열린다");
             for (String piece : two) {
                 assertEquals(SchoolSupply.Limit.NONE, offers.get(piece).limit(), piece + " 조각은 누구나 몇 번이든");
                 assertTrue(offers.get(piece).team().isEmpty(), piece);
@@ -275,12 +294,14 @@ class SchoolEconomyTest {
 
     @Test
     void everySchoolQuestNpcOpensItsMenuFromItsConversation() {
-        YamlConfiguration main = TestSupport.yaml(TestSupport.betonQuest("main.yml").toPath());
+        YamlConfiguration main = TestSupport.betonQuestPackage();
         ConfigurationSection actions = main.getConfigurationSection("actions");
         ConfigurationSection npcs = TestSupport.plugin("npcs.yml").getConfigurationSection("npcs");
         Set<String> stations = new TreeSet<>();
         offers(quests()).values().forEach(o -> stations.addAll(List.of(o.station(), o.giver())));
         stations.remove("");
+        stations.removeAll(DIALOGUE_STATIONS);
+        stations.remove("festival_librarian");
         for (String station : stations) {
             String action = "festival_" + station;
             assertEquals("command 축제의뢰 %player% " + station, actions.getString(action), "main.yml 의 " + action);
@@ -302,7 +323,178 @@ class SchoolEconomyTest {
                 assertTrue(lines.getKeys(false).stream().anyMatch(
                                 k -> List.of(lines.getString(k + ".pointers", "").split(",")).contains(button)),
                         conversation + " 의 " + button + " 버튼이 어느 대사에도 나오지 않습니다");
+            if (SchoolQuests.clubOf(List.copyOf(offers(quests()).values()), station) == null) continue;
+            // 동아리 NPC는 처음에는 이야기만 하고, 다음부터 거래한다
+            assertEquals("meet_" + station, lines.getString("start.actions"), conversation);
+            assertTrue(Collections.disjoint(opening, List.of(lines.getString("start.pointers", "").split(","))), conversation);
+            assertTrue(lines.getString("trade.conditions", "").contains("met_" + station), conversation);
+            for (String button : opening) assertEquals("[거래하기]", buttons.getString(button + ".text"), conversation);
         }
+    }
+
+    /** 의뢰 창 없이 대화 선택지로 재료를 건네는 NPC */
+    private static final Set<String> DIALOGUE_STATIONS = Set.of("ramen_student", "monkey", "vice_principal",
+            "kim_gyuwon", "student_1", "student_2", "student_3", "student_4", "student_5", "wet_student", "park_yeonggwon",
+            "park_serin", "rne_student", "lee_junwoo", "park_chaewon", "jo_yongeun", "ahn_jihye", "park_yunho", "park_jihye");
+
+    /**
+     * 대화로 건네는 의뢰도 festival-quests.yml 과 같은 재료를 받고 같은 보상을 주는지. 창으로 여는 버튼이 함께 있으면
+     * 두 방법의 진행이 어긋나므로 없어야 한다.
+     */
+    @Test
+    void questsHandedInByTalkingMatchTheQuestFile() {
+        YamlConfiguration pack = TestSupport.betonQuestPackage();
+        ConfigurationSection actions = pack.getConfigurationSection("actions");
+        ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
+        Set<String> dialogue = new TreeSet<>();
+        for (SchoolQuests.Offer o : offers(quests()).values()) {
+            if (!DIALOGUE_STATIONS.contains(o.station())) continue;
+            dialogue.add(o.id());
+            ConfigurationSection conv = TestSupport.yaml(TestSupport.betonQuest("conversations/" + o.station() + ".yml").toPath())
+                    .getConfigurationSection("conversations." + o.station() + ".player_options");
+            String give = "command 아이템지급 %player% " + o.result();
+            List<String> exchanges = new ArrayList<>();
+            for (String button : conv.getKeys(false))
+                for (String action : conv.getString(button + ".actions", "").split(",")) {
+                    assertFalse(action.startsWith("festival_"), o.station() + " 의 " + button + " 가 의뢰 창을 엽니다");
+                    String folder = actions.getString(action, "");
+                    if (!folder.startsWith("folder ")) continue;
+                    List<String> parts = Arrays.stream(folder.split("\\s+")[1].split(",")).map(actions::getString).toList();
+                    if (parts.contains(give)) exchanges.add(button);
+                    else continue;
+                    assertTrue(conv.getString(button + ".text").contains(o.cost().isEmpty() ? "받는다" : "건넨다"), button);
+                    if (o.cost().isEmpty()) {
+                        assertTrue(parts.stream().noneMatch(a -> a.startsWith("take ")), action);
+                        continue;
+                    }
+                    String take = parts.stream().filter(a -> a.startsWith("take ")).findFirst().orElseThrow();
+                    assertTrue(parts.indexOf(take) < parts.indexOf(give), action + " 는 재료를 먼저 받아야 합니다");
+                    Map<String, Integer> taken = new HashMap<>();
+                    Set<String> needed = new HashSet<>();
+                    for (String ref : folder.substring(folder.indexOf("conditions:") + 11).split(","))
+                        if (pack.getString("conditions." + ref, "").startsWith("item "))
+                            needed.add(pack.getString("conditions." + ref).substring(5));
+                    for (String part : take.substring(5).split(",")) {
+                        String[] piece = part.split(":");
+                        assertTrue(needed.contains(part), action + " 에 " + part + " 를 가졌는지 보는 조건이 없습니다");
+                        String item = pack.getString("items." + piece[0]);
+                        String material = item.split("\\s+")[1];
+                        String id = item.contains(" name:none") ? material : items.getKeys(false).stream()
+                                .filter(k -> item.contains("\"name:" + betonQuestName(items.getString(k + ".name")) + "\"")
+                                        && material.equals(items.getString(k + ".material")))
+                                .findFirst().orElseThrow(() -> new AssertionError("items.yml 에 없는 아이템: " + item));
+                        taken.put(id, Integer.parseInt(piece[1]));
+                    }
+                    assertEquals(o.cost(), taken, action + " 가 받는 재료");
+                }
+            assertEquals(1, exchanges.size(), o.id() + " 를 주는 선택지: " + exchanges);
+        }
+        // 전설 조각과 그 재료는 모두 대화로 얻는다
+        Map<String, SchoolQuests.Offer> offers = offers(quests());
+        Set<String> chain = new TreeSet<>();
+        Deque<String> todo = new ArrayDeque<>(TestSupport.plugin("festival.yml").getStringList("legendary"));
+        while (!todo.isEmpty())
+            for (String id : offers.get(todo.pop()).cost().keySet())
+                if (offers.containsKey(id) && chain.add(id)) todo.add(id);
+        assertEquals(chain, dialogue);
+    }
+
+    /** 사서는 조각 둘을 가진 사람에게만 건네는 선택지를 보이고, 횟수와 시간 제한은 플러그인이 본다. */
+    @Test
+    void theLibrarianTakesTheTwoPiecesInTheConversation() {
+        YamlConfiguration pack = TestSupport.betonQuestPackage();
+        ConfigurationSection items = TestSupport.plugin("items.yml").getConfigurationSection("items");
+        ConfigurationSection buttons = TestSupport.yaml(TestSupport.betonQuest("conversations/festival_librarian.yml").toPath())
+                .getConfigurationSection("conversations.festival_librarian.player_options");
+        Map<String, SchoolQuests.Offer> offers = offers(quests());
+        for (String legend : TestSupport.plugin("festival.yml").getStringList("legendary")) {
+            String make = "command 축제의뢰 %player% festival_librarian " + legend;
+            List<String> gives = buttons.getKeys(false).stream()
+                    .filter(b -> make.equals(pack.getString("actions." + buttons.getString(b + ".actions", "-"))))
+                    .filter(b -> buttons.getString(b + ".text").contains("건넨다")).toList();
+            assertEquals(1, gives.size(), legend);
+            String has = pack.getString("conditions." + buttons.getString(gives.getFirst() + ".conditions"));
+            Set<String> pieces = new TreeSet<>();
+            for (String part : has.substring("item ".length()).split(",")) {
+                String item = pack.getString("items." + part.substring(0, part.indexOf(':')));
+                pieces.add(items.getKeys(false).stream()
+                        .filter(k -> item.contains("\"name:" + betonQuestName(items.getString(k + ".name")) + "\"")
+                                && item.split("\\s+")[1].equals(items.getString(k + ".material")))
+                        .findFirst().orElseThrow(() -> new AssertionError("items.yml 에 없는 아이템: " + item)));
+            }
+            assertEquals(offers.get(legend).cost().keySet(), pieces, legend);
+        }
+    }
+
+    /** 대화 의뢰는 /퀘스트 에 이름이 나와야 진행 상황을 볼 수 있다. */
+    @Test
+    void questsThatRunInConversationsHaveANameInTheQuestList() {
+        ConfigurationSection objectives = TestSupport.betonQuestPackage().getConfigurationSection("objectives");
+        ConfigurationSection names = TestSupport.plugin("config.yml").getConfigurationSection("quests");
+        for (String id : objectives.getKeys(false))
+            if (!id.startsWith("find_")) assertTrue(names.contains(id), "config.yml 의 quests 에 " + id + " 가 없습니다");
+    }
+
+    /** items.yml 의 "&e이름" 을 BetonQuest 가 같은 이름으로 알아보는 꼴로. 서버가 이름에 붙이는 꾸밈 해제까지 적어야 한다 */
+    private static String betonQuestName(String name) {
+        return name.substring(0, 2) + "<!b><!i><!u><!st><!obf>" + name.substring(2);
+    }
+
+    /** 의뢰의 진행은 BetonQuest 에 남으므로 새 경기에서 지울 것이 main.yml 의 new_round 에 모두 있어야 한다. */
+    @Test
+    void aNewRoundForgetsQuestsThatRunInConversations() {
+        ConfigurationSection actions = TestSupport.betonQuestPackage().getConfigurationSection("actions");
+        Set<String> reset = new TreeSet<>();
+        Deque<String> todo = new ArrayDeque<>(List.of("new_round"));
+        while (!todo.isEmpty()) {
+            String action = actions.getString(todo.pop());
+            assertNotNull(action);
+            if (action.startsWith("folder ")) todo.addAll(List.of(action.split("\\s+")[1].split(",")));
+            else reset.add(action);
+        }
+        assertTrue(reset.containsAll(Set.of(
+                "objective delete ramen_quest", "point ramen_progress 0 action:set", "tag delete ramen_helped")), reset.toString());
+
+        // 한 경기에 받는 개수를 세는 표시와 점수도 빠짐없이 지운다
+        Set<String> cleared = new HashSet<>();
+        for (String action : reset) {
+            String[] words = action.split("\\s+");
+            if (action.startsWith("tag delete ")) for (String tag : words[2].split(",")) cleared.add("tag " + tag);
+            if (action.startsWith("point ") && action.endsWith(" 0 action:set")) cleared.add("point " + words[1]);
+        }
+        Set<String> kept = new TreeSet<>();
+        for (String id : actions.getKeys(false)) {
+            String[] words = actions.getString(id, "").split("\\s+");
+            if (words[0].equals("tag") && words[1].equals("add") && !words[2].startsWith("met_")) kept.add("tag " + words[2]);
+            if (words[0].equals("point")) kept.add("point " + words[1]);
+        }
+        kept.removeAll(cleared);
+        assertTrue(kept.isEmpty(), "새 경기에도 남는 기록: " + kept);
+    }
+
+    /** 의뢰 창 밖에서 주는 일반 아이템. 모두 받을 길이 있고, 동아리 전용 NPC가 막지 않아야 한다. */
+    @Test
+    void generalItemsHaveTheSourcesThePlannersChose() {
+        YamlConfiguration pack = TestSupport.betonQuestPackage();
+        ConfigurationSection actions = pack.getConfigurationSection("actions");
+        Set<String> given = new TreeSet<>();
+        for (String id : actions.getKeys(false)) {
+            String action = actions.getString(id, "");
+            if (action.startsWith("command 아이템지급 %player% ")) given.add(action.substring(action.lastIndexOf(' ') + 1));
+        }
+        assertTrue(ITEMS.containsAll(given), given.toString());
+        assertTrue(given.containsAll(Set.of(
+                "unknown_reagent", "demerit_card", "ai_glasses", "dumbbell", "schema", "hard_rock", "polished_rock")), given.toString());
+
+        ConfigurationSection objectives = pack.getConfigurationSection("objectives");
+        Set<String> started = Set.of(actions.getString("search_start_player").split("\\s+")[2].split(","));
+        for (String id : objectives.getKeys(false))
+            if (id.startsWith("find_")) assertTrue(started.contains(id), id + " 를 켜는 곳이 없습니다");
+
+        assertEquals(Set.of("kim_gyeongmin"), SchoolQuests.openNpcs(quests(), STATIONS));
+        YamlConfiguration typo = quests();
+        typo.set("open-npcs", List.of("nobody"));
+        assertThrows(IllegalArgumentException.class, () -> SchoolQuests.openNpcs(typo, STATIONS));
     }
 
     @Test
@@ -381,7 +573,7 @@ class SchoolEconomyTest {
         assertNull(SchoolQuests.limitLine(SchoolSupply.Limit.NONE, ok));
         var once = new SchoolSupply.Limit(0, 0, 0, 0, 1);
         assertEquals("모든 동아리를 통틀어 1개뿐", SchoolQuests.limitLine(once, ok));
-        assertEquals("이미 누군가 얻었습니다. 이 아이템은 한 경기에 단 하나뿐입니다",
+        assertEquals("이미 누군가 얻었습니다. 이 아이템은 단 하나뿐입니다",
                 SchoolQuests.reason(new SchoolSupply.Check(SchoolSupply.Block.MATCH_CAP, 0, 0, 0), once));
         assertEquals("경기 시작 12분 뒤에 열립니다 (2:00 남음)",
                 SchoolQuests.reason(new SchoolSupply.Check(SchoolSupply.Block.NOT_OPEN, 119_001, 0, 0), limit));

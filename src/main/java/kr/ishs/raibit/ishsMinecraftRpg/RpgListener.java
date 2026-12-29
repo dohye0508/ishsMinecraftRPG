@@ -157,6 +157,7 @@ public class RpgListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        plugin.getStatManager().readHealthBar(player);
         PlayerManager.getInstance().unloadPlayer(player);
         // 퇴장 메시지는 AuthListener에서 처리
     }

@@ -26,6 +26,7 @@ import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingBoard;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.ranking.RankingConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.player.*;
+import kr.ishs.raibit.ishsMinecraftRpg.gui.SidebarMenu;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItemListener;
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItemCommand;
@@ -173,7 +174,11 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         }
 
         // 반복 태스크
-        getServer().getScheduler().runTaskTimer(this, new RpgUpdateTask(this), 20L, 20L);
+        RpgUpdateTask updates = new RpgUpdateTask(this);
+        getServer().getScheduler().runTaskTimer(this, updates, 20L, 20L);
+        SidebarMenu sidebarMenu = new SidebarMenu(updates::updateScoreboard);
+        getServer().getPluginManager().registerEvents(sidebarMenu, this);
+        getCommand("화면").setExecutor(sidebarMenu);
         statManager.startActionBarTask(); // 액션바 업데이트 태스크 시작
 
         for (World world : Bukkit.getWorlds()) {

@@ -1,25 +1,46 @@
 conversations:
   kim_gyuwon:
     quester: "학생회장 김규원"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # 의뢰 "독립운동가 이봉창의 의지를 이어 받아..." 의 대사. 조건과 보상은 quest_bongchang.yml 에 있습니다.
+    # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
+    first: no_room,all_signed,need_more,again,start
     NPC_options:
-      trade:
-        text: "&6[학생회장 김규원]&f 서명 다섯 개는 다 모였어?"
-        conditions: met_kim_gyuwon
-        pointers: festival_open
+      # ---- 의뢰를 받기 전 ----
       start:
-        text: "&6[학생회장 김규원]&f 독립운동가 이봉창의 의지를 이어 받아, 삼주체 회의를 무사히 마쳐야 해. 1-1, 1-2, 1-3, 2-1, 2-2 교실의 학생들에게서 서명을 하나씩 받아다 줘."
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        text: "&6[학생회장 김규원]&f 독립운동가 이봉창의 의지를 이어 받아, 삼주체 회의를 무사히 마쳐야 해. 그런데 학생들 서명이 하나도 없어... 혹시 받아다 줄 수 있어?"
+        pointers: accept,end_ok
+      again:
+        text: "&6[학생회장 김규원]&f 지난번 회의는 덕분에 무사히 끝났어! 다음 안건도 서명이 필요한데, 한 번 더 도와줄래?"
+        conditions: bongchang_helped
+        pointers: accept,end_ok
+      accepted:
+        text: "&6[학생회장 김규원]&f 고마워! 1학년은 본관 2층 1-1, 1-2, 1-3 교실에, 2학년은 본관 3층 2-1, 2-2 교실에 있어. 다섯 명 서명을 하나씩 받아서 나한테 가져와 줘."
+        pointers: end_ok
+      # ---- 의뢰를 받은 뒤 ----
+      need_more:
+        text: "&6[학생회장 김규원]&f 서명은 아직 다 안 모였네. 본관 2층 1-1, 1-2, 1-3 교실이랑 본관 3층 2-1, 2-2 교실이야. 다섯 명 모두 필요해!"
+        conditions: bongchang_on
+        pointers: end_ok
+      all_signed:
+        text: "&6[학생회장 김규원]&f 오, 다섯 명 서명이 다 있네! 이리 줘, 바로 회의 자료에 붙일게."
+        conditions: bongchang_on,bongchang_has_all
+        pointers: give_signs,end_ok
+      no_room:
+        text: "&6[학생회장 김규원]&f 서명 다 받아 왔구나! 그런데 가방이 꽉 찼네. 줄 게 있으니까 한 칸만 비우고 와."
+        conditions: bongchang_on,bongchang_has_all,!has_room
+        pointers: end_ok
+      thanks:
+        text: "&6[학생회장 김규원]&f 완벽해! 이걸로 삼주체 회의는 걱정 없어. 자, 약속한 창이야. 이봉창 의사의 의지를 이어 줘."
+        pointers: end_ok
     player_options:
-      festival_open:
-        text: "[의뢰 보기]"
-        actions: festival_kim_gyuwon
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_kim_gyuwon,festival_kim_gyuwon
+      accept:
+        text: "[서명을 받아 오겠다고 한다]"
+        actions: bongchang_accept
+        pointers: accepted
+      give_signs:
+        text: "[서명 다섯 개를 건넨다]"
+        conditions: bongchang_has_all,has_room
+        actions: bongchang_give
+        pointers: thanks
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

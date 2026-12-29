@@ -1,25 +1,54 @@
 conversations:
   ramen_student:
     quester: "라면이 먹고 싶은 학생"
-    # 처음에는 start 로 이야기를 들려주고, 한번 의뢰를 본 뒤에는 trade 로 짧게 말합니다. 의뢰 창은 버튼을 눌러야 열립니다.
-    first: trade,start
+    # 의뢰 "라면 유인 대작전!" 의 시작과 라면 끓이기. 조건과 보상은 quest_ramen.yml 에 있습니다.
+    # first 는 왼쪽부터 보고 조건이 맞는 첫 대사를 말합니다.
+    first: can_cook,has_ramen,need_water,need_bag,need_both,again,start
     NPC_options:
-      trade:
-        text: "&f[라면이 먹고 싶은 학생]&f 라면 봉지랑 물 양동이 구했어?"
-        conditions: met_ramen_student
-        pointers: festival_open
+      # ---- 의뢰를 받기 전 ----
       start:
-        text: "&f[라면이 먹고 싶은 학생]&f 아... 라면 먹고 싶다. 교감 선생님도 라면 냄새는 못 참으신다던데. 1-4 교실 원숭이가 라면 봉지를 숨겨 놨대. 물 양동이까지 가져오면 내가 끓여 줄게!"
-        pointers: festival_ask,end_ok
-      q_end:
-        text: "&7[시스템]&f 대화가 종료되었습니다."
+        text: "&f[라면이 먹고 싶은 학생]&f 아... 라면 먹고 싶다. 교감 선생님도 라면 냄새는 못 참으신다던데. 재료만 있으면 내가 기가 막히게 끓일 수 있거든. 혹시 도와줄래?"
+        pointers: accept,end_ok
+      again:
+        text: "&f[라면이 먹고 싶은 학생]&f 지난번 라면, 교감 선생님이 엄청 좋아하셨다며? 한 번 더 끓여 볼까? 재료만 구해 와!"
+        conditions: ramen_helped
+        pointers: accept,end_ok
+      accepted:
+        text: "&f[라면이 먹고 싶은 학생]&f 진짜? 고마워! 라면 봉지는 본관 2층 1-4 교실의 원숭이가 숨겨 놨어. 야생에서 딴 사과를 주면 내놓을 거야. 물 양동이도 하나 떠다 줘!"
+        pointers: end_ok
+      # ---- 의뢰를 받은 뒤 ----
+      need_both:
+        text: "&f[라면이 먹고 싶은 학생]&f 라면 봉지랑 물 양동이, 아직이야? 봉지는 1-4 교실 원숭이한테 사과를 주면 되고, 물은 야생에서 양동이로 떠 오면 돼."
+        conditions: ramen_on
+        pointers: end_ok
+      need_bag:
+        text: "&f[라면이 먹고 싶은 학생]&f 물은 떠 왔구나! 이제 라면 봉지만 있으면 돼. 1-4 교실 원숭이한테 사과를 줘 봐."
+        conditions: ramen_on,ramen_has_water
+        pointers: end_ok
+      need_water:
+        text: "&f[라면이 먹고 싶은 학생]&f 오, 그 봉지! 원숭이가 순순히 내놨어? 이제 물 양동이만 있으면 끓일 수 있어."
+        conditions: ramen_on,ramen_has_bag
+        pointers: end_ok
+      can_cook:
+        text: "&f[라면이 먹고 싶은 학생]&f 봉지에 물까지! 다 모았네. 이리 줘, 지금 바로 끓일게!"
+        conditions: ramen_on,ramen_has_bag,ramen_has_water
+        pointers: give_bag,end_ok
+      cooked:
+        text: "&f[라면이 먹고 싶은 학생]&f 보글보글... 짠, 다 됐다! 불기 전에 본관 1층 현관에 계신 교감 선생님께 가져가 봐. 그 냄새면 분명 넘어오실걸?"
+        pointers: end_ok
+      has_ramen:
+        text: "&f[라면이 먹고 싶은 학생]&f 아직 안 갔어? 라면 다 불겠다! 교감 선생님은 본관 1층 현관에 계셔."
+        conditions: ramen_on,ramen_has_ramen
+        pointers: end_ok
     player_options:
-      festival_open:
-        text: "[의뢰 보기]"
-        actions: festival_ramen_student
-      festival_ask:
-        text: "[의뢰 보기]"
-        actions: meet_ramen_student,festival_ramen_student
+      accept:
+        text: "[재료를 구해 오겠다고 한다]"
+        actions: ramen_accept
+        pointers: accepted
+      give_bag:
+        text: "[라면 봉지와 물 양동이를 건넨다]"
+        conditions: ramen_has_bag,ramen_has_water
+        actions: ramen_give_bag
+        pointers: cooked
       end_ok:
         text: "[대화를 마친다]"
-        pointers: q_end

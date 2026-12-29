@@ -107,11 +107,7 @@ public final class FestivalSiege implements Listener {
         }
         String id = CustomItems.getId(item);
         if (id != null && settings().legendary.contains(id)) {
-            if (game.atSchool(p.getLocation())) {
-                p.sendMessage("학교 안에서는 특수 아이템으로 공격할 수 없습니다.");
-                return;
-            }
-            if (strike(p.getUniqueId(), own, target, Integer.MAX_VALUE, 0)) consume(p);
+            use(p, own, target, settings().siege.get(id), true);
             return;
         }
         SiegeAbility ability = ability(own, id);
@@ -119,7 +115,7 @@ public final class FestivalSiege implements Listener {
             p.sendMessage("자기 동아리의 특수 아이템 또는 전설 아이템을 들고 적 거점을 우클릭하세요. 자기 거점을 우클릭하면 수리합니다.");
             return;
         }
-        use(p, own, target, ability);
+        use(p, own, target, ability, false);
     }
 
     /**
@@ -138,7 +134,7 @@ public final class FestivalSiege implements Listener {
                 p.sendMessage((int) ability.radius() + "칸 안의 적 거점 신호기를 바라보고 우클릭하세요.");
                 return true;
             }
-            if (use(p, own, target, ability)) line(p.getEyeLocation(), core(target), Particle.CRIT);
+            if (use(p, own, target, ability, false)) line(p.getEyeLocation(), core(target), Particle.CRIT);
             return true;
         }
         if (ability.type() == SiegeAbility.Type.CART) {
@@ -147,7 +143,7 @@ public final class FestivalSiege implements Listener {
                 p.sendMessage((int) ability.radius() + "칸 안의 적 거점 쪽을 바라보고 우클릭하세요.");
                 return true;
             }
-            use(p, own, target, ability);
+            use(p, own, target, ability, false);
             return true;
         }
         return false;
@@ -178,7 +174,8 @@ public final class FestivalSiege implements Listener {
 
     // ---------------------------------------------------------------- abilities
 
-    private boolean use(Player p, String own, String target, SiegeAbility ability) {
+    /** A legendary item ignores the base's hit cooldown and does not start one. */
+    private boolean use(Player p, String own, String target, SiegeAbility ability, boolean legendary) {
         if (game.atSchool(p.getLocation())) {
             p.sendMessage("학교 안에서는 특수 아이템으로 공격할 수 없습니다.");
             return false;
@@ -188,7 +185,7 @@ public final class FestivalSiege implements Listener {
             return false;
         }
         long now = System.currentTimeMillis();
-        long wait = guard.hitWait(target, now);
+        long wait = legendary ? 0 : guard.hitWait(target, now);
         if (wait > 0) {
             p.sendMessage(target + " 거점이 방어 태세입니다. " + seconds(wait) + "초 뒤 다시 공격하세요.");
             return false;
@@ -243,7 +240,7 @@ public final class FestivalSiege implements Listener {
                             q.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, ticks, 0));
                             found++;
                         }
-                        p.sendMessage("렌즈에 " + target + " 수비 " + found + "명이 비칩니다.");
+                        p.sendMessage(target + " 수비 " + found + "명의 위치가 " + ability.seconds() + "초간 드러납니다.");
                         yield true;
                     }
                     case LOCK -> {
@@ -262,10 +259,11 @@ public final class FestivalSiege implements Listener {
                         if (ability.damage() > 0 && !strike(id, own, target, ability.damage(), 0))
                             yield false;
                         int ticks = ability.seconds() * 20;
+                        String name = ChatColor.stripColor(p.getInventory().getItemInMainHand().getItemMeta().getDisplayName());
                         for (Player q : nearby(p.getLocation(), ability.radius(), own)) {
                             q.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, ticks, 0));
                             q.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, ticks, 0));
-                            q.sendMessage("전국특상의 기운! " + ability.seconds() + "초간 힘과 신속이 붙습니다.");
+                            q.sendMessage(name + "의 기운! " + ability.seconds() + "초간 힘과 신속이 붙습니다.");
                         }
                         p.getWorld().playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1.2f);
                         yield true;
@@ -285,7 +283,7 @@ public final class FestivalSiege implements Listener {
                     }
                 };
         if (!used) return false;
-        guard.hit(target, now, settings().hitCooldownSeconds * 1000L);
+        if (!legendary) guard.hit(target, now, settings().hitCooldownSeconds * 1000L);
         consume(p);
         return true;
     }
@@ -576,7 +574,7 @@ public final class FestivalSiege implements Listener {
     /** Players within a true sphere of {@code radius}; Paper's nearby query is a box. */
     private List<Player> within(Location at, double radius) {
         List<Player> result = new ArrayList<>();
-        for (Player q : at.getWorld().getNearbyPlayers(at, radius))
+        for (Player q : at.getWorld().getPlayers())
             if (q.getLocation().distanceSquared(at) <= radius * radius) result.add(q);
         return result;
     }
