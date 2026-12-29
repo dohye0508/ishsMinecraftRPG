@@ -50,6 +50,11 @@ public final class FestivalSiege implements Listener {
                     "PLUTONIUM", NamedTextColor.WHITE,
                     "LOGIC", NamedTextColor.AQUA,
                     "LOTTOL", NamedTextColor.GREEN);
+    /** A club's color; white for a club that has no base. */
+    public static NamedTextColor color(String team) {
+        return TEXT.getOrDefault(team, NamedTextColor.WHITE);
+    }
+
     private static final long ALERT_GAP = 2_000L;
     /** Carts launched closer than this would land before defenders could react. */
     static final double MIN_CART_DISTANCE = 10;

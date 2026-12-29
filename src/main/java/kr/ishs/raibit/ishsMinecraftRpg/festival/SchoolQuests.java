@@ -846,7 +846,7 @@ public final class SchoolQuests implements CommandExecutor, Listener {
             p.sendMessage(Component.text("   " + o.story, NamedTextColor.GRAY));
             if (o.craft) p.discoverRecipe(craftKey(o));
         }
-        p.sendMessage("할 일은 화면 오른쪽에, 자세한 재료는 /퀘스트에 나옵니다. 이동의 별을 우클릭하면 오른쪽 칸을 펼치거나 접을 수 있습니다.");
+        p.sendMessage("할 일은 화면 오른쪽에, 자세한 재료는 /퀘스트에 나옵니다.");
     }
 
     /** "“세 명의 검정” 블랙홀", or just the item for an untitled trade. */

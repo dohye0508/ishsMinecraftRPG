@@ -82,10 +82,7 @@ class ConfigIntegrityTest {
         put("npc.removed", "key");
         put("npc.write-failed", "error");
         put("npc.added", "key", "name");
-        put("scoreboard.lines", "level", "player", "exp", "exp-required", "str", "dex", "int", "hp", "wis",
-                "club", "exp-percent", "exp-bar");
-        put("scoreboard.section-open", "title");
-        put("scoreboard.section-closed", "title");
+        put("scoreboard.title", "club");
         put("scoreboard.quest-name", "name", "wait");
         put("scoreboard.quest-wait", "time");
         put("scoreboard.quest-gather", "items");
@@ -240,12 +237,12 @@ class ConfigIntegrityTest {
     }
 
     @Test
-    void scoreboardFitsOnScreenAndHasNoRankingLines() {
-        List<String> lines = TestSupport.plugin("messages.yml").getStringList("scoreboard.lines");
-        // 칸 제목 둘, 빈 줄 하나, 퀘스트 하나(두 줄)와 "외 N개"까지는 늘 들어가야 한다
-        assertTrue(lines.size() <= 9, "사이드바는 최대 15줄이라 사용자 정보는 9줄까지 쓸 수 있습니다 (현재 " + lines.size() + "줄)");
-        assertTrue(lines.stream().noneMatch(l -> l.contains("club-ranking")),
-                "동아리 랭킹은 사이드바가 아니라 ranking.yml 의 랭킹판에서 보여 줍니다");
+    void theRightSideShowsOnlyTheClubAndItsQuests() {
+        var board = TestSupport.plugin("messages.yml").getConfigurationSection("scoreboard");
+        assertTrue(board.getString("title").contains("{club}"), "맨 위 가운데에는 동아리 이름이 나옵니다");
+        Set<String> rest = new TreeSet<>(board.getKeys(false));
+        rest.removeIf(key -> key.startsWith("quest-"));
+        assertEquals(Set.of("title", "title-none", "club-none"), rest);
     }
 
     // ===== 도전과제 연결 =====
