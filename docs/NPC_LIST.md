@@ -36,7 +36,7 @@ NPC는 [`configs/ishsMinecraftRpg/npcs.yml`](../configs/ishsMinecraftRpg/npcs.ym
 | `student_4` | 학생 4 | 본관 3층 2-1 교실 | `conversations/student_4.yml` | 학생 4의 서명 |
 | `student_5` | 학생 5 | 본관 3층 2-2 교실 | `conversations/student_5.yml` | 학생 5의 서명 |
 | `wet_student` | 축축한 학생 | 기숙사 앞 정원 | `conversations/wet_student.yml` | 의뢰 안내: 박영권의 호스, 고장난 호스 |
-| `park_serin` | TNT 짱 박세린 | 최초 스폰 앞 (연못을 지으면 옮김) | `conversations/park_serin.yml` | 박영교의 연못 |
+| `park_serin` | TNT 짱 박세린 | 실험동 1층 화학실험실 | `conversations/park_serin.yml` | 박영교의 연못 |
 | `park_yeonggyo` | 박영교 선생님 | 실험동 1층 화학세미나실 | `conversations/park_yeonggyo.yml` | 박세린 위치 안내, "신나는 설교시간" (이야기만) |
 | `rne_student` | 어떤 알앤이의 학생 | 신관 3층 과제연구A | `conversations/rne_student.yml` | 의뢰 안내: 안지혜이야 |
 | `lee_junwoo` | 이준우 | 식당 | `conversations/lee_junwoo.yml` | 이준우의 반성문 |

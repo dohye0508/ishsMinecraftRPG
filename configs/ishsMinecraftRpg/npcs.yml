@@ -292,8 +292,8 @@ npcs:
     name: "&fTNT 짱 박세린"
     skin-texture: "ewogICJ0aW1lc3RhbXAiIDogMTc5ODU4NTcxOTQ3MiwKICAicHJvZmlsZUlkIiA6ICJhZTQyMTU2N2QzODg0YWUxOTJhNmNiNTY4ZmZkNGZhMiIsCiAgInByb2ZpbGVOYW1lIiA6ICJ0aW1vdGh5ZGVvZG9yYW50IiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzcwNzhhZWZlYTE5MjZhNjQ4YzhiYTc3NmY0MWVlMTI1OTI1ODc5ZDE0Y2ZhN2E0NjU4OWU4ODE2MmIwZDNhZGUiCiAgICB9CiAgfQp9"
     skin-signature: "j6NOA3oFjjpPYICMuztnofGlhpicK/vFJYsu46ecV+mU7smWep+7rbAmLo0z9IjS0E8zhhWet2WVReA7lotNFO/iTHdTvB/70qRznsutXhUKGe2HKKHy78LV3PDbcqCjv6fE0BpcnmT25xitsicBFrZkbAk7usQQPzUidDQ9YbQYsHPLHbzZy4xlAxaZuTaxgDlwMV4lVuMhG4BqWOFAtp4B2KsLk8dNIa+6u+Nl45gqujBlVlXl3IAJPUMbarozIf2xj9jGqR07dy7r911GjBuP6OdpsPYnzU4eSzAXlW0qWpP7Ufc7iRHBiCpZPdJfSd5k2EbiFy6wrJWaLmPO8gOzR2gp4IaRfta9lE5Y/Q7f57qvCCb1j7x/c4MKLg75IWiI/5pEJ693a+ovLW71tqw+BqvenWmbPtIexibO/5nWVaFgV36coFTKhst/eveDtlX49A9YqRnFpIe/NEHzWOu5o2yYnXgY9mkdcfbfX1Diy7ztQb73v42qtqb/3BK1yhdk0XdVNkjWcfM7HsV5BGoR305ZQXSpb1RfooIbXEu91ENYAWvQOqHPBeaB5MSihy2JHJQCWxvSJLi65bk+190jgRmjMurDoU8e5EXVrUjrrj+/anAcJUGzOUOHIAOJNN0ttI1IJx3bLdenuOLN8d2g51n21WpHtpMquJG6qv4="
-    place: "최초 스폰 앞"
-    location: {x: 298.5, y: -34, z: 168.5, yaw: 180}
+    place: "실험동 1층 화학실험실"
+    location: {x: 236.5, y: -29, z: 80.5, yaw: 180}
     look-at-player: true
     conversation: park_serin
 
