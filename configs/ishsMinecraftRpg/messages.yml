@@ -219,7 +219,7 @@ club-score:
   reset-all: "&a[동아리 점수] 모든 동아리를 0점으로 초기화했습니다."
 
 
-# ---- 들어갈 수 없는 구역 (zones.yml 의 enter: false) ----
+# ---- 들어갈 수 없는 구역 (zones.yml 의 enter: false. 그 구역에 message 가 있으면 그 문구를 씁니다) ----
 zone:
   blocked: "&c{zone}에는 들어갈 수 없습니다."        # {zone} 구역 이름
 

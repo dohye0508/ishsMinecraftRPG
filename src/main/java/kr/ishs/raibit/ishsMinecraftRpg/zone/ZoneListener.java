@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * zones.yml 에서 enter: false 인 구역(학교 것이 아닌 건물)에 플레이어가 들어가지 못하게 막는다.
+ * zones.yml 에서 enter: false 인 구역(기숙사, 학교 것이 아닌 건물)에 플레이어가 들어가지 못하게 막는다.
  * 걷거나 날아서 들어가려 하면 그 앞에서 멈추고, 탈것·텔레포트·접속으로 안에 있게 되면 마지막에 있던 바깥 자리로 돌려보낸다.
  * 인증 중인 플레이어는 인증 대기소가 그런 건물 안에 있으므로 제외한다. (AuthListener 가 따로 가둔다)
  */
@@ -125,6 +125,8 @@ public final class ZoneListener implements Listener {
         Long last = lastMessage.get(p.getUniqueId());
         if (last != null && now - last < MESSAGE_GAP_MILLIS) return;
         lastMessage.put(p.getUniqueId(), now);
-        plugin.getStatManager().notice(p, Messages.get("zone.blocked", "zone", zone.name()));
+        plugin.getStatManager().notice(p, zone.message() != null
+                ? Messages.color(zone.message())
+                : Messages.get("zone.blocked", "zone", zone.name()));
     }
 }

@@ -27,8 +27,8 @@ public final class Zones {
     private static final long MAX_GRID_AREA = 1_000_000L;
     private static final int MAX_GRID_ZONES = 254;
 
-    /** 구역 하나. enter 가 false 면 플레이어가 들어갈 수 없다. */
-    public record Zone(String id, String name, boolean enter, List<Polygon> polygons, int minX, int minZ, int maxX, int maxZ) {
+    /** 구역 하나. enter 가 false 면 플레이어가 들어갈 수 없다. message 는 막을 때 보여 줄 그 구역만의 안내 (없으면 null) */
+    public record Zone(String id, String name, boolean enter, String message, List<Polygon> polygons, int minX, int minZ, int maxX, int maxZ) {
         boolean contains(double x, double z) {
             if (x < minX || x > maxX || z < minZ || z > maxZ) return false;
             for (Polygon p : polygons) if (p.contains(x, z)) return true;
@@ -64,7 +64,7 @@ public final class Zones {
     private record GridIndex(int minX, int minZ, int width, int height, byte[] cells, Zone[] table) {}
 
     private static volatile List<Zone> zones = List.of();
-    private static volatile Zone outside = new Zone(OUTSIDE, OUTSIDE, true, List.of(), 0, 0, -1, -1);
+    private static volatile Zone outside = new Zone(OUTSIDE, OUTSIDE, true, null, List.of(), 0, 0, -1, -1);
     private static volatile GridIndex index;
     private static final AtomicLong VERSION = new AtomicLong();
     /** 크리에이티브·관전 모드는 막힌 구역에도 들어갈 수 있는지 (건축용) */
@@ -94,10 +94,10 @@ public final class Zones {
                     maxZ = Math.max(maxZ, p.maxZ());
                 }
                 out.add(new Zone(id, section.getString(id + ".name", id), section.getBoolean(id + ".enter", true),
-                        polygons, minX, minZ, maxX, maxZ));
+                        section.getString(id + ".message"), polygons, minX, minZ, maxX, maxZ));
             }
         }
-        Zone nextOutside = new Zone(OUTSIDE, c.getString("outside-name", OUTSIDE), true, List.of(), 0, 0, -1, -1);
+        Zone nextOutside = new Zone(OUTSIDE, c.getString("outside-name", OUTSIDE), true, null, List.of(), 0, 0, -1, -1);
         List<Zone> immutable = List.copyOf(out);
         zones = immutable;
         outside = nextOutside;

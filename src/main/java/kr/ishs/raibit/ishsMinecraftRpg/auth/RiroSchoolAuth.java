@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 
 /**
  * 인천과학고 리로스쿨(iscience.riroschool.kr) 로그인 및 회원 정보 파싱
@@ -36,6 +37,9 @@ import java.util.logging.Logger;
 public class RiroSchoolAuth {
 
     static final int MAX_BODY_BYTES = 1024 * 1024;
+
+    /** Max-Age 가 0 이하이면 쿠키를 지우라는 뜻이다. */
+    private static final Pattern DELETED_COOKIE = Pattern.compile(";\\s*max-age\\s*=\\s*(0|-\\d+)\\s*(;|$)", Pattern.CASE_INSENSITIVE);
 
     private static final String BASE_URL   = "https://iscience.riroschool.kr";
     private static final String AJAX_URL   = BASE_URL + "/ajax.php";
@@ -469,11 +473,22 @@ public class RiroSchoolAuth {
 
     /** 응답 Set-Cookie 헤더를 name=value로 파싱하여 cookies 맵에 수집 */
     private void collectCookies(HttpURLConnection conn, Map<String, String> cookies) {
-        List<String> setCookies = conn.getHeaderFields().get("Set-Cookie");
+        mergeCookies(conn.getHeaderFields().get("Set-Cookie"), cookies);
+    }
+
+    /**
+     * 받은 쿠키를 합친다. 서버가 지우라고 한 쿠키("이름=deleted; Max-Age=0")는 브라우저처럼 버린다.
+     * 로그아웃 응답의 삭제 표시를 진짜 쿠키로 되돌려 보내면 로그인 API 가 JSON 대신 오류 페이지로 답한다.
+     */
+    static void mergeCookies(List<String> setCookies, Map<String, String> cookies) {
         if (setCookies == null) return;
         for (String sc : setCookies) {
             String[] parts = sc.split(";")[0].split("=", 2);
-            if (parts.length == 2) cookies.put(parts[0].trim(), parts[1].trim());
+            if (parts.length != 2) continue;
+            String name = parts[0].trim();
+            String value = parts[1].trim();
+            if (value.equals("deleted") || DELETED_COOKIE.matcher(sc).find()) cookies.remove(name);
+            else cookies.put(name, value);
         }
     }
 }
