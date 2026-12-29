@@ -50,7 +50,8 @@ public final class QuestTrail {
 
     private void show(Player p) {
         World world = p.getWorld();
-        if (!FestivalGame.isMain(world) || p.isDead() || p.getGameMode() == GameMode.SPECTATOR || !game.auth(p)) return;
+        if (!FestivalGame.isMain(world) || p.isDead() || p.getGameMode() == GameMode.SPECTATOR || !game.auth(p)
+                || game.plugin.pictureGuide().showing(p)) return;
         QuestDestination to = game.quests.destination(p);
         if (to == null) return;
         Location at = p.getLocation(), eye = p.getEyeLocation();
