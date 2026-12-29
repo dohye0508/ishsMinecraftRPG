@@ -111,9 +111,10 @@ public class RpgUpdateTask implements Runnable {
         if (fresh) {
             state.board = Bukkit.getScoreboardManager().getNewScoreboard();
             state.objective = state.board.registerNewObjective("is-rpg", Criteria.DUMMY, title);
-            state.objective.setDisplaySlot(DisplaySlot.SIDEBAR);
         } else if (!title.equals(state.lastTitle)) state.objective.displayName(title);
         state.lastTitle = title;
+        DisplaySlot slot = plugin.festival().broadcast.active(p) ? null : DisplaySlot.SIDEBAR;
+        if (state.objective.getDisplaySlot() != slot) state.objective.setDisplaySlot(slot);
 
         // 줄마다 이름이 다른 점수를 만들고, 화면에는 그 이름 대신 문구를 보여 준다 (같은 문구의 줄도 합쳐지지 않는다)
         List<Component> before = state.lastLines;

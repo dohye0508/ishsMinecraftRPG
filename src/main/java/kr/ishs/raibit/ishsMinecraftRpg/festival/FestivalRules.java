@@ -1,6 +1,7 @@
 package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
 import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
+import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 
 import kr.ishs.raibit.ishsMinecraftRpg.item.CustomItems;
 
@@ -104,11 +105,25 @@ public final class FestivalRules implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void pvp(EntityDamageByEntityEvent e) {
         if (!(e.getEntity() instanceof Player victim) || !field(victim.getWorld())) return;
-        PlayerAttack source = attackSource(e.getDamager());
-        if (source == null) source = attackSource(e.getDamageSource().getCausingEntity());
+        PlayerAttack source = attackSource(e);
         if (source == null || !source.against(victim)) return;
         if (blocked(source, victim)) e.setCancelled(true);
         else if (e.getFinalDamage() > 0) game.combat(source.id, victim);
+    }
+
+    private PlayerAttack attackSource(EntityDamageByEntityEvent hit) {
+        PlayerAttack source = attackSource(hit.getDamager());
+        return source != null ? source : attackSource(hit.getDamageSource().getCausingEntity());
+    }
+
+    // 능력치와 무적 시간 처리 후 실제로 들어간 피해만 중계한다.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void broadcastPvp(EntityDamageByEntityEvent e) {
+        if (!game.broadcast.running() || !(e.getEntity() instanceof Player victim)
+                || !field(victim.getWorld()) || e.getFinalDamage() <= 0) return;
+        PlayerAttack source = attackSource(e);
+        if (source != null && source.against(victim) && !blocked(source, victim))
+            game.broadcast.fight(source.id, victim.getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
@@ -222,8 +237,20 @@ public final class FestivalRules implements Listener {
         game.cancelRecall(player);
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void broadcastTeleport(PlayerTeleportEvent e) {
+        if (game.broadcast.running()) game.broadcast.teleporting(e.getPlayer(), e.getFrom(), e.getTo());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void broadcastTrack(PlayerTrackEntityEvent e) {
+        if (game.broadcast.active(e.getPlayer()) && e.getEntity() instanceof Player target)
+            game.broadcast.tracked(target);
+    }
+
     @EventHandler
     public void quit(PlayerQuitEvent e) {
+        game.broadcast.unavailable(e.getPlayer());
         game.cancelRecall(e.getPlayer());
     }
 
@@ -639,6 +666,7 @@ public final class FestivalRules implements Listener {
         Player p = e.getEntity();
         game.cancelRecall(p);
         if (!game.match.playing(p.getUniqueId())) return;
+        game.broadcast.unavailable(p);
         String team = game.match.team(p.getUniqueId());
         boolean eliminated = game.match.death(p.getUniqueId());
         e.setKeepInventory(true);

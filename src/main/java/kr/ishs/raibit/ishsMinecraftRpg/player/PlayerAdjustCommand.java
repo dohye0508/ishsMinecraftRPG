@@ -104,6 +104,10 @@ public class PlayerAdjustCommand implements CommandExecutor, TabCompleter {
     }
 
     private boolean setClub(CommandSender sender, Player target, PlayerData data, String[] args) {
+        if (plugin.festival().broadcast.active(target)) {
+            sender.sendMessage("중계를 종료한 뒤 동아리를 변경하세요.");
+            return true;
+        }
         if (args.length < 3) {
             Messages.send(sender, "admin.usage", "fields", String.join(", ", PlayerAdjust.fieldNames()));
             return true;

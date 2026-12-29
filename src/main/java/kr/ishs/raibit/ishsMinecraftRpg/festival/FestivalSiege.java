@@ -310,7 +310,9 @@ public final class FestivalSiege implements Listener {
         int before = match.hp(target);
         int ownBefore = match.hp(own);
         if (!match.attack(attacker, target, damage, heal, max())) return false;
+
         int dealt = before - match.hp(target);
+        if (dealt > 0) game.broadcast.strike(attacker, target);
         int healed = match.hp(own) - ownBefore;
         Player online = Bukkit.getPlayer(attacker);
         if (dealt > 0) game.tutorial.hit(attacker, online);
@@ -385,7 +387,7 @@ public final class FestivalSiege implements Listener {
         if (!charge.isValid()) return false;
         devices.add(charge);
         Chunk chunk = at.getChunk();
-        if (held.merge(chunk, 1, Integer::sum) == 1) chunk.addPluginChunkTicket(game.plugin);
+        hold(chunk);
         world.playSound(at, Sound.ENTITY_TNT_PRIMED, 1.5f, 1f);
         tell(target, own + " 동아리가 거점에 시한 화약을 설치했습니다! " + ability.seconds() + "초 안에 때려서 해체하세요.");
         threaten(target, own);
@@ -503,7 +505,12 @@ public final class FestivalSiege implements Listener {
         devices.remove(thing);
     }
 
-    private void release(Chunk chunk) {
+    /** Keeps a chunk ticking with nobody nearby; every call needs a matching {@link #release}. */
+    void hold(Chunk chunk) {
+        if (held.merge(chunk, 1, Integer::sum) == 1) chunk.addPluginChunkTicket(game.plugin);
+    }
+
+    void release(Chunk chunk) {
         Integer left = held.computeIfPresent(chunk, (c, n) -> n > 1 ? n - 1 : null);
         if (left == null) chunk.removePluginChunkTicket(game.plugin);
     }

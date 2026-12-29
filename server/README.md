@@ -8,7 +8,7 @@
 | 항목 | 내용 |
 |---|---|
 | Java | **25 이상** (EduGeyser 가 Java 25 로 빌드됨). 예: [Temurin 25](https://adoptium.net/) |
-| 메모리 | 서버에 4GB 이상 (`MEMORY=6G` 로 조절) |
+| 메모리 | 서버에 4GB 이상 (`MEMORY=6G` 로 조절). 에융실 중계를 켜면 6GB 이상 |
 | 포트 | 자바 **25565/TCP**, 베드락·교육용 **19132/TCP + 19132/UDP** (교육용은 TCP 가 막히면 접속 실패) |
 | Citizens | 자동으로 받을 수 없어 직접 받습니다: <https://ci.citizensnpcs.co/job/Citizens2/> 에서 26.2 를 지원하는 jar 를 받아 `server/manual-plugins/` 에 넣기 (2.0.43-b4231 로 확인) |
 | EduGeyser 새 빌드 | 베드락 **26.7x** 기기가 있으면 필요합니다. 아래 [EduGeyser 새 빌드 넣기](#edugeyser-새-빌드-넣기)를 봅니다 |
@@ -37,6 +37,7 @@ pwsh -File server\start.ps1
 4. `manual-plugins/` 의 jar(Citizens) 넣기
 5. `configs/` 의 기획 설정을 `plugins/` 로 복사 (저장소가 기준 원본)
    - 새 서버 폴더에는 [`defaults/`](defaults) 의 패킷 제한도 넣습니다. 기본 제한이면 통신이 느린 태블릿이 `You are sending too many packets` 로 튕깁니다. 이미 있는 설정 파일은 바꾸지 않습니다
+   - `defaults/spigot.yml` 은 [에융실 중계](../tools/broadcast-display/README.md) 계정이 모든 거점을 한꺼번에 볼 수 있게 엔티티 추적 거리를 512 로 늘립니다. 이미 있는 서버에서는 `spigot.yml` 의 `entity-tracking-range` 값을 직접 바꾸고 다시 켭니다
 6. `server.properties` 에 `online-mode=true`, `enforce-secure-profile=false` 설정 (베드락·교육용 채팅과 리로스쿨 채팅 입력에 필요)
 
 다시 실행해도 됩니다. 이미 받은 jar 는 건너뛰고, 플러그인과 설정만 새로 넣습니다. 서버 폴더는 `server/run/` (Git 에 올라가지 않음)이고 `--dir 경로` / `-Dir 경로` 로 바꿀 수 있습니다.

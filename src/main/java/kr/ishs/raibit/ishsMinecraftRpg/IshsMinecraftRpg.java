@@ -109,6 +109,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getServer().getPluginManager().registerEvents(festival.quests, this);
         getServer().getPluginManager().registerEvents(festival.tutorial, this);
         getServer().getPluginManager().registerEvents(new TreasureChests(festival), this);
+        Bukkit.getScheduler().runTaskTimer(this, festival.broadcast::frame, 1L, 1L);
         getServer().getPluginManager().registerEvents(new WildSupply(festival), this);
         TravelStar travelStar = new TravelStar(festival);
         getServer().getPluginManager().registerEvents(travelStar, this);
@@ -116,6 +117,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             festival.tick();
             festival.siege.refresh();
+            festival.broadcast.tick();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (!festival.auth(p) || pictureGuide.showing(p)) continue;
                 travelStar.keep(p);
@@ -169,6 +171,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getCommand("도전과제").setExecutor(new AchievementCommand());
         getCommand("lobby").setExecutor(festival);
         getCommand("거점").setExecutor(festival);
+        getCommand("중계").setExecutor(festival.broadcast);
         getCommand("축제").setExecutor(festival);
         getCommand("축제의뢰").setExecutor(festival.quests);
         getCommand("튜토리얼").setExecutor(festival.tutorial);
@@ -286,6 +289,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (festival != null) festival.broadcast.stop();
         if (npcManager != null) npcManager.removeModels();
         if (floorMap != null) floorMap.shutdown();
         if (worldBoard != null) worldBoard.remove();

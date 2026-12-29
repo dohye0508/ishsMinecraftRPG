@@ -49,6 +49,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
 
     final IshsMinecraftRpg plugin;
     public final FestivalMatch match;
+    public final FestivalBroadcast broadcast;
     public final SchoolQuests quests;
     /** Per-round limits of school quests: special resources, cooldowns and gates. */
     public final SchoolSupply supply;
@@ -89,6 +90,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
         this.plugin = plugin;
         match = new FestivalMatch(plugin.getDataFolder().toPath().resolve("state/festival.yml"));
         match.load();
+        broadcast = new FestivalBroadcast(this);
         lastCombat = new NamespacedKey(plugin, "festival_combat_until");
         hintBook = new NamespacedKey(plugin, "festival_library_book");
         ceremony = new NamespacedKey(plugin, "festival_ceremony");
@@ -320,6 +322,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
     }
 
     public void afterAuth(Player player) {
+        broadcast.afterAuth(player);
         UUID id = player.getUniqueId();
         if (match.takeWipe(id)) clearForNewRound(player);
         long pendingCombat = match.combatUntil(id);
@@ -349,7 +352,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
     }
 
     public boolean select(Player p, String team) {
-        if (!auth(p) || !match.joinable(team)) return false;
+        if (!auth(p) || broadcast.active(p) || !match.joinable(team)) return false;
         return !match.running() || match.enroll(p.getUniqueId(), team);
     }
 
@@ -509,16 +512,20 @@ public final class FestivalGame implements CommandExecutor, Listener {
                 if (team.equals(match.team(q.getUniqueId())) && spots.size() < 24)
                     spots.put(q.getLocation().add(0, 1, 0), color);
         }
+        // A rocket in a chunk nobody is near never bursts, so the sky stays loaded until the last wave is over.
+        List<Chunk> sky = spots.keySet().stream().map(Location::getChunk).distinct().toList();
+        sky.forEach(siege::hold);
         new BukkitRunnable() {
             int wave;
 
             @Override
             public void run() {
-                if (wave++ >= 4) {
+                if (wave < 4) spots.forEach(FestivalGame.this::launch);
+                else if (wave == 6) {
+                    sky.forEach(siege::release);
                     cancel();
-                    return;
                 }
-                spots.forEach(FestivalGame.this::launch);
+                wave++;
             }
         }.runTaskTimer(plugin, 0L, 20L);
     }
@@ -691,6 +698,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
         int round = match.round();
         match.reset();
         // Only once the reset is saved, so a failed write leaves the running round untouched.
+        broadcast.stop();
         siege.clear();
         quests.clearScenes();
         recalls.values().forEach(BukkitTask::cancel);

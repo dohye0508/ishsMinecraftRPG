@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "kr.ishs.raibit.broadcast",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "CameraAccess", "ChunkBuilderMixin", "ClientLevelMixin", "CloudRendererMixin", "FireworkMixin", "FramerateMixin",
+    "GameRendererAccess", "GameRendererMixin", "HudMixin", "LevelExtractorMixin", "LevelRendererAccess",
+    "MinecraftAccess", "MinecraftMixin", "TerrainAccess", "TerrainMixin", "TextureCopyMixin", "ToastMixin", "WindowMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

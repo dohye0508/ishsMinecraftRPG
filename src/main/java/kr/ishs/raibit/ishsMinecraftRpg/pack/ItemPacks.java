@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -54,6 +55,7 @@ public final class ItemPacks implements Listener {
     private int httpPort = -1;
     private volatile byte[] javaZip;
     private byte[] javaSha1;
+    private final Set<UUID> loaded = new HashSet<>();
     private boolean required = true;
     private Component prompt = Component.empty();
     private boolean warnedAddress;
@@ -113,6 +115,7 @@ public final class ItemPacks implements Listener {
     /** Items keep the plain Minecraft look: an item model without a pack would show a missing texture. */
     private void turnOff(String reason) {
         server.withdraw(SERVED_AS);
+        loaded.clear();
         javaZip = null;
         javaSha1 = null;
         CustomItems.setTextured(Set.of());
@@ -135,14 +138,30 @@ public final class ItemPacks implements Listener {
 
     @EventHandler
     public void status(PlayerResourcePackStatusEvent e) {
-        if (!PACK_ID.equals(e.getID()) || !FAILURES.contains(e.getStatus().name())) return;
+        if (!PACK_ID.equals(e.getID())) return;
+        if (e.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) {
+            loaded.add(e.getPlayer().getUniqueId());
+            return;
+        }
+        loaded.remove(e.getPlayer().getUniqueId());
+        if (!FAILURES.contains(e.getStatus().name())) return;
         log.warning("[아이템 그림] " + e.getPlayer().getName() + ": 리소스팩 " + e.getStatus().name()
                 + (e.getStatus().name().equals("DECLINED")
                         ? " (플레이어가 거절)"
                         : " (포트 " + httpPort + " 가 방화벽에서 열려 있는지, resource-pack.address 가 맞는지 확인)"));
     }
 
+    public boolean loaded(Player p) {
+        return javaZip != null && loaded.contains(p.getUniqueId());
+    }
+
+    @EventHandler
+    public void quit(PlayerQuitEvent e) {
+        loaded.remove(e.getPlayer().getUniqueId());
+    }
+
     private void send(Player p) {
+        loaded.remove(p.getUniqueId());
         byte[] sha = javaSha1;
         if (javaZip == null || sha == null || isBedrock(p)) return;
         String address = server.addressFor(p);

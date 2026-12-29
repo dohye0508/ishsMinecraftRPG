@@ -22,7 +22,9 @@ import java.util.Map;
 public class ClubGUI {
 
     public static void openClubGUI(Player player) {
-        var match = IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).festival().match;
+        var game = IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).festival();
+        if (game.broadcast.active(player)) return;
+        var match = game.match;
         if (ClubConfig.all().stream().noneMatch(club -> match.joinable(club.id))) return;
         Inventory inv = PluginGui.create(PluginGui.Type.CLUB, ClubConfig.guiSize, Messages.get("club.gui-title"));
         for (ClubConfig.Club club : ClubConfig.all()) {
