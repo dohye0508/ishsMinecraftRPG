@@ -157,7 +157,9 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         worldBoard = new WorldBoard(this); // 스폰 앞 전체 지도 게시판
         worldBoard.refresh(loadYaml("plans.yml").getConfigurationSection("board"), this::openDataFile);
         getServer().getPluginManager().registerEvents(new StatListener(playerManager, statManager), this);
-        getServer().getPluginManager().registerEvents(new ClubListener(), this);
+        ClubListener clubs = new ClubListener(this);
+        getServer().getPluginManager().registerEvents(clubs, this);
+        getServer().getScheduler().runTaskTimer(this, clubs::askEveryone, 40L, 40L);
         getServer().getPluginManager().registerEvents(new kr.ishs.raibit.ishsMinecraftRpg.gui.MenuPick(), this);
         getServer().getPluginManager().registerEvents(new CustomItemListener(this), this);
 
@@ -167,6 +169,7 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getCommand("인증정보").setExecutor(authCmd);
         getCommand("인증목록").setExecutor(authCmd);
 
+        getCommand("동아리").setExecutor(clubs);
         getCommand("stat").setExecutor(new StatCommand());
         getCommand("도전과제").setExecutor(new AchievementCommand());
         getCommand("lobby").setExecutor(festival);

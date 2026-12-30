@@ -339,6 +339,32 @@ public final class FestivalMatch {
         return true;
     }
 
+    /** Moves a member who is still in the round to another club that can be joined. What they did so far stays theirs. */
+    public boolean move(UUID id, String team) {
+        if (!playing(id) || !joinable(team)) return false;
+        if (team.equals(teams.get(id))) return true;
+        update(
+                next -> {
+                    next.teams.put(id, team);
+                    next.checkWinner();
+                });
+        return true;
+    }
+
+    /** Takes a player out of the running round, so they no longer count for any club. */
+    public boolean leave(UUID id) {
+        if (!running() || !teams.containsKey(id)) return false;
+        update(
+                next -> {
+                    next.teams.remove(id);
+                    next.contributions.remove(id);
+                    next.out.remove(id);
+                    next.offlineCombatUntil.remove(id);
+                    next.checkWinner();
+                });
+        return true;
+    }
+
     public boolean attack(UUID id, String target, int damage) {
         return attack(id, target, damage, 0, 0);
     }

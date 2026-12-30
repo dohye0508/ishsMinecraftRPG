@@ -351,9 +351,32 @@ public final class FestivalGame implements CommandExecutor, Listener {
         }
     }
 
+    /** Whether {@code p} may now belong to {@code team}. During a round this also enters or moves them. */
     public boolean select(Player p, String team) {
         if (!auth(p) || broadcast.active(p) || !match.joinable(team)) return false;
-        return !match.running() || match.enroll(p.getUniqueId(), team);
+        if (!match.running()) return true;
+        UUID id = p.getUniqueId();
+        if (match.eliminated(id)) {
+            p.sendMessage("마지막 목숨을 잃어 이번 경기에서는 동아리를 옮길 수 없습니다.");
+            return false;
+        }
+        String now = match.team(id);
+        if (now != null && !now.equals(team) && inCombat(p)) {
+            p.sendMessage("전투가 끝난 뒤 동아리를 옮기세요.");
+            return false;
+        }
+        return assign(id, team);
+    }
+
+    /** Enters, moves or (with a club that does not compete, or none) takes a player out of the running round. */
+    public boolean assign(UUID id, String team) {
+        if (!match.running()) return true;
+        boolean done =
+                !FestivalMatch.TEAMS.contains(team)
+                        ? match.team(id) == null || match.leave(id)
+                        : match.team(id) == null ? match.enroll(id, team) : match.move(id, team);
+        announceWinner();
+        return done;
     }
 
     public boolean canHarm(Player a, Player b) {
@@ -406,8 +429,12 @@ public final class FestivalGame implements CommandExecutor, Listener {
 
     /** 전투 직후이거나 탈것에 타고 있어서 순간이동할 수 없는 상태. */
     public boolean travelLocked(Player p) {
-        long until = p.getPersistentDataContainer().getOrDefault(lastCombat, PersistentDataType.LONG, 0L);
-        return until > System.currentTimeMillis() || p.isInsideVehicle();
+        return inCombat(p) || p.isInsideVehicle();
+    }
+
+    private boolean inCombat(Player p) {
+        return p.getPersistentDataContainer().getOrDefault(lastCombat, PersistentDataType.LONG, 0L)
+                > System.currentTimeMillis();
     }
 
     void travel(Player p, Trip trip) {
@@ -727,7 +754,7 @@ public final class FestivalGame implements CommandExecutor, Listener {
     /** Someone who first joined after the round had ended could not pick a club then; ask again. */
     private void offerClub(Player p) {
         PlayerData data = PlayerManager.getInstance().getPlayerData(p);
-        if (auth(p) && data != null && !data.hasClub()) ClubGUI.openClubGUI(p);
+        if (auth(p) && data != null && !data.hasClub() && !MapConfig.clubFree(p.getName())) ClubGUI.openClubGUI(p);
     }
 
     /** Leaves nothing from the previous round: items, quest progress, spectator mode. */

@@ -74,6 +74,10 @@ commands:
     usage: /스탯조정 [플레이어] [항목|정보|동아리|초기화] ...
     aliases: [statadmin]
     permission: ishsrpg.stat.admin
+  동아리:
+    description: 동아리를 고르거나 다른 동아리로 옮깁니다.
+    usage: /동아리 [동아리 이름]
+    aliases: [club]
   동아리점수:
     description: 동아리 점수를 수동으로 조절합니다 (관리자 전용)
     usage: /동아리점수 [목록|설정|추가|초기화]

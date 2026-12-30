@@ -458,7 +458,7 @@ public class AuthManager {
     public void offerClub(Player player) {
         if (!player.isOnline() || !isAuthenticated(player)) return;
         kr.ishs.raibit.ishsMinecraftRpg.player.PlayerData rpgData = kr.ishs.raibit.ishsMinecraftRpg.player.PlayerManager.getInstance().getPlayerData(player);
-        if (rpgData != null && !rpgData.hasClub()) {
+        if (rpgData != null && !rpgData.hasClub() && !MapConfig.clubFree(player.getName())) {
             kr.ishs.raibit.ishsMinecraftRpg.player.ClubGUI.openClubGUI(player);
         }
     }

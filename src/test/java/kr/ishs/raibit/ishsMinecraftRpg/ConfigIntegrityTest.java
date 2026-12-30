@@ -49,6 +49,8 @@ class ConfigIntegrityTest {
         put("club.current", "club");
         put("club.left", "club");
         put("club.joined", "club");
+        put("club.usage", "clubs");
+        put("club.unavailable", "club");
         put("stat.gui-player", "player");
         put("stat.gui-stat", "label", "value");
         put("stat.gui-hint", "click", "shift");

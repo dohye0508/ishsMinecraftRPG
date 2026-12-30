@@ -404,4 +404,34 @@ class FestivalMatchTest {
         emptyCost.createSection("repair.cost");
         assertThrows(IllegalArgumentException.class, () -> new FestivalSettings(emptyCost));
     }
+
+    @Test
+    void aMemberMayMoveToAnotherStandingClubDuringTheRound(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("festival.yml");
+        FestivalMatch match = new FestivalMatch(file);
+        UUID p = UUID.randomUUID(), q = UUID.randomUUID(), r = UUID.randomUUID();
+        assertFalse(match.move(p, "TNT"), "경기 전에는 옮길 팀이 없다");
+        match.start(10, Map.of(p, "WIN", q, "TNT", r, "LOGIC"));
+        assertTrue(match.attack(p, "TNT", 4));
+        assertTrue(match.move(p, "LOGIC"));
+        assertEquals("LOGIC", match.team(p));
+        assertEquals(4, match.contribution(p).damage(), "지금까지의 기여는 그대로");
+        assertTrue(match.move(p, "WIN"), "몇 번이든 옮길 수 있다");
+        assertFalse(match.move(p, "RAIBIT"), "경기에 없는 동아리");
+        assertTrue(match.attack(p, "TNT", 6));
+        assertFalse(match.move(p, "TNT"), "함락된 동아리");
+        assertTrue(match.death(q));
+        assertFalse(match.move(q, "WIN"), "탈락한 사람");
+
+        FestivalMatch loaded = new FestivalMatch(file);
+        loaded.load();
+        assertEquals("WIN", loaded.team(p));
+
+        assertTrue(match.leave(p));
+        assertNull(match.team(p));
+        assertFalse(match.playing(p));
+        assertFalse(match.leave(p));
+        assertTrue(match.running());
+        assertTrue(match.enroll(p, "LOGIC"), "나갔던 사람도 다시 들어온다");
+    }
 }

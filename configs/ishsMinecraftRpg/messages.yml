@@ -72,17 +72,21 @@ club:
   bonus-lore: "&7{bonuses}"
   # 아이콘을 집거나 창 안에서 바꾸는 것만으로는 선택되지 않습니다. 내 보관함(아래쪽 칸)으로 옮겨야 가입됩니다.
   pick-hint: "&e내 보관함으로 옮기면 가입합니다."
+  pick-move: "&e내 보관함으로 옮기면 이 동아리로 옮깁니다."   # 이미 소속이 있는 사람에게 보이는 설명
+  pick-current: "&a지금 소속된 동아리입니다."
   bonus-entry: "{stat} +{amount}"      # 보너스 하나. {stat} 스탯 이름, {amount} 올라가는 양
   bonus-separator: ", "                # 보너스 사이 구분
   must-auth: "&c먼저 /인증 을 완료해야 합니다."
   current: "&e현재 소속: {club}"        # {club} 동아리 이름 (없으면 아래 current-none)
   current-none: "없음"
-  usage: "&7/club <가입|탈퇴> [동아리명]"
+  usage: "&7/동아리 <이름> 으로도 옮길 수 있습니다. ({clubs})"
+  unavailable: "&c{club} 동아리에는 지금 들어갈 수 없습니다."   # 없는 이름, 함락된 동아리, 경기가 끝난 뒤
   leave-none: "&c가입한 동아리가 없습니다."
   left: "&e{club} 동아리에서 탈퇴했습니다."
   joined: "&a{club} 동아리에 가입했습니다."
   must-choose: "&c반드시 동아리를 선택해야 합니다!"
-  # /club 명령어 뒤에 붙이는 탈퇴 단어. 위 usage 문구에 적힌 단어와 같게 맞춰 주세요.
+  must-choose-title: "&e동아리를 골라야 움직일 수 있습니다. 창이 안 뜨면 /동아리 이름"   # 고를 때까지 화면 가운데에 보이는 문구
+  # /동아리 뒤에 붙이는 탈퇴 단어. config.yml 의 club-free-players 에 적힌 계정만 탈퇴할 수 있습니다.
   keyword-leave: "탈퇴"
 
 

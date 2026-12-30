@@ -24,13 +24,17 @@ public class ClubGUI {
     public static void openClubGUI(Player player) {
         var game = IshsMinecraftRpg.getPlugin(IshsMinecraftRpg.class).festival();
         if (game.broadcast.active(player)) return;
+        // 열린 창 위에 또 열면 앞 창이 닫힌 것으로 처리되어 끝없이 다시 열린다.
+        if (PluginGui.hasOpen(player, PluginGui.Type.CLUB)) return;
         var match = game.match;
         if (ClubConfig.all().stream().noneMatch(club -> match.joinable(club.id))) return;
         Inventory inv = PluginGui.create(PluginGui.Type.CLUB, ClubConfig.guiSize, Messages.get("club.gui-title"));
+        PlayerData data = PlayerManager.getInstance().getPlayerData(player);
+        String now = data == null ? null : data.getClub();
         for (ClubConfig.Club club : ClubConfig.all()) {
             if (!match.joinable(club.id)) continue;
-            inv.setItem(club.slot, MenuPick.tag(
-                    createItem(club.material, club.displayName(), bonusText(club), Messages.get("club.pick-hint")), club.id));
+            String hint = Messages.get(club.id.equals(now) ? "club.pick-current" : now == null ? "club.pick-hint" : "club.pick-move");
+            inv.setItem(club.slot, MenuPick.tag(createItem(club.material, club.displayName(), bonusText(club), hint), club.id));
         }
 
         player.openInventory(inv);

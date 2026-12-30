@@ -51,7 +51,18 @@ public final class MapConfig {
     public static double borderMaxZ = 221.0; // 큰 쪽 블록의 끝(+1)
 
     /** config.yml 값을 읽어 반영합니다. 값이 없으면 jar 안의 기본 config.yml 값이 쓰입니다. */
+    /** 동아리를 고르지 않아도 되는 계정 (소문자) */
+    private static java.util.Set<String> clubFree = java.util.Set.of();
+
+    /** 동아리 없이 있어도 되는 계정인지. 나머지는 동아리를 골라야 움직일 수 있다 */
+    public static boolean clubFree(String name) {
+        return clubFree.contains(name.toLowerCase(java.util.Locale.ROOT));
+    }
+
     public static void load(FileConfiguration c) {
+        clubFree = c.getStringList("club-free-players").stream()
+                .map(name -> name.trim().toLowerCase(java.util.Locale.ROOT))
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
         authEnabled = c.getBoolean("auth.enabled", true);
         rememberLogin = c.getBoolean("auth.remember-login", true);
         authX = c.getInt("auth.room.x", 231) + 0.5;

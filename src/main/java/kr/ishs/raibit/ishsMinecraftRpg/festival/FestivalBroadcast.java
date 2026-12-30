@@ -58,7 +58,7 @@ public final class FestivalBroadcast implements CommandExecutor {
             return true;
         }
         if (!eligible(game.match, p.getUniqueId(), FestivalGame.club(p))) {
-            p.sendMessage("경기에 참가하지 않은 무소속 계정으로 중계하세요.");
+            p.sendMessage("동아리에 소속된 계정으로는 중계할 수 없습니다. 동아리가 없는 계정으로 중계하세요.");
             return true;
         }
         if (view != null && view.screen != p) {

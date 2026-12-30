@@ -2,6 +2,7 @@ package kr.ishs.raibit.ishsMinecraftRpg.festival;
 
 import kr.ishs.raibit.ishsMinecraftRpg.gui.MenuPick;
 import kr.ishs.raibit.ishsMinecraftRpg.gui.PluginGui;
+import kr.ishs.raibit.ishsMinecraftRpg.player.ClubGUI;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -44,6 +45,9 @@ public final class TravelStar implements Listener {
     private static final int SLOT = 8;
     private static final Map<Integer, FestivalGame.Trip> MENU =
             Map.of(2, FestivalGame.Trip.WILD, 4, FestivalGame.Trip.BASE, 6, FestivalGame.Trip.SCHOOL);
+
+    private static final int CLUB_SLOT = 8;
+    private static final String CLUB = "CLUB";
 
     private final FestivalGame game;
     private final Set<UUID> cleanedOldSkills = new HashSet<>();
@@ -122,6 +126,8 @@ public final class TravelStar implements Listener {
                     : icon(Material.BEACON, "동아리 거점", NamedTextColor.GOLD, "우리 동아리의 섬");
             case SCHOOL -> icon(Material.BOOKSHELF, "학교", NamedTextColor.AQUA, "본관 앞");
         }, trip.name())));
+        menu.setItem(CLUB_SLOT, MenuPick.tag(
+                icon(Material.WHITE_BANNER, "동아리 바꾸기", NamedTextColor.YELLOW, "다른 동아리로 옮깁니다."), CLUB));
         p.openInventory(menu);
     }
 
@@ -147,8 +153,19 @@ public final class TravelStar implements Listener {
         // Lifting or swapping icons goes nowhere; moving one to the own inventory does.
         String choice = MenuPick.handle(e);
         if (choice == null) return;
-        FestivalGame.Trip trip = FestivalGame.Trip.valueOf(choice);
         Player p = (Player) e.getWhoClicked();
+        if (choice.equals(CLUB)) {
+            Bukkit.getScheduler().runTask(game.plugin, () -> {
+                if (!PluginGui.hasOpen(p, PluginGui.Type.TRAVEL)) return;
+                p.closeInventory();
+                // Bedrock drops a window that opens while the last one is still closing.
+                Bukkit.getScheduler().runTaskLater(game.plugin, () -> {
+                    if (p.isOnline()) ClubGUI.openClubGUI(p);
+                }, 10L);
+            });
+            return;
+        }
+        FestivalGame.Trip trip = FestivalGame.Trip.valueOf(choice);
         Bukkit.getScheduler().runTask(game.plugin, () -> {
             if (!PluginGui.hasOpen(p, PluginGui.Type.TRAVEL)) return;
             p.closeInventory();

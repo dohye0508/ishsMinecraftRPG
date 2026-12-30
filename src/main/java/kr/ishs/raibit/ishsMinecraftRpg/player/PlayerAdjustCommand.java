@@ -51,9 +51,8 @@ public class PlayerAdjustCommand implements CommandExecutor, TabCompleter {
             sendInfo(sender, target, data);
             return true;
         }
-        if (plugin.festival().match.running() && (action.equals("초기화") || action.equalsIgnoreCase("reset")
-                || action.equals("동아리") || action.equalsIgnoreCase("club"))) {
-            sender.sendMessage("경기 중에는 소속을 변경하거나 초기화할 수 없습니다."); return true;
+        if (plugin.festival().match.running() && (action.equals("초기화") || action.equalsIgnoreCase("reset"))) {
+            sender.sendMessage("경기 중에는 초기화할 수 없습니다."); return true;
         }
         if (action.equals("초기화") || action.equalsIgnoreCase("reset")) {
             PlayerAdjust.reset(data);
@@ -114,6 +113,7 @@ public class PlayerAdjustCommand implements CommandExecutor, TabCompleter {
         }
         String arg = args[2];
         if (arg.equals("없음") || arg.equalsIgnoreCase("none")) {
+            plugin.festival().assign(target.getUniqueId(), "");
             data.setClub(null);
             finish(target, data);
             Messages.send(sender, "admin.club-changed", "player", target.getName(), "club", Messages.get("scoreboard.club-none"));
@@ -122,6 +122,10 @@ public class PlayerAdjustCommand implements CommandExecutor, TabCompleter {
         ClubConfig.Club club = ClubConfig.get(arg);
         if (club == null) {
             Messages.send(sender, "club-score.unknown-club", "club", arg, "clubs", clubIds());
+            return true;
+        }
+        if (!plugin.festival().assign(target.getUniqueId(), club.id)) {
+            sender.sendMessage("탈락한 참가자이거나 거점이 함락된 동아리라 옮길 수 없습니다.");
             return true;
         }
         data.setClub(club.id);
