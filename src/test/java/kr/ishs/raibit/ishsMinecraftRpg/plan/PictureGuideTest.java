@@ -29,7 +29,9 @@ class PictureGuideTest {
     private static final FloorPlans.Files CONFIGS = path -> Files.newInputStream(Path.of("configs", "ishsMinecraftRpg").resolve(path));
 
     private static GuideBooth booth() {
-        return GuideBooth.read(TestSupport.plugin("plans.yml").getConfigurationSection("guide"));
+        ConfigurationSection guide = TestSupport.plugin("plans.yml").getConfigurationSection("guide");
+        guide.set("enabled", true); // 꺼 두어도 다시 켰을 때 쓸 그림과 자리는 맞아야 한다
+        return GuideBooth.read(guide);
     }
 
     private static GuideBooth booth(String facing, int width, int height) {

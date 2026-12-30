@@ -229,7 +229,7 @@ zone:
 
 
 # ---- 그림 안내 (/안내, plans.yml 의 guide) ----
-# 처음 로그인하면 그림을 한 장씩 보여 줍니다. {page} 지금 쪽, {total} 전체 쪽 수
+# plans.yml 의 guide.enabled 가 true 면 처음 로그인할 때 그림을 한 장씩 보여 줍니다. {page} 지금 쪽, {total} 전체 쪽 수
 picture-guide:
   previous: "&f◀ 이전"        # 그림 왼쪽에 뜨는 글자
   next: "&f다음 ▶"            # 그림 오른쪽에 뜨는 글자
