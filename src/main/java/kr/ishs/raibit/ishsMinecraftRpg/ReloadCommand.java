@@ -31,17 +31,13 @@ public class ReloadCommand implements CommandExecutor {
             return true;
         }
 
+        int npcs;
         try {
-            plugin.reloadAll();
+            npcs = apply(null);
         } catch (IllegalArgumentException error) {
-            sender.sendMessage("축제 설정을 적용하지 못했습니다. " + error.getMessage());
+            sender.sendMessage("설정을 적용하지 못했습니다. " + error.getMessage());
             return true;
         }
-
-        for (World world : Bukkit.getWorlds()) {
-            plugin.applyWorldSettings(world); // 게임 규칙, 월드 스폰 지점 다시 적용
-        }
-        mapBorderListener.refresh(); // 맵 경계 표시/범위 다시 적용
 
         Messages.send(sender, "reload.done");
         Messages.send(sender, "reload.auth", "state",
@@ -58,10 +54,26 @@ public class ReloadCommand implements CommandExecutor {
                 "items", CustomItems.getIds().size(), "achievements", AchievementConfig.all().size(), "clubs", ClubConfig.all().size());
         if (plugin.itemPacks() != null && !plugin.itemPacks().summary().isEmpty())
             sender.sendMessage(plugin.itemPacks().summary());
-        int npcs = plugin.reloadNpcs();
         if (npcs >= 0) Messages.send(sender, "reload.npc", "count", npcs);
         else Messages.send(sender, "reload.npc-missing");
         Messages.send(sender, "reload.betonquest");
         return true;
+    }
+
+    /**
+     * 모든 설정 파일을 다시 읽어 적용합니다. 경기, 점수, 맵은 그대로 둡니다.
+     * 형식이 잘못된 파일이 있으면 그 파일이 기본값으로 바뀌지 않도록 아무것도 적용하지 않습니다.
+     *
+     * @param changed 고친 파일 하나의 이름. null 이면 지도와 아이템 그림까지 모두 다시 만듭니다
+     * @return 반영된 NPC 수 (Citizens 가 없으면 -1)
+     */
+    public int apply(String changed) {
+        plugin.manage().requireReadable();
+        plugin.reloadAll(changed);
+        for (World world : Bukkit.getWorlds()) {
+            plugin.applyWorldSettings(world); // 게임 규칙, 월드 스폰 지점 다시 적용
+        }
+        mapBorderListener.refresh(); // 맵 경계 표시/범위 다시 적용
+        return plugin.reloadNpcs();
     }
 }

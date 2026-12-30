@@ -77,6 +77,8 @@ class ConfigIntegrityTest {
         put("reload.spawn", "x", "y", "z");
         put("reload.content", "items", "achievements", "clubs");
         put("reload.npc", "count");
+        put("live-command.usage", "usage");
+        put("live-command.cooldown", "seconds");
         put("npc.list-header", "count");
         put("npc.list-line", "key", "name", "x", "y", "z", "conversation");
         put("npc.bad-key", "key");

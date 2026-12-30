@@ -17,6 +17,7 @@ configs/
 │   ├── plans/                     학교 지도 그림 (tools/floor-plans 로 그림)
 │   ├── achievements.yml           도전과제 이름·설명·알림 문구
 │   ├── messages.yml               알림·안내·GUI·사이드바 문구
+│   ├── live-commands.yml          직접 만드는 명령어
 │   └── help.yml                   /도움말 문구
 ├── BetonQuest/
 │   ├── config.yml                 BetonQuest 설정 (언어, 대화 표시/딜레이) → /bq reload

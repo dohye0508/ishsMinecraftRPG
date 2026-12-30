@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>곰솔제 서버 관리</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d9dee2,#15181b);--card:light-dark(#fff,#1f2428);--ink:light-dark(#111,#eef1f3);--dim:light-dark(#55606a,#9ba6af);--line:light-dark(#b9c1c8,#363d43);--bar:#111;--go:light-dark(#111,#eef1f3);--on:light-dark(#fff,#111);--bad:light-dark(#c3170b,#ff7a6e)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+header{background:var(--bar);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center}
+h1{font-size:20px;margin:0}h2{font-size:18px;margin:0 0 12px}
+#sum{margin-left:auto;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px;max-width:1400px;margin:auto}
+section{background:var(--card);padding:16px}.wide{grid-column:1/-1}
+button,input,select,textarea{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);background:transparent;padding:8px 12px;border-radius:4px}
+select{background:var(--card)}button{cursor:pointer}button.go{background:var(--go);color:var(--on);border-color:var(--go)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #e8251a;outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.row>input,.row>select{flex:1 1 180px}
+textarea,pre,#cmd{font:14px/1.5 ui-monospace,Consolas,"D2Coding",monospace}
+textarea{width:100%;height:52vh;resize:vertical;white-space:pre;tab-size:2}
+pre{margin:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;border-top:1px solid var(--line);padding-top:8px}
+#log{max-height:380px}.msg{min-height:24px;color:var(--dim);margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.msg.bad{color:var(--bad)}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);font-weight:400}th{color:var(--dim)}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px) auto;gap:8px;align-items:center;margin-bottom:8px}
+#login{max-width:460px;margin:12vh auto;padding:24px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#sum{margin-left:0;width:100%}}
+</style>
+<header><h1>곰솔제 서버 관리</h1><span id="sum"></span></header>
+<section id="login"><h2>비밀번호</h2>
+<form id="loginform"><div class="row"><input id="token" type="password" autocomplete="current-password" aria-label="비밀번호"><button class="go">들어가기</button></div></form>
+<p class="msg" id="loginmsg">서버의 plugins/ishsMinecraftRpg/state/manage-token.txt 에 있습니다.</p></section>
+<main id="app" hidden>
+<section><h2>접속자와 경기</h2><table><thead><tr><th>이름<th>기기<th>핑<th>월드</thead><tbody id="players"></tbody></table><pre id="festival"></pre></section>
+<section><h2>콘솔</h2><form id="cmdform"><div class="row"><input id="cmd" placeholder="축제 상태" aria-label="명령어" autocomplete="off"><button class="go">실행</button></div></form><pre id="out" aria-live="polite"></pre></section>
+<section class="wide"><h2>설정 파일</h2><div class="row"><select id="file" aria-label="파일"></select><button id="open">다시 열기</button><button id="undo">되돌리기</button><button id="reload">설정리로드</button><button id="save" class="go">저장하고 적용</button></div>
+<textarea id="text" spellcheck="false" aria-label="파일 내용"></textarea><p class="msg" id="filemsg" aria-live="polite"></p></section>
+<section><h2>서버 설정</h2><div id="settings"></div><p class="msg" id="setmsg" aria-live="polite"></p></section>
+<section><h2>로그</h2><div class="row"><input id="find" placeholder="찾을 글자" aria-label="로그에서 찾기"><button id="logs">새로 고침</button></div><pre id="log"></pre></section>
+</main>
+<script>{
+const $=id=>document.getElementById(id);
+let token='',opened='',version='',saved='',lines=[],history=[],at=0;
+try{token=localStorage.getItem('manage-token')||''}catch{}
+const names={motd:'서버 소개 글',max_players:'최대 인원',view_distance:'시야 거리 (청크)',simulation_distance:'움직이는 거리 (청크)',entity_broadcast_range:'몹이 보이는 거리 (%)',pause_when_empty_seconds:'비면 멈추기까지 (초)',player_idle_timeout:'가만히 있으면 내보내기 (초, 0은 끔)',spawn_protection_radius:'스폰 보호 반경',use_allowlist:'화이트리스트',enforce_allowlist:'목록에 없으면 내보내기',allow_flight:'비행 허용',hide_online_players:'접속자 이름 숨기기',autosave:'자동 저장'};
+const devices={JAVA:'자바',BEDROCK:'베드락',EDUCATION:'교육용'};
+async function api(path,body){
+  const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token},body:body&&JSON.stringify(body)});
+  const d=await r.json();
+  if(r.status===401)leave(d.error);
+  if(!r.ok)throw new Error(d.error||'요청하지 못했습니다');
+  return d;
+}
+const say=(id,text,bad)=>{$(id).textContent=text;$(id).classList.toggle('bad',!!bad)};
+const row=(parent,...cells)=>{const tr=parent.insertRow();cells.forEach(c=>tr.insertCell().textContent=c)};
+async function busy(button,id,work){button.disabled=true;try{await work()}catch(e){say(id,e.message,true)}finally{button.disabled=false}}
+function leave(why){$('app').hidden=true;$('login').hidden=false;say('loginmsg',why,true)}
+async function status(){
+  const s=await api('status');
+  const up=s.upSeconds,h=Math.floor(up/3600);
+  $('sum').textContent=`${s.players.length}/${s.max}명 · TPS ${s.tps.toFixed(1)} · 틱 ${s.mspt.toFixed(1)}ms · 메모리 ${s.usedMb}/${s.maxMb}MB · 켜진 지 ${h?h+'시간 ':''}${Math.floor(up%3600/60)}분`;
+  $('players').replaceChildren();
+  s.players.forEach(p=>row($('players'),p.name,devices[p.client]||p.client,p.ping+'ms',p.world.split(':')[1]));
+  if(!s.players.length)row($('players'),'아무도 없습니다','','','');
+  $('festival').textContent=s.festival.join('\n');
+}
+async function open(){
+  const file=$('file').value,d=await api('read',{file});
+  opened=file;version=d.version;saved=d.text.replace(/\r\n/g,'\n');$('text').value=saved;$('text').scrollTop=0;say('filemsg','');
+}
+async function settings(){
+  const all=await api('server');$('settings').replaceChildren();
+  for(const [name,value] of Object.entries(all)){
+    const line=document.createElement('div'),label=document.createElement('label'),b=document.createElement('button');
+    let input;
+    const options=typeof value==='boolean'?[['true','켬'],['false','끔']]:null;
+    if(options){input=document.createElement('select');options.forEach(([v,t])=>input.add(new Option(t,v)))}
+    else{input=document.createElement('input');if(typeof value==='number')input.type='number'}
+    input.value=String(value);input.id='set-'+name;label.htmlFor=input.id;label.textContent=names[name]||name;b.textContent='바꾸기';line.className='set';
+    b.onclick=()=>busy(b,'setmsg',async()=>{
+      const v=typeof value==='boolean'?input.value==='true':typeof value==='number'?Number(input.value):input.value;
+      const r=await api('server',{name,value:v});input.value=String(r.value);say('setmsg',`${label.textContent}: ${input.selectedOptions?input.selectedOptions[0].text:r.value}`)});
+    line.append(label,input,b);$('settings').append(line);
+  }
+}
+const showLog=()=>{const q=$('find').value.toLowerCase(),p=$('log');p.textContent=lines.filter(l=>l.toLowerCase().includes(q)).join('\n');p.scrollTop=p.scrollHeight};
+async function logs(){lines=(await api('log')).lines;showLog()}
+async function enter(){
+  await status();
+  try{localStorage.setItem('manage-token',token)}catch{}
+  $('login').hidden=true;$('app').hidden=false;
+  const {files}=await api('files');
+  $('file').replaceChildren(...files.map(f=>new Option(f.replace('plugins/ishsMinecraftRpg/',''),f)));
+  $('file').value=files.find(f=>f.endsWith('/live-commands.yml'))||files[0];
+  open().catch(e=>say('filemsg',e.message,true));settings().catch(e=>say('setmsg',e.message,true));logs().catch(()=>{});
+}
+const dirty=()=>$('text').value!==saved;
+const drop=()=>!dirty()||confirm('저장하지 않은 내용이 있습니다. 버릴까요?');
+$('loginform').onsubmit=e=>{e.preventDefault();token=$('token').value.trim();enter().catch(x=>say('loginmsg',x.message,true))};
+$('file').onchange=()=>{if(drop())open().catch(e=>say('filemsg',e.message,true));else $('file').value=opened};
+$('open').onclick=()=>drop()&&busy($('open'),'filemsg',open);
+$('save').onclick=()=>busy($('save'),'filemsg',async()=>{
+  say('filemsg','적용하는 중…');const text=$('text').value;
+  const d=await api('write',{file:opened,text,version});version=d.version;saved=text;say('filemsg','저장하고 적용했습니다.\n'+d.output.join('\n'))});
+$('undo').onclick=()=>drop()&&busy($('undo'),'filemsg',async()=>{const d=await api('undo',{file:opened});await open();say('filemsg',d.output.join('\n'))});
+$('reload').onclick=()=>busy($('reload'),'filemsg',async()=>say('filemsg',(await api('reload',{})).output.join('\n')));
+$('cmdform').onsubmit=e=>{e.preventDefault();const command=$('cmd').value.trim();if(!command)return;
+  if(/^\/?(stop|restart|축제 (초기화|바다|철거|종료))/.test(command)&&!confirm(command+'\n정말 실행할까요?'))return;
+  history.push(command);at=history.length;
+  busy(e.submitter||$('cmdform').querySelector('button'),'setmsg',async()=>{let t;try{t=(await api('command',{command})).output.join('\n')||'(대답 없음)'}catch(x){t=x.message}
+    $('out').textContent=`> ${command}\n${t}\n\n`+$('out').textContent;$('cmd').value=''})};
+$('cmd').onkeydown=e=>{const d={ArrowUp:-1,ArrowDown:1}[e.key];if(!d||!history.length)return;e.preventDefault();at=Math.max(0,Math.min(history.length,at+d));$('cmd').value=history[at]||''};
+$('find').oninput=showLog;$('logs').onclick=()=>busy($('logs'),'setmsg',logs);
+addEventListener('beforeunload',e=>{if(!$('app').hidden&&dirty())e.preventDefault()});
+setInterval(()=>{if(!$('app').hidden&&!document.hidden)status().catch(()=>$('sum').textContent='서버가 대답하지 않습니다')},5000);
+if(token)enter().catch(e=>say('loginmsg',e.message,true));
+}</script>
+</html>
