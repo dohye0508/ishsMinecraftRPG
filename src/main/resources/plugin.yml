@@ -103,8 +103,19 @@ commands:
     usage: /설정리로드
     aliases: [rpgreload]
     permission: ishsrpg.reload.admin
+  설정:
+    description: 서버를 켠 채로 설정 파일의 값을 보고, 바꾸고, 되돌립니다 (관리자 전용)
+    usage: /설정 [목록|보기|변경|되돌리기]
+    aliases: [rpgconfig]
+    permission: ishsrpg.manage.admin
 
 permissions:
+  ishsrpg.manage.admin:
+    description: 서버를 켠 채로 설정 파일 고치기 (/설정). 콘솔 명령어도 등록할 수 있으므로 OP 와 같은 권한이다
+    default: op
+  ishsrpg.live.admin:
+    description: live-commands.yml 에서 permission 을 op 로 둔 명령어 쓰기
+    default: op
   ishsrpg.festival.broadcast:
     description: 무소속 운영 계정으로 곰솔제 경기를 중계합니다.
     default: op

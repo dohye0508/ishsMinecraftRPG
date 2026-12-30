@@ -149,6 +149,13 @@ reload:
   npc-missing: "&c - NPC 를 반영하지 못했습니다. Citizens 플러그인을 확인하세요."
 
 
+# ---- live-commands.yml 에 적은 명령어 ----
+live-command:
+  usage: "&7사용법: &f{usage}"
+  cooldown: "&c{seconds}초 뒤에 다시 쓸 수 있습니다."
+  unsafe: "&c한글, 영문, 숫자와 _ . : ~ + - 만 쓸 수 있습니다."
+
+
 # ---- NPC (/엔피씨, 관리자 전용) ----
 npc:
   usage:

@@ -13,6 +13,8 @@ import kr.ishs.raibit.ishsMinecraftRpg.config.Messages;
 import kr.ishs.raibit.ishsMinecraftRpg.listener.MapBorderCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.listener.MapBorderListener;
 import kr.ishs.raibit.ishsMinecraftRpg.listener.StatListener;
+import kr.ishs.raibit.ishsMinecraftRpg.manage.LiveCommands;
+import kr.ishs.raibit.ishsMinecraftRpg.manage.Manage;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcCommand;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcConfig;
 import kr.ishs.raibit.ishsMinecraftRpg.npc.NpcManager;
@@ -63,12 +65,16 @@ public final class IshsMinecraftRpg extends JavaPlugin {
     private FloorMap floorMap;
     private WorldBoard worldBoard;
     private PictureGuide pictureGuide;
+    private LiveCommands liveCommands;
+    private Manage manage;
 
     public FestivalGame festival() { return festival; }
 
     public ItemPacks itemPacks() { return itemPacks; }
 
     public PictureGuide pictureGuide() { return pictureGuide; }
+
+    public Manage manage() { return manage; }
 
     @Override
     public void onEnable() {
@@ -189,7 +195,16 @@ public final class IshsMinecraftRpg extends JavaPlugin {
         getCommand("동아리점수").setExecutor(new ClubScoreCommand());
         getCommand("안내").setExecutor(pictureGuide);
         getCommand("스탯조정").setExecutor(new PlayerAdjustCommand(this));
-        getCommand("설정리로드").setExecutor(new ReloadCommand(this, mapBorderListener));
+        ReloadCommand reload = new ReloadCommand(this, mapBorderListener);
+        getCommand("설정리로드").setExecutor(reload);
+        manage = new Manage(this, reload); // 서버를 켠 채로 설정을 고치는 /설정 과 관리 포트
+        getCommand("설정").setExecutor(manage);
+        manage.configure(getConfig().getConfigurationSection("manage"));
+        // 다른 플러그인의 명령어와 이름이 겹치는지 알 수 있도록 모두 켜진 뒤에 넣는다
+        getServer().getScheduler().runTask(this, () -> {
+            liveCommands = new LiveCommands(getLogger());
+            liveCommands.load(loadYaml("live-commands.yml"));
+        });
 
         // PlaceholderAPI가 설치되어 있다면 연동
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
@@ -252,16 +267,36 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
     /** config.yml 과 모든 설정 파일(zones, plans, messages, gameplay, clubs, items, achievements, help)을 다시 읽습니다. */
     public void reloadAll() {
+        reloadAll(null);
+    }
+
+    /**
+     * @param changed 고친 파일 하나의 이름. 그 파일과 상관없는 그림(지도, 아이템 그림)은 다시 만들지 않아 서버가 멈칫하지 않는다.
+     *                null 이면 그림까지 모두 다시 만든다
+     */
+    public void reloadAll(String changed) {
+        Object packBefore = packSettings();
         reloadConfig();
+        boolean packs = changed == null || !java.util.Objects.equals(packBefore, packSettings());
+        boolean maps = packs || changed.equals("plans.yml");
         MapConfig.load(getConfig());
         Zones.load(loadYaml("zones.yml"), getLogger());
-        FloorPlans.load(loadYaml("plans.yml"), this::openDataFile, getLogger());
+        if (maps) FloorPlans.load(loadYaml("plans.yml"), this::openDataFile, getLogger());
         BedrockConfig.load(getConfig());
         QuestCommand.loadQuestNames(getConfig());
-        reloadContent();
-        if (floorMap != null) floorMap.reload();
-        if (worldBoard != null) worldBoard.refresh(loadYaml("plans.yml").getConfigurationSection("board"), this::openDataFile);
-        pictureGuide.refresh(loadYaml("plans.yml").getConfigurationSection("guide"), this::openDataFile);
+        reloadContent(packs || changed.equals("items.yml"));
+        if (maps) {
+            if (floorMap != null) floorMap.reload();
+            if (worldBoard != null) worldBoard.refresh(loadYaml("plans.yml").getConfigurationSection("board"), this::openDataFile);
+            pictureGuide.refresh(loadYaml("plans.yml").getConfigurationSection("guide"), this::openDataFile);
+        }
+        if (liveCommands != null) liveCommands.load(loadYaml("live-commands.yml"));
+        if (manage != null) manage.configure(getConfig().getConfigurationSection("manage"));
+    }
+
+    private Object packSettings() {
+        var section = getConfig().getConfigurationSection("resource-pack");
+        return section == null ? null : section.getValues(true);
     }
 
     /** npcs.yml 을 다시 읽어 게임 안 NPC 를 그 내용대로 만들고, 옮기고, 지웁니다. @return 반영된 NPC 수 (Citizens 가 없으면 -1) */
@@ -271,11 +306,11 @@ public final class IshsMinecraftRpg extends JavaPlugin {
     }
 
     /** config.yml 을 제외한 설정 파일들을 다시 읽어 반영합니다. */
-    public void reloadContent() {
+    private void reloadContent(boolean itemPictures) {
         CustomItems.load(loadYaml("items.yml"), ids -> {
             if (festival != null) festival.reload(ids);
         });
-        if (itemPacks != null) itemPacks.reload();
+        if (itemPacks != null && itemPictures) itemPacks.reload();
         Messages.load(loadYaml("messages.yml"), getLogger());
         GameplayConfig.load(loadYaml("gameplay.yml"), getLogger());
         ClubConfig.load(loadYaml("clubs.yml"), getLogger());
@@ -292,6 +327,8 @@ public final class IshsMinecraftRpg extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (manage != null) manage.shutdown();
+        if (liveCommands != null) liveCommands.clear();
         if (festival != null) festival.broadcast.stop();
         if (npcManager != null) npcManager.removeModels();
         if (floorMap != null) floorMap.shutdown();

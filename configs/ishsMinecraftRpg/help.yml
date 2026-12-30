@@ -62,6 +62,10 @@ op-lines:
   - ""
   - "&7[4] 맵 경계 켜기/끄기 (건축할 때)"
   - "&f  - &a/맵경계 끄기&f, &a/맵경계 켜기&f, &a/맵경계 상태"
+  - ""
+  - "&7[5] 서버를 켠 채로 설정 고치기"
+  - "&f  - &a/설정 보기 plans.yml guide&f, &a/설정 변경 plans.yml guide.enabled true&f, &a/설정 되돌리기 plans.yml"
+  - "&f  - 새 명령어는 plugins/ishsMinecraftRpg/live-commands.yml 에 적고 &a/설정리로드"
 
 footer:
   - ""

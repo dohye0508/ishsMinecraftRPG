@@ -14,11 +14,12 @@ GitHub 저장소 상단의 **Contributing** 탭에 표시되는 문서입니다.
 | 동아리 랭킹판 (크기, 문구) | `ishsMinecraftRpg/ranking.yml` | `/설정리로드` |
 | 도전과제, 안내·GUI·사이드바 문구, `/도움말` | `achievements.yml`, `messages.yml`, `help.yml` | `/설정리로드` |
 | 맵 경계·스폰, 리로스쿨 인증 | `ishsMinecraftRpg/config.yml` | `/설정리로드` |
+| 직접 만드는 명령어 | `ishsMinecraftRpg/live-commands.yml` | `/설정리로드` |
 | 퀘스트 목표·보상 | `BetonQuest/QuestPackages/default/main.yml` | `/bq reload` |
 | NPC 대사·선택지 | `BetonQuest/QuestPackages/default/conversations/<이름>.yml` | `/bq reload` |
 | 몬스터 | `MythicMobs/Mobs/*.yml` | `/mm reload` |
 
-NPC 위치는 게임에서 명령으로 관리합니다. (`/엔피씨 추가|이동|삭제|목록`, OP 전용) 랭킹판 위치도 `/랭킹판 설치|삭제`로 정합니다. 동아리 점수와 플레이어 스탯은 `/동아리점수`, `/스탯조정`으로 직접 조절할 수 있고, 건축 중에는 `/맵경계 끄기`로 맵 경계를 바로 끌 수 있습니다.
+NPC 위치는 게임에서 명령으로 관리합니다. (`/엔피씨 추가|이동|삭제|목록`, OP 전용) 랭킹판 위치도 `/랭킹판 설치|삭제`로 정합니다. 동아리 점수와 플레이어 스탯은 `/동아리점수`, `/스탯조정`으로 직접 조절할 수 있고, 건축 중에는 `/맵경계 끄기`로 맵 경계를 바로 끌 수 있습니다. 경기 중에 설정을 고치거나 브라우저로 서버를 관리하는 방법은 [서버를 켠 채로 관리하기](docs/LIVE_MANAGEMENT.md)에 있습니다.
 
 ## 🔄 작업 순서
 
