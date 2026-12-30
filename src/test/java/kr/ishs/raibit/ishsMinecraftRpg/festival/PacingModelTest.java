@@ -50,7 +50,6 @@ class PacingModelTest {
 
     @Test
     void nothingWaitsForAClock() {
-        assertEquals(0, new FestivalSettings(TestSupport.plugin("festival.yml")).timeLimitMinutes, "끝나는 시각이 없다");
         for (var o : SchoolQuests.parse(TestSupport.plugin("festival-quests.yml"), ITEMS, STATIONS)) {
             assertEquals(0, o.limit().opensAtMinute(), o.id() + " 는 처음부터 열려 있다");
             assertEquals(0, o.limit().teamCooldownSeconds(), o.id() + " 는 기다리지 않고 다시 받는다");

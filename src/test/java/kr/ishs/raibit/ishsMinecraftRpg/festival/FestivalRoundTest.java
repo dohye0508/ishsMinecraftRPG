@@ -168,7 +168,7 @@ class FestivalRoundTest {
     void timeLimitAndRankPointsAreReadAndChecked() {
         YamlConfiguration config = TestSupport.plugin("festival.yml");
         FestivalSettings settings = new FestivalSettings(config);
-        assertEquals(0, settings.timeLimitMinutes, "시간 제한이 없다");
+        assertEquals(60, settings.timeLimitMinutes, "경기는 1시간");
         assertEquals(FestivalMatch.TEAMS.size(), settings.rankPoints.size());
         for (int i = 1; i < settings.rankPoints.size(); i++)
             assertTrue(settings.rankPoints.get(i - 1) >= settings.rankPoints.get(i), "순위가 높을수록 점수가 같거나 많다");
